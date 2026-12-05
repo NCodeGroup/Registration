@@ -1,0 +1,56 @@
+---
+title: Require another library
+description: Extend a prerequisite's builder so a host that leaves it out doesn't compile, and take a second prerequisite's builder as a parameter.
+---
+
+import { Pitfalls } from '@ncodegroup/docs/components';
+
+A library that needs another one extends that library's builder instead of `IServiceCollection`. A host can then call its registration only on the builder the prerequisite returned, so leaving the prerequisite out is a compile error, not a failure when a service is first resolved.
+
+## The prerequisite
+
+The clock library needs nothing, so its registration extends `IServiceCollection` and returns its builder:
+
+```cs snippet=SiteRequireClock
+```
+
+## Extend the prerequisite's builder
+
+The audit library needs the clock, so its registration extends `IServiceBuilder<ClockLibrary>`. It adds its services through the builder's `ServiceCollection`, and returns its own builder with the builder's `NewBuilder<TMarker>()`.
+
+```cs snippet=SiteRequireExtend
+```
+
+A host registers the libraries in order:
+
+```cs snippet=SiteRequireHost
+```
+
+`services.AddAuditLibrary()` doesn't compile: `IServiceCollection` has no `AddAuditLibrary`, only `IServiceBuilder<ClockLibrary>` does.
+
+## Require two libraries
+
+An extension member has one receiver, so a library that needs two others extends one builder and takes the other as a parameter. The parameter only proves that the second library is registered; the registration checks it for `null` and uses nothing else of it.
+
+```cs snippet=SiteRequireTwo
+```
+
+The host keeps the mail library's builder and passes it on:
+
+```cs snippet=SiteRequireTwoHost
+```
+
+## Pitfalls
+
+<Pitfalls>
+
+- **Taking a marker value as the proof.**
+  - *You write* `AddReportLibrary(MailLibrary mail)`.
+  - *What happens:* any host can pass `default(MailLibrary)`, so the call compiles without the mail library registered.
+  - *Write instead:* take `IServiceBuilder<MailLibrary>`, which only the mail library's registration returns.
+- **Extending `IServiceCollection` for a library that has a prerequisite.**
+  - *You write* `extension(IServiceCollection services)` for `AddAuditLibrary()`.
+  - *What happens:* a host that leaves out `AddClockLibrary()` compiles, and fails when it first resolves `AuditLog`.
+  - *Write instead:* `extension(IServiceBuilder<ClockLibrary> builder)`.
+
+</Pitfalls>
