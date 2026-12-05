@@ -1,0 +1,26 @@
+# Written by Copier; never edit by hand. Change an answer with .template\Update-Project.ps1 -Data.
+_commit: v0.175.0
+_src_path: https://github.com/NCodeGroup/project-template.git
+author_name: NCode Group
+build_command: dotnet build
+code_review: true
+conduct_contact: ''
+contributions: curated
+coverage_gate: true
+csharp_format: true
+docs_url: ''
+license: Apache-2.0
+main_project: src/NCode.Registration/NCode.Registration.csproj
+nuget_package: true
+package_icon: NCodeGroup.png
+project_description: 'Dependency injection registration for .NET that proves each
+    library''s prerequisites at compile time: every AddLibrary() returns a marker
+    builder that the libraries it needs extend, plus strict configuration binding.'
+project_name: NCode.Registration
+repository: NCodeGroup/Registration
+stack: dotnet
+test_command: dotnet test
+uses_node: false
+workflow_tools:
+- claude
+- copilot
