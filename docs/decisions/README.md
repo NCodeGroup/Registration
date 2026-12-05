@@ -67,3 +67,4 @@ records are indexed in [project-template/](project-template/README.md).
 | --- | --- | --- |
 | [1000](1000-the-packages-versions-start-at-0-1-0-and-stay-below-1-0-0-until-a-stable-release.md) | The package's versions start at 0.1.0 and stay below 1.0.0 until a stable release | Accepted |
 | [1001](1001-the-code-arrives-as-a-copy-at-an-ncodegroup-identity-release-tag-without-its-history.md) | The code arrives as a copy at an NCodeGroup/identity release tag, without its history | Accepted |
+| [1002](1002-the-package-is-published-by-publish-yml-through-nuget-org-trusted-publishing.md) | The package is published by publish.yml through nuget.org trusted publishing | Accepted |
