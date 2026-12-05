@@ -18,6 +18,7 @@ The package depends on Microsoft.Extensions.DependencyInjection.Abstractions and
 
 Each library declares a marker, an empty `readonly struct`, and its `Add…Library()` returns the builder for that marker. A library with no prerequisite extends `IServiceCollection`; a library that needs another extends that library's builder:
 
+<!-- snippet: QuickStart -->
 ```cs
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -60,12 +61,15 @@ public static class GreetingLibraryRegistration
     }
 }
 ```
+<!-- endSnippet -->
 
 A host registers the libraries in order, and `services.AddGreetingLibrary(…)` without `AddClockLibrary()` before it doesn't compile:
 
+<!-- snippet: QuickStartHost -->
 ```cs
 services.AddClockLibrary().AddGreetingLibrary(configuration.GetSection("Greeting"));
 ```
+<!-- endSnippet -->
 
 Registering a library's marker twice throws `InvalidOperationException`, and a `Greeting` section with a key such as `Greting` that `GreetingOptions` has no property for stops the host as it starts.
 
