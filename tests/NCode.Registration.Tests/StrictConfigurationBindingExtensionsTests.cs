@@ -11,6 +11,28 @@ public sealed class StrictConfigurationBindingExtensionsTests
     #region BindStrictly Tests
 
     [Fact]
+    public void BindStrictly_WhenSectionIsNull_Throws()
+    {
+        var instance = new SampleOptions();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            StrictConfigurationBindingExtensions.BindStrictly(null!, instance)
+        );
+
+        Assert.Equal("section", exception.ParamName);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenInstanceIsNull_Throws()
+    {
+        var section = CreateSection([]);
+
+        var exception = Assert.Throws<ArgumentNullException>(() => section.BindStrictly(null!));
+
+        Assert.Equal("instance", exception.ParamName);
+    }
+
+    [Fact]
     public void BindStrictly_WhenEveryKeyMaps_BindsTheValues()
     {
         var section = CreateSection(
@@ -41,7 +63,7 @@ public sealed class StrictConfigurationBindingExtensionsTests
     }
 
     [Fact]
-    public void BindStrictly_WhenKeyMapsToNothing_ThrowsNamingTheSectionAndKey()
+    public void BindStrictly_WhenKeyMapsToNothing_ThrowsNamingTheSectionTypeAndKey()
     {
         var section = CreateSection(new Dictionary<string, string?> { ["Sample:Nmae"] = "acme" });
 
@@ -50,6 +72,11 @@ public sealed class StrictConfigurationBindingExtensionsTests
         );
 
         Assert.Contains("'Sample'", exception.Message, StringComparison.Ordinal);
+        Assert.Contains(
+            "does not match SampleOptions:",
+            exception.Message,
+            StringComparison.Ordinal
+        );
         Assert.Contains("'Nmae'", exception.Message, StringComparison.Ordinal);
         Assert.IsType<InvalidOperationException>(exception.InnerException);
     }
