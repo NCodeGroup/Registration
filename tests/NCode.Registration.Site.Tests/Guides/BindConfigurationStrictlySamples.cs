@@ -23,6 +23,8 @@ public sealed class MailOptions
 // includes each begin-snippet region in the page by its key (ADR-1007).
 public sealed class BindConfigurationStrictlySamples
 {
+    #region Bind A Section Samples
+
     [Fact]
     public void SiteBindSectionSample_Runs()
     {
@@ -46,6 +48,10 @@ public sealed class BindConfigurationStrictlySamples
         Assert.Equal("smtp.example.com", options.Host);
         Assert.Equal(587, options.Port);
     }
+
+    #endregion
+
+    #region A Key No Property Takes Samples
 
     [Fact]
     public void SiteBindUnknownKeySample_Runs()
@@ -75,6 +81,10 @@ public sealed class BindConfigurationStrictlySamples
         }
     }
 
+    #endregion
+
+    #region An Absent Section Samples
+
     [Fact]
     public void SiteBindAbsentSectionSample_Runs()
     {
@@ -91,8 +101,12 @@ public sealed class BindConfigurationStrictlySamples
         Assert.Equal(25, options.Port);
     }
 
+    #endregion
+
+    #region Stop The Host As It Starts Samples
+
     [Fact]
-    public void SiteBindOnStartSample_Runs()
+    public async Task SiteBindOnStartSample_Runs()
     {
         var services = new ServiceCollection();
         var configuration = new ConfigurationBuilder()
@@ -110,9 +124,11 @@ public sealed class BindConfigurationStrictlySamples
             .ValidateOnStart();
         // end-snippet
 
-        using var provider = services.BuildServiceProvider();
+        await using var provider = services.BuildServiceProvider();
         var validator = provider.GetRequiredService<IStartupValidator>();
         var exception = Assert.Throws<InvalidOperationException>(validator.Validate);
         Assert.Contains("'Prot'", exception.Message, StringComparison.Ordinal);
     }
+
+    #endregion
 }

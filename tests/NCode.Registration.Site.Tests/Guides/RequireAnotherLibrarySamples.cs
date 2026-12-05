@@ -87,6 +87,8 @@ public static class ReportLibraryRegistration
 // each begin-snippet region in the page by its key (ADR-1007).
 public sealed class RequireAnotherLibrarySamples
 {
+    #region The Prerequisite Samples
+
     [Fact]
     public void SiteRequireClockSample_Runs()
     {
@@ -94,11 +96,16 @@ public sealed class RequireAnotherLibrarySamples
 
         services.AddClockLibrary();
 
-        Assert.True(services.IsRegistered<ClockLibrary>());
+        var registered = services.IsRegistered<ClockLibrary>();
+        Assert.True(registered);
     }
 
+    #endregion
+
+    #region Extend The Prerequisite's Builder Samples
+
     [Fact]
-    public void SiteRequireExtendSample_Runs()
+    public async Task SiteRequireExtendSample_Runs()
     {
         // begin-snippet: SiteRequireHost
         var services = new ServiceCollection();
@@ -106,12 +113,17 @@ public sealed class RequireAnotherLibrarySamples
         services.AddClockLibrary().AddAuditLibrary();
         // end-snippet
 
-        using var provider = services.BuildServiceProvider();
-        Assert.NotNull(provider.GetRequiredService<AuditLog>());
+        await using var provider = services.BuildServiceProvider();
+        var audit = provider.GetRequiredService<AuditLog>();
+        Assert.NotNull(audit);
     }
 
+    #endregion
+
+    #region Require Two Libraries Samples
+
     [Fact]
-    public void SiteRequireTwoSample_Runs()
+    public async Task SiteRequireTwoSample_Runs()
     {
         // begin-snippet: SiteRequireTwoHost
         var services = new ServiceCollection();
@@ -120,8 +132,12 @@ public sealed class RequireAnotherLibrarySamples
         services.AddClockLibrary().AddAuditLibrary().AddReportLibrary(mail);
         // end-snippet
 
-        Assert.True(services.IsRegistered<ReportLibrary>());
-        using var provider = services.BuildServiceProvider();
-        Assert.NotNull(provider.GetRequiredService<ReportSender>());
+        var registered = services.IsRegistered<ReportLibrary>();
+        await using var provider = services.BuildServiceProvider();
+        var sender = provider.GetRequiredService<ReportSender>();
+        Assert.True(registered);
+        Assert.NotNull(sender);
     }
+
+    #endregion
 }

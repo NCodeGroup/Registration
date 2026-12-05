@@ -18,8 +18,10 @@ public sealed class ReadmeSamplesTests
             .AddInMemoryCollection(new Dictionary<string, string?> { [key] = value })
             .Build();
 
+    #region Quick Start Tests
+
     [Fact]
-    public void QuickStart_WhenRegisteredInOrder_BindsTheGreeting()
+    public async Task QuickStart_WhenRegisteredInOrder_BindsTheGreeting()
     {
         var services = new ServiceCollection();
         var configuration = CreateConfiguration("Greeting:Greeting", "Hi");
@@ -28,10 +30,12 @@ public sealed class ReadmeSamplesTests
         services.AddClockLibrary().AddGreetingLibrary(configuration.GetSection("Greeting"));
         // end-snippet
 
-        using var provider = services.BuildServiceProvider();
+        await using var provider = services.BuildServiceProvider();
         provider.GetRequiredService<IStartupValidator>().Validate();
-        Assert.Equal("Hi", provider.GetRequiredService<IOptions<GreetingOptions>>().Value.Greeting);
-        Assert.Same(TimeProvider.System, provider.GetRequiredService<TimeProvider>());
+        var options = provider.GetRequiredService<IOptions<GreetingOptions>>();
+        var clock = provider.GetRequiredService<TimeProvider>();
+        Assert.Equal("Hi", options.Value.Greeting);
+        Assert.Same(TimeProvider.System, clock);
     }
 
     [Fact]
@@ -44,16 +48,19 @@ public sealed class ReadmeSamplesTests
     }
 
     [Fact]
-    public void QuickStart_WhenTheSectionHasAKeyNoPropertyTakes_FailsTheStartupValidation()
+    public async Task QuickStart_WhenTheSectionHasAKeyNoPropertyTakes_FailsTheStartupValidation()
     {
         var services = new ServiceCollection();
         var configuration = CreateConfiguration("Greeting:Greting", "Hi");
-        services.AddClockLibrary().AddGreetingLibrary(configuration.GetSection("Greeting"));
-        using var provider = services.BuildServiceProvider();
+        var section = configuration.GetSection("Greeting");
+        services.AddClockLibrary().AddGreetingLibrary(section);
+        await using var provider = services.BuildServiceProvider();
         var validator = provider.GetRequiredService<IStartupValidator>();
 
         var exception = Assert.Throws<InvalidOperationException>(validator.Validate);
 
         Assert.Contains("'Greting'", exception.Message, StringComparison.Ordinal);
     }
+
+    #endregion
 }

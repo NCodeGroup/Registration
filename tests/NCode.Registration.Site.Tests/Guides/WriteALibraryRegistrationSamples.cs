@@ -68,6 +68,8 @@ public sealed record AuditSink(string Name) : IAuditSink;
 // includes each begin-snippet region in the page by its key (ADR-1007).
 public sealed class WriteALibraryRegistrationSamples
 {
+    #region Declare The Marker Samples
+
     [Fact]
     public void SiteWriteMarkerSample_Runs()
     {
@@ -75,8 +77,13 @@ public sealed class WriteALibraryRegistrationSamples
 
         services.AddRegistrationMarker<CacheLibrary>();
 
-        Assert.True(services.IsRegistered<CacheLibrary>());
+        var registered = services.IsRegistered<CacheLibrary>();
+        Assert.True(registered);
     }
+
+    #endregion
+
+    #region Return The Builder Samples
 
     [Fact]
     public void SiteWriteRegistrationSample_Runs()
@@ -88,6 +95,10 @@ public sealed class WriteALibraryRegistrationSamples
         Assert.Same(services, builder.ServiceCollection);
         Assert.Contains(services, descriptor => descriptor.ServiceType == typeof(ICache));
     }
+
+    #endregion
+
+    #region Check Whether A Library Is Registered Samples
 
     [Fact]
     public void SiteWriteIsRegisteredSample_Runs()
@@ -104,6 +115,56 @@ public sealed class WriteALibraryRegistrationSamples
         Assert.True(after);
     }
 
+    #endregion
+
+    #region Share One Marker Among Several Registrations Samples
+
+    [Fact]
+    public async Task SiteWriteSharedMarkerSample_Runs()
+    {
+        // begin-snippet: SiteWriteSharedMarkerHost
+        var services = new ServiceCollection();
+
+        services.AddStore("orders");
+        services.AddStore("invoices"); // shares the StoreLibrary marker
+        // end-snippet
+
+        var registered = services.IsRegistered<StoreLibrary>();
+        await using var provider = services.BuildServiceProvider();
+        var invoices = provider.GetRequiredKeyedService<Store>("invoices");
+        Assert.True(registered);
+        Assert.Equal("invoices", invoices.Name);
+    }
+
+    #endregion
+
+    #region Register Several Instances Of One Service Samples
+
+    [Fact]
+    public async Task SiteWriteEnumerableInstanceSample_Runs()
+    {
+        // begin-snippet: SiteWriteEnumerableInstance
+        var services = new ServiceCollection();
+        var file = new AuditSink("file");
+        var console = new AuditSink("console");
+
+        services.TryAddEnumerableInstance<IAuditSink>(file);
+        services.TryAddEnumerableInstance<IAuditSink>(console);
+        services.TryAddEnumerableInstance<IAuditSink>(file); // already registered
+
+        // services.Count == 2
+        // end-snippet
+
+        Assert.Equal(2, services.Count);
+        await using var provider = services.BuildServiceProvider();
+        var names = provider.GetServices<IAuditSink>().Select(sink => sink.Name);
+        Assert.Equal(["file", "console"], names);
+    }
+
+    #endregion
+
+    #region Pitfalls Samples
+
     [Fact]
     public void SiteWriteTwiceSample_Runs()
     {
@@ -119,44 +180,5 @@ public sealed class WriteALibraryRegistrationSamples
         }
     }
 
-    [Fact]
-    public void SiteWriteSharedMarkerSample_Runs()
-    {
-        // begin-snippet: SiteWriteSharedMarkerHost
-        var services = new ServiceCollection();
-
-        services.AddStore("orders");
-        services.AddStore("invoices"); // shares the StoreLibrary marker
-        // end-snippet
-
-        Assert.True(services.IsRegistered<StoreLibrary>());
-        using var provider = services.BuildServiceProvider();
-        Assert.Equal(
-            "invoices",
-            provider.GetRequiredKeyedService<Store>("invoices").Name
-        );
-    }
-
-    [Fact]
-    public void SiteWriteEnumerableInstanceSample_Runs()
-    {
-        // begin-snippet: SiteWriteEnumerableInstance
-        var services = new ServiceCollection();
-        var file = new AuditSink("file");
-        var console = new AuditSink("console");
-
-        services.TryAddEnumerableInstance<IAuditSink>(file);
-        services.TryAddEnumerableInstance<IAuditSink>(console);
-        services.TryAddEnumerableInstance<IAuditSink>(file); // already registered
-
-        // services.Count == 2
-        // end-snippet
-
-        Assert.Equal(2, services.Count);
-        using var provider = services.BuildServiceProvider();
-        Assert.Equal(
-            ["file", "console"],
-            provider.GetServices<IAuditSink>().Select(sink => sink.Name)
-        );
-    }
+    #endregion
 }
