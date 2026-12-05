@@ -44,6 +44,9 @@ checks both, then runs the Definition of Done.**
    changes a README or a page) and `build/Assert-ApiMap.ps1` (the API map's data lists every line of
    `src/NCode.Registration/PublicAPI.Shipped.txt` once), each after its offline test, then `build/dod.ps1`. The
    scripts are NCode.Disposables' at v9.1.0, with this repository's names.
+6. A sample is code a reader copies into a host, so it names an `IServiceCollection` local or extension receiver
+   `services`, as Microsoft's documentation and the pages' prose do. The library and its unit tests name it
+   `serviceCollection`, after the parameter of the library's public API; that naming doesn't apply to a sample.
 
 ## Options considered
 
@@ -51,6 +54,8 @@ checks both, then runs the Definition of Done.**
 - MarkdownSnippets writing into the pages too. Rejected: MDX rejects its markers.
 - Site samples in `tests/NCode.Registration.Tests`. Rejected: that project could use members a reader can't.
 - The checks as stages of `build/dod.ps1`. Rejected: the template owns it, and an update would drop them.
+- Samples that name an `IServiceCollection` `serviceCollection`, as the unit tests do. Rejected: a reader's host code,
+  Microsoft's documentation and the pages' prose say `services`.
 - Compiled tests, copied into the READMEs and included in the pages by key, checked by a project gate (chosen).
 
 ## Consequences
