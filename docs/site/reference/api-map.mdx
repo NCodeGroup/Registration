@@ -1,0 +1,32 @@
+---
+title: API map
+description: Every public type and member, with its signature, what it does and the page that explains it.
+---
+
+import ApiMap from '@site/components/ApiMap.astro';
+
+This page lists every public type and member of the one package `NCode.Registration`, whose types are all in the namespace `NCode.Registration`. The gate fails when this map and the package's `PublicAPI.Shipped.txt` differ, so every member that ships has an entry.
+
+## Markers and builders
+
+<ApiMap group="markers" />
+
+## Service collection extensions
+
+<ApiMap group="services" />
+
+## Configuration
+
+<ApiMap group="configuration" />
+
+## Extension members
+
+`ServiceCollectionExtensions` and `StrictConfigurationBindingExtensions` are C# 14 `extension` blocks compiled to ordinary static extension methods, so a project on an earlier C# version calls them the same way, or in their static form, `ServiceCollectionExtensions.IsRegistered<TMarker>(services)`.
+
+## Package
+
+```sh
+dotnet add package NCode.Registration
+```
+
+The package depends on Microsoft.Extensions.DependencyInjection.Abstractions and Microsoft.Extensions.Configuration.Binder, and nuget.org lists its target framework on its [Frameworks tab](https://www.nuget.org/packages/NCode.Registration#supportedframeworks-body-tab).
