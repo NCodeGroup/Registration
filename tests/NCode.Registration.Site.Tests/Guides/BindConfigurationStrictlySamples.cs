@@ -124,7 +124,12 @@ public sealed class BindConfigurationStrictlySamples
             .ValidateOnStart();
         // end-snippet
 
-        await using var provider = services.BuildServiceProvider();
+        var providerOptions = new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true,
+        };
+        await using var provider = services.BuildServiceProvider(providerOptions);
         var validator = provider.GetRequiredService<IStartupValidator>();
         var exception = Assert.Throws<InvalidOperationException>(validator.Validate);
         Assert.Contains("'Prot'", exception.Message, StringComparison.Ordinal);

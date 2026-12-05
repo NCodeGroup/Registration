@@ -130,7 +130,12 @@ public sealed class WriteALibraryRegistrationSamples
         // end-snippet
 
         var registered = services.IsRegistered<StoreLibrary>();
-        await using var provider = services.BuildServiceProvider();
+        var providerOptions = new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true,
+        };
+        await using var provider = services.BuildServiceProvider(providerOptions);
         var invoices = provider.GetRequiredKeyedService<Store>("invoices");
         Assert.True(registered);
         Assert.Equal("invoices", invoices.Name);
@@ -156,7 +161,12 @@ public sealed class WriteALibraryRegistrationSamples
         // end-snippet
 
         Assert.Equal(2, services.Count);
-        await using var provider = services.BuildServiceProvider();
+        var providerOptions = new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true,
+        };
+        await using var provider = services.BuildServiceProvider(providerOptions);
         var names = provider.GetServices<IAuditSink>().Select(sink => sink.Name);
         Assert.Equal(["file", "console"], names);
     }

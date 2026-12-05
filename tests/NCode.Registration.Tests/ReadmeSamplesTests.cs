@@ -30,7 +30,12 @@ public sealed class ReadmeSamplesTests
         services.AddClockLibrary().AddGreetingLibrary(configuration.GetSection("Greeting"));
         // end-snippet
 
-        await using var provider = services.BuildServiceProvider();
+        var providerOptions = new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true,
+        };
+        await using var provider = services.BuildServiceProvider(providerOptions);
         provider.GetRequiredService<IStartupValidator>().Validate();
         var options = provider.GetRequiredService<IOptions<GreetingOptions>>();
         var clock = provider.GetRequiredService<TimeProvider>();
@@ -54,7 +59,12 @@ public sealed class ReadmeSamplesTests
         var configuration = CreateConfiguration("Greeting:Greting", "Hi");
         var section = configuration.GetSection("Greeting");
         services.AddClockLibrary().AddGreetingLibrary(section);
-        await using var provider = services.BuildServiceProvider();
+        var providerOptions = new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true,
+        };
+        await using var provider = services.BuildServiceProvider(providerOptions);
         var validator = provider.GetRequiredService<IStartupValidator>();
 
         var exception = Assert.Throws<InvalidOperationException>(validator.Validate);
