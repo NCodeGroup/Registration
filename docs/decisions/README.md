@@ -71,3 +71,4 @@ records are indexed in [project-template/](project-template/README.md).
 | [1003](1003-the-documentation-site-is-narrative-guides-built-by-ncodegroup-docs-and-served-at-registration-ncode-io.md) | The documentation site is narrative guides built by NCodeGroup/docs and served at registration.ncode.io | Accepted |
 | [1004](1004-every-library-registration-returns-a-marker-builder-so-a-missing-prerequisite-fails-to-compile.md) | Every library registration returns a marker builder, so a missing prerequisite fails to compile | Accepted |
 | [1005](1005-bindstrictly-fails-on-a-configuration-key-that-no-property-takes.md) | BindStrictly fails on a configuration key that no property takes | Accepted |
+| [1006](1006-the-package-holds-only-the-builder-and-strict-binding-and-each-librarys-marker-stays-in-that-librarys-package.md) | The package holds only the builder and strict binding, and each library's marker stays in that library's package | Accepted |
