@@ -24,7 +24,9 @@ Run from the repository root in PowerShell 7.6 or later.
 
 - Build: `dotnet build`
 - Test: `dotnet test`
-- Definition of Done: `./build/dod.ps1` (the full gate CI runs) or `./build/dod.ps1 -Fast` (Debug, no pack), and `dotnet csharpier format .` fixes its Format stage; it ends with `Definition of Done: PASSED`. Record a public API change with `./build/Update-PublicApi.ps1`
+- Gate: `./build/gate.ps1` (the full gate CI runs) or `./build/gate.ps1 -Fast` (Debug, no pack): `dotnet tool restore`, the sample key, README samples and API map checks, each tested offline first, then the Definition of Done, `./build/dod.ps1`, whose Format stage `dotnet csharpier format .` fixes; it ends with `Definition of Done: PASSED`. Record a public API change with `./build/Update-PublicApi.ps1`
+- Samples: `dotnet mdsnippets` copies the README samples from the tests
+- gate: ./build/gate.ps1 -Fast
 
 ## Landing
 
@@ -38,7 +40,7 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 - merge: person
 - follow-ups: issues
 - follow-up-label: follow-up
-- gate: ./build/dod.ps1 -Fast
+- gate: ./build/gate.ps1 -Fast
 - protect: none
 - pr-format: none
 - review-bots: ncode-review
@@ -50,4 +52,6 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 
 ## Conventions
 
-- (Add the project's conventions here, and any template rule this project overrides.)
+- The C# samples in `README.md` and `src/NCode.Registration/README.md` are copied by MarkdownSnippets from `tests/NCode.Registration.Tests/ReadmeSamples/` and `tests/NCode.Registration.Tests/ReadmeSamplesTests.cs` ([ADR-1007](docs/decisions/1007-every-csharp-sample-in-the-readmes-and-on-the-site-is-a-compiled-test.md)): change a sample in its test, between `// begin-snippet: <Key>` and `// end-snippet`, then run `dotnet mdsnippets`; never edit a README's `<!-- snippet: -->` block, which `./build/gate.ps1` checks against the tests.
+- A site page never holds C# that must compile: it includes a sample with an empty `cs snippet=<Key>` code block. Site samples are facts in `tests/NCode.Registration.Site.Tests`, one file per page, named for the page's file in a folder named for its folder (`docs/site/guides/require-another-library.mdx` has `Guides/RequireAnotherLibrarySamples.cs`), each named `<Key>Sample_Runs`. A key is PascalCase letters and digits, defined once; a site sample's key starts with `Site` and no README sample's does, and `./build/gate.ps1` checks the markers and keys.
+- A guide has a `## Pitfalls` section, which `docs/site/site.config.json` requires. `docs/site/_components/data/api-map.json` lists every line of `src/NCode.Registration/PublicAPI.Shipped.txt` in exactly one entry, and `./build/gate.ps1` checks it: a change that ships a public member adds its entry.
