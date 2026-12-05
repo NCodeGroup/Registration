@@ -1,14 +1,19 @@
 # Architecture
 
-[//]: # "Maintainers: describe the components, as a diagram and a table (Component, Role), and the rules the design
-keeps."
-
 How NCode.Registration is built. [assurance-case.md](assurance-case.md) explains why the design meets its security
 requirements.
 
 ## Components
 
-Not described yet.
+| Component | Role |
+|---|---|
+| `IRegistrationMarker<TMarker>` | The interface each library's marker, an empty `readonly struct`, implements, so the type system names the library ([ADR-1004](decisions/1004-every-library-registration-returns-a-marker-builder-so-a-missing-prerequisite-fails-to-compile.md)). |
+| `IServiceBuilder`, `IServiceBuilder<TMarker>` | The builder over one `IServiceCollection` that a library's `Add…Library()` returns and the libraries that need it extend. |
+| `ServiceBuilder<TMarker>` | The builder's implementation; its constructor registers the marker. |
+| `ServiceCollectionExtensions` | `NewBuilder`, `GetOrAddBuilder`, `AddRegistrationMarker`, `IsRegistered` and `TryAddEnumerableInstance` on `IServiceCollection`. |
+| `StrictConfigurationBindingExtensions` | `BindStrictly` on `IConfigurationSection` ([ADR-1005](decisions/1005-bindstrictly-fails-on-a-configuration-key-that-no-property-takes.md)). |
+
+The package depends only on Microsoft.Extensions.DependencyInjection.Abstractions and Microsoft.Extensions.Configuration.Binder, and holds no library's marker ([ADR-1006](decisions/1006-the-package-holds-only-the-builder-and-strict-binding-and-each-librarys-marker-stays-in-that-librarys-package.md)).
 
 ## Design Rules
 
