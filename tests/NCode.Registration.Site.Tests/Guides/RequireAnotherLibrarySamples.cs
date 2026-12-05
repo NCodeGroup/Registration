@@ -113,9 +113,14 @@ public sealed class RequireAnotherLibrarySamples
         services.AddClockLibrary().AddAuditLibrary();
         // end-snippet
 
-        await using var provider = services.BuildServiceProvider();
-        var audit = provider.GetRequiredService<AuditLog>();
-        Assert.NotNull(audit);
+        var providerOptions = new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true,
+        };
+        await using var provider = services.BuildServiceProvider(providerOptions);
+        var exception = Record.Exception(() => provider.GetRequiredService<AuditLog>());
+        Assert.Null(exception);
     }
 
     #endregion
@@ -133,10 +138,17 @@ public sealed class RequireAnotherLibrarySamples
         // end-snippet
 
         var registered = services.IsRegistered<ReportLibrary>();
-        await using var provider = services.BuildServiceProvider();
-        var sender = provider.GetRequiredService<ReportSender>();
+        var providerOptions = new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true,
+        };
+        await using var provider = services.BuildServiceProvider(providerOptions);
+        var exception = Record.Exception(() =>
+            provider.GetRequiredService<ReportSender>()
+        );
         Assert.True(registered);
-        Assert.NotNull(sender);
+        Assert.Null(exception);
     }
 
     #endregion
