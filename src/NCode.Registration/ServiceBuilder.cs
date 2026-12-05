@@ -7,43 +7,11 @@ using Microsoft.Extensions.DependencyInjection;
 namespace NCode.Registration;
 
 /// <summary>
-/// Provides the ability to configure services using the builder pattern.
-/// </summary>
-[PublicAPI]
-public interface IServiceBuilder
-{
-    /// <summary>
-    /// Gets the <see cref="IServiceCollection"/> that is used to configure services.
-    /// </summary>
-    IServiceCollection ServiceCollection { get; }
-
-    /// <summary>
-    /// Creates a new <see cref="IServiceBuilder{TNewMarker}"/> over the same <see cref="IServiceCollection"/>,
-    /// discriminated by the specified marker type.
-    /// </summary>
-    /// <typeparam name="TNewMarker">The type that discriminates the new service builder.</typeparam>
-    /// <returns>The newly created <see cref="IServiceBuilder{TNewMarker}"/> instance.</returns>
-    IServiceBuilder<TNewMarker> NewBuilder<TNewMarker>()
-        where TNewMarker : IRegistrationMarker<TNewMarker>, new();
-}
-
-/// <summary>
-/// Provides the ability to configure services using the builder pattern with a type discriminator.
-/// </summary>
-/// <typeparam name="TMarker">The type that discriminates the service builder.</typeparam>
-[PublicAPI]
-public interface IServiceBuilder<TMarker> : IServiceBuilder
-    where TMarker : IRegistrationMarker<TMarker>, new()
-{
-    // nothing
-}
-
-/// <summary>
 /// Provides a default implementation of the <see cref="IServiceBuilder{TMarker}"/> abstraction.
 /// </summary>
 /// <typeparam name="TMarker">The type that discriminates the service builder.</typeparam>
 [PublicAPI]
-public class ServiceBuilder<TMarker> : IServiceBuilder<TMarker>
+public sealed class ServiceBuilder<TMarker> : IServiceBuilder<TMarker>
     where TMarker : IRegistrationMarker<TMarker>, new()
 {
     /// <inheritdoc/>
@@ -54,11 +22,26 @@ public class ServiceBuilder<TMarker> : IServiceBuilder<TMarker>
     /// <typeparamref name="TMarker"/> registration marker in the specified <see cref="IServiceCollection"/>.
     /// </summary>
     /// <param name="serviceCollection">The <see cref="IServiceCollection"/> that is used to configure services.</param>
+    /// <exception cref="InvalidOperationException">
+    /// The <typeparamref name="TMarker"/> registration marker is already registered.
+    /// </exception>
     public ServiceBuilder(IServiceCollection serviceCollection)
         : this(serviceCollection, registerMarker: true) { }
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ServiceBuilder{TMarker}"/> class over the specified
+    /// <see cref="IServiceCollection"/>, and registers the <typeparamref name="TMarker"/> registration marker only when
+    /// <paramref name="registerMarker"/> is <c>true</c>.
+    /// </summary>
+    /// <param name="serviceCollection">The <see cref="IServiceCollection"/> that is used to configure services.</param>
+    /// <param name="registerMarker">
+    /// <c>true</c> to register the marker, which throws when it is already registered; <c>false</c> when the marker is
+    /// already registered, as <c>GetOrAddBuilder</c> passes on every call after the first.
+    /// </param>
     internal ServiceBuilder(IServiceCollection serviceCollection, bool registerMarker)
     {
+        ArgumentNullException.ThrowIfNull(serviceCollection);
+
         ServiceCollection = serviceCollection;
 
         if (registerMarker)

@@ -15,6 +15,16 @@ public sealed class ServiceBuilderTests
     #region Constructor Tests
 
     [Fact]
+    public void Constructor_WhenServiceCollectionIsNull_Throws()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new ServiceBuilder<FirstMarker>(null!)
+        );
+
+        Assert.Equal("serviceCollection", exception.ParamName);
+    }
+
+    [Fact]
     public void Constructor_WhenMarkerIsNotRegistered_RegistersTheMarker()
     {
         var serviceCollection = new ServiceCollection();
@@ -31,6 +41,7 @@ public sealed class ServiceBuilderTests
     public void Constructor_WhenMarkerIsAlreadyRegistered_Throws()
     {
         var serviceCollection = new ServiceCollection();
+        // Registers the marker, so the second constructor call finds it already registered.
         _ = new ServiceBuilder<FirstMarker>(serviceCollection);
 
         var exception = Assert.Throws<InvalidOperationException>(() =>
