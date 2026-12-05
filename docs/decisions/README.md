@@ -72,3 +72,4 @@ records are indexed in [project-template/](project-template/README.md).
 | [1004](1004-every-library-registration-returns-a-marker-builder-so-a-missing-prerequisite-fails-to-compile.md) | Every library registration returns a marker builder, so a missing prerequisite fails to compile | Accepted |
 | [1005](1005-bindstrictly-fails-on-a-configuration-key-that-no-property-takes.md) | BindStrictly fails on a configuration key that no property takes | Accepted |
 | [1006](1006-the-package-holds-only-the-builder-and-strict-binding-and-each-librarys-marker-stays-in-that-librarys-package.md) | The package holds only the builder and strict binding, and each library's marker stays in that library's package | Accepted |
+| [1007](1007-every-csharp-sample-in-the-readmes-and-on-the-site-is-a-compiled-test.md) | Every C# sample in the READMEs and on the site is a compiled test | Accepted |
