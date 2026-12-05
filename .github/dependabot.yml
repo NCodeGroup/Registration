@@ -33,7 +33,7 @@ updates:
     cooldown:
       default-days: 3
     # The Microsoft.Extensions packages stay on the target framework's release band, so a consumer on that band restores
-    # without a downgrade; their major moves with the target framework, as a planned migration.
+    # without a downgrade; their major moves with the target framework, as a planned migration that #12 tracks.
     ignore:
       - dependency-name: "Microsoft.Extensions.*"
         update-types: ["version-update:semver-major"]
