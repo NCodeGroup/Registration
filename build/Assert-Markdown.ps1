@@ -10,8 +10,9 @@
     Hashes every Markdown file (*.md) and site page (*.mdx) git tracks or would track, runs the samples command, then
     hashes them again. A changed README means a sample changed in only one place: the test and the README disagree. A
     changed page means MarkdownSnippets rewrote an .mdx file into HTML comments that MDX rejects, which mdsnippets.json
-    prevents by excluding *.mdx. A failing git command fails the check instead of reading as "nothing changed".
-    build/gate.ps1 runs it, after build/Test-AssertMarkdown.ps1, which tests it offline.
+    prevents by excluding *.mdx. A failing git command fails the check instead of reading as "nothing changed", and so
+    does a tree where git lists no README.md. build/gate.ps1 runs it, after build/Test-AssertMarkdown.ps1, which tests
+    it offline.
 .PARAMETER Root
     The repository to check; the default is the repository this script is in.
 .PARAMETER Snippets
@@ -37,6 +38,8 @@ try {
     }
 
     $before = @(Get-MarkdownState)
+    # A wrong -Root or a listing that stops matching finds no README, and two empty states would compare as unchanged.
+    if (-not ($before -match ' (.+/)?README\.md$')) { throw 'git lists no README.md, so no sample was checked.' }
     $global:LASTEXITCODE = 0
     & $Snippets
     if ($LASTEXITCODE) { 'README samples: FAILED. dotnet mdsnippets could not merge the samples.'; exit 1 }
