@@ -28,6 +28,8 @@ public static class ServiceCollectionExtensions
         public bool IsRegistered<TMarker>()
             where TMarker : IRegistrationMarker<TMarker>, new()
         {
+            ArgumentNullException.ThrowIfNull(serviceCollection);
+
             return serviceCollection.Any(descriptor =>
                 descriptor.ImplementationInstance is TMarker
             );
@@ -38,14 +40,20 @@ public static class ServiceCollectionExtensions
         /// </summary>
         /// <typeparam name="TMarker">The type that discriminates the marker interface.</typeparam>
         /// <returns>The <see cref="IServiceCollection"/> instance for chaining additional calls.</returns>
+        /// <exception cref="InvalidOperationException">
+        /// The <typeparamref name="TMarker"/> registration marker is already registered.
+        /// </exception>
         /// <remarks>
-        /// Registration markers are used to track which service groups have been registered,
-        /// enabling verification of required dependencies at application startup.
+        /// A registration marker records that a library is registered: <c>IsRegistered</c> reports it, and the library's
+        /// <see cref="IServiceBuilder{TMarker}"/> lets each registration that needs the library prove at compile time
+        /// that it is registered.
         /// </remarks>
         [PublicAPI]
         public IServiceCollection AddRegistrationMarker<TMarker>()
             where TMarker : IRegistrationMarker<TMarker>, new()
         {
+            ArgumentNullException.ThrowIfNull(serviceCollection);
+
             var marker = new TMarker();
 
             if (serviceCollection.IsRegistered<TMarker>())
@@ -62,8 +70,8 @@ public static class ServiceCollectionExtensions
         /// Registers <paramref name="instance"/> as a singleton <typeparamref name="TService"/>, one of several of that
         /// service, unless the same instance is already registered for it. <c>TryAddEnumerable</c> keeps one
         /// registration per implementation type, which would drop every other instance of the same type, such as the
-        /// other curves or algorithm specifications an application registers; this keeps them all and still makes a
-        /// repeated registration of one instance safe.
+        /// other handlers or validators an application registers; this keeps them all and still makes a repeated
+        /// registration of one instance safe.
         /// </summary>
         /// <typeparam name="TService">The service type the instance is registered as.</typeparam>
         /// <param name="instance">The instance to register.</param>
@@ -72,6 +80,7 @@ public static class ServiceCollectionExtensions
         public IServiceCollection TryAddEnumerableInstance<TService>(TService instance)
             where TService : class
         {
+            ArgumentNullException.ThrowIfNull(serviceCollection);
             ArgumentNullException.ThrowIfNull(instance);
 
             if (
@@ -94,10 +103,15 @@ public static class ServiceCollectionExtensions
         /// </summary>
         /// <typeparam name="TNewMarker">The type that discriminates the new service builder.</typeparam>
         /// <returns>The newly created <see cref="IServiceBuilder{TNewMarker}"/> instance.</returns>
+        /// <exception cref="InvalidOperationException">
+        /// The <typeparamref name="TNewMarker"/> registration marker is already registered.
+        /// </exception>
         [PublicAPI]
         public IServiceBuilder<TNewMarker> NewBuilder<TNewMarker>()
             where TNewMarker : IRegistrationMarker<TNewMarker>, new()
         {
+            ArgumentNullException.ThrowIfNull(serviceCollection);
+
             return new ServiceBuilder<TNewMarker>(serviceCollection);
         }
 
@@ -112,6 +126,8 @@ public static class ServiceCollectionExtensions
         public IServiceBuilder<TMarker> GetOrAddBuilder<TMarker>()
             where TMarker : IRegistrationMarker<TMarker>, new()
         {
+            ArgumentNullException.ThrowIfNull(serviceCollection);
+
             if (serviceCollection.IsRegistered<TMarker>())
             {
                 return new ServiceBuilder<TMarker>(serviceCollection, registerMarker: false);
