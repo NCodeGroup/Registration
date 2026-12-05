@@ -1,0 +1,196 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace NCode.Registration.Tests;
+
+public sealed class ServiceCollectionExtensionsTests
+{
+    #region IsRegistered Tests
+
+    [Fact]
+    public void IsRegistered_WhenServiceCollectionIsNull_Throws()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            ServiceCollectionExtensions.IsRegistered<SharedMarker>(null!)
+        );
+
+        Assert.Equal("serviceCollection", exception.ParamName);
+    }
+
+    #endregion
+
+    #region AddRegistrationMarker Tests
+
+    [Fact]
+    public void AddRegistrationMarker_WhenServiceCollectionIsNull_Throws()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            ServiceCollectionExtensions.AddRegistrationMarker<SharedMarker>(null!)
+        );
+
+        Assert.Equal("serviceCollection", exception.ParamName);
+    }
+
+    #endregion
+
+    #region TryAddEnumerableInstance Tests
+
+    [Fact]
+    public void TryAddEnumerableInstance_WhenTheSameInstanceIsAddedTwice_RegistersItOnce()
+    {
+        var serviceCollection = new ServiceCollection();
+        var instance = new Sample("a");
+
+        serviceCollection.TryAddEnumerableInstance(instance);
+        serviceCollection.TryAddEnumerableInstance(instance);
+
+        var descriptor = Assert.Single(serviceCollection);
+        Assert.Same(instance, descriptor.ImplementationInstance);
+    }
+
+    // TryAddEnumerable keeps one registration per implementation type, which would drop the second instance.
+    [Fact]
+    public async Task TryAddEnumerableInstance_WhenAnotherInstanceOfTheTypeIsAdded_KeepsBoth()
+    {
+        var serviceCollection = new ServiceCollection();
+        var first = new Sample("a");
+        var second = new Sample("b");
+        var options = new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true };
+
+        serviceCollection.TryAddEnumerableInstance(first);
+        serviceCollection.TryAddEnumerableInstance(second);
+        await using var serviceProvider = serviceCollection.BuildServiceProvider(options);
+        var services = serviceProvider.GetServices<Sample>();
+
+        Assert.Equal([first, second], services);
+    }
+
+    [Fact]
+    public void TryAddEnumerableInstance_WhenTheInstanceIsRegisteredAsAnotherService_AddsIt()
+    {
+        var serviceCollection = new ServiceCollection();
+        var instance = new Sample("a");
+        serviceCollection.AddSingleton<object>(instance);
+
+        serviceCollection.TryAddEnumerableInstance(instance);
+
+        Assert.Equal(2, serviceCollection.Count);
+        var descriptor = serviceCollection[1];
+        Assert.Equal(typeof(Sample), descriptor.ServiceType);
+        Assert.Same(instance, descriptor.ImplementationInstance);
+    }
+
+    [Fact]
+    public void TryAddEnumerableInstance_WhenTheInstanceIsRegisteredAsAKeyedService_AddsIt()
+    {
+        const string serviceKey = "key";
+        var serviceCollection = new ServiceCollection();
+        var instance = new Sample("a");
+        serviceCollection.AddKeyedSingleton(serviceKey, instance);
+
+        serviceCollection.TryAddEnumerableInstance(instance);
+
+        Assert.Equal(2, serviceCollection.Count);
+        var descriptor = serviceCollection[1];
+        Assert.False(descriptor.IsKeyedService);
+        Assert.Same(instance, descriptor.ImplementationInstance);
+    }
+
+    [Fact]
+    public void TryAddEnumerableInstance_WhenServiceCollectionIsNull_Throws()
+    {
+        var instance = new Sample("a");
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            ServiceCollectionExtensions.TryAddEnumerableInstance(null!, instance)
+        );
+
+        Assert.Equal("serviceCollection", exception.ParamName);
+    }
+
+    [Fact]
+    public void TryAddEnumerableInstance_WhenInstanceIsNull_Throws()
+    {
+        var serviceCollection = new ServiceCollection();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            serviceCollection.TryAddEnumerableInstance<Sample>(null!)
+        );
+
+        Assert.Equal("instance", exception.ParamName);
+    }
+
+    #endregion
+
+    #region NewBuilder Tests
+
+    [Fact]
+    public void NewBuilder_WhenServiceCollectionIsNull_Throws()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            ServiceCollectionExtensions.NewBuilder<SharedMarker>(null!)
+        );
+
+        Assert.Equal("serviceCollection", exception.ParamName);
+    }
+
+    [Fact]
+    public void NewBuilder_WhenAfterGetOrAddBuilder_Throws()
+    {
+        var serviceCollection = new ServiceCollection();
+        // Registers the marker, so NewBuilder finds it already registered.
+        serviceCollection.GetOrAddBuilder<SharedMarker>();
+
+        Assert.Throws<InvalidOperationException>(() =>
+            serviceCollection.NewBuilder<SharedMarker>()
+        );
+    }
+
+    #endregion
+
+    #region GetOrAddBuilder Tests
+
+    [Fact]
+    public void GetOrAddBuilder_WhenServiceCollectionIsNull_Throws()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            ServiceCollectionExtensions.GetOrAddBuilder<SharedMarker>(null!)
+        );
+
+        Assert.Equal("serviceCollection", exception.ParamName);
+    }
+
+    [Fact]
+    public void GetOrAddBuilder_WhenFirstCall_RegistersTheMarkerOnce()
+    {
+        var serviceCollection = new ServiceCollection();
+
+        var builder = serviceCollection.GetOrAddBuilder<SharedMarker>();
+
+        Assert.Same(serviceCollection, builder.ServiceCollection);
+        Assert.Single(serviceCollection);
+        Assert.True(serviceCollection.IsRegistered<SharedMarker>());
+    }
+
+    [Fact]
+    public void GetOrAddBuilder_WhenSecondCall_DoesNotThrowAndKeepsOneMarker()
+    {
+        var serviceCollection = new ServiceCollection();
+        // Registers the marker, so the second call finds it already registered.
+        serviceCollection.GetOrAddBuilder<SharedMarker>();
+
+        var builder = serviceCollection.GetOrAddBuilder<SharedMarker>();
+
+        Assert.Same(serviceCollection, builder.ServiceCollection);
+        Assert.Single(serviceCollection);
+    }
+
+    #endregion
+
+    private readonly struct SharedMarker : IRegistrationMarker<SharedMarker>;
+
+    private sealed record Sample(string Name);
+}

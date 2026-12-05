@@ -31,11 +31,76 @@ dotnet add package NCode.Registration
 
 ## Quick start
 
-<!-- The shortest code that uses NCode.Registration: what to register or create, and the first call. -->
+Each library declares a marker, an empty `readonly struct`, and its `Add…Library()` returns the builder for that marker. A library with no prerequisite extends `IServiceCollection`; a library that needs another extends that library's builder:
+
+```cs
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using NCode.Registration;
+
+public readonly struct ClockLibrary : IRegistrationMarker<ClockLibrary>;
+
+public readonly struct GreetingLibrary : IRegistrationMarker<GreetingLibrary>;
+
+public sealed class GreetingOptions
+{
+    public string Greeting { get; set; } = "Hello";
+}
+
+public static class ClockLibraryRegistration
+{
+    extension(IServiceCollection services)
+    {
+        public IServiceBuilder<ClockLibrary> AddClockLibrary()
+        {
+            services.TryAddSingleton(TimeProvider.System);
+            return services.NewBuilder<ClockLibrary>();
+        }
+    }
+}
+
+public static class GreetingLibraryRegistration
+{
+    extension(IServiceBuilder<ClockLibrary> builder)
+    {
+        public IServiceBuilder<GreetingLibrary> AddGreetingLibrary(IConfigurationSection section)
+        {
+            builder
+                .ServiceCollection.AddOptions<GreetingOptions>()
+                .Configure(options => section.BindStrictly(options))
+                .ValidateOnStart();
+            return builder.NewBuilder<GreetingLibrary>();
+        }
+    }
+}
+```
+
+A host registers the libraries in order, and `services.AddGreetingLibrary(…)` without `AddClockLibrary()` before it doesn't compile:
+
+```cs
+services.AddClockLibrary().AddGreetingLibrary(configuration.GetSection("Greeting"));
+```
+
+Registering a library's marker twice throws `InvalidOperationException`, and a `Greeting` section with a key such as `Greting` that `GreetingOptions` has no property for stops the host as it starts.
 
 ## Usage
 
-<!-- The library's main tasks, one ### section each, with a short example. -->
+### Requiring a second library
+
+A registration that needs a second library takes that library's builder as a parameter, so the call compiles only once both libraries are registered. The parameter is a compile-time witness only; a marker value is never the witness, since anyone can write `default`.
+
+### Sharing one marker
+
+Several registrations of one capability, such as each named store, share one marker through `GetOrAddBuilder<TMarker>()`: the first call registers the marker, and every later call returns a builder over the same collection. `NewBuilder<TMarker>()` and `new ServiceBuilder<TMarker>(…)` throw `InvalidOperationException` when the marker is already registered, and `IsRegistered<TMarker>()` says whether it is.
+
+### Registering several instances of one service
+
+`TryAddEnumerableInstance<TService>(instance)` registers an instance as one of several singletons of `TService` and skips an instance already registered, where `TryAddEnumerable` keeps only one registration per implementation type.
+
+### Binding configuration strictly
+
+`section.BindStrictly(instance)` binds an `IConfigurationSection` with the binder's `ErrorOnUnknownConfiguration` set: a key at any depth that maps to no property, or a value its property's type can't take, throws `InvalidOperationException` whose message names the section and the bound type, and an absent section binds nothing. Bind options with it and register them with `ValidateOnStart()`, as the quick start does, so the error stops the host as it starts.
 
 ## Development
 
