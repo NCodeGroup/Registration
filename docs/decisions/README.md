@@ -65,3 +65,4 @@ records are indexed in [project-template/](project-template/README.md).
 
 | ADR | Decision | Status |
 | --- | --- | --- |
+| [1000](1000-the-packages-versions-start-at-0-1-0-and-stay-below-1-0-0-until-a-stable-release.md) | The package's versions start at 0.1.0 and stay below 1.0.0 until a stable release | Accepted |
