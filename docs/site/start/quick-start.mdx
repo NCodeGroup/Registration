@@ -1,0 +1,37 @@
+---
+title: Quick start
+description: Install the package, write two libraries' registrations, the second needing the first, and register them in a host.
+---
+
+This page takes you from an empty project to two libraries whose registrations prove their order at compile time, one of them binding its options strictly.
+
+## Install
+
+```sh
+dotnet add package NCode.Registration
+```
+
+The package depends on Microsoft.Extensions.DependencyInjection.Abstractions and Microsoft.Extensions.Configuration.Binder. Every type is in the namespace `NCode.Registration`. The options calls below, `AddOptions` and `ValidateOnStart`, come from Microsoft.Extensions.Options, which a host built with Microsoft.Extensions.Hosting already has.
+
+## Write two registrations
+
+Each library declares a marker, an empty `readonly struct`, and its `Add…Library()` returns the builder for that marker. The clock library needs nothing, so it extends `IServiceCollection`. The greeting library needs the clock, so it extends the clock's builder, and binds its options with `BindStrictly`.
+
+```cs snippet=QuickStart
+```
+
+## Register them in a host
+
+A host registers the libraries in order:
+
+```cs snippet=QuickStartHost
+```
+
+`services.AddGreetingLibrary(…)` without `AddClockLibrary()` before it doesn't compile: `IServiceCollection` has no `AddGreetingLibrary`. Registering a library's marker twice throws `InvalidOperationException`, and a `Greeting` section with a key such as `Greting`, which `GreetingOptions` has no property for, stops the host as it starts.
+
+## Next steps
+
+- [Write a registration](/guides/write-a-library-registration/) covers the marker, the builder, a marker several registrations share and registering several instances of one service.
+- [Require another library](/guides/require-another-library/) shows how a registration that needs two libraries takes the second one's builder.
+- [Bind strictly](/guides/bind-configuration-strictly/) shows what `BindStrictly` fails on and how to stop the host with it.
+- The [API map](/reference/api-map/) lists every public type and member.

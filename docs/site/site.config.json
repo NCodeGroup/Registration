@@ -1,0 +1,36 @@
+{
+  "$schema": "https://raw.githubusercontent.com/NCodeGroup/docs/main/schema/site.config.schema.json",
+  "title": "NCode.Registration",
+  "description": "Dependency injection registration for .NET that proves each library's prerequisites at compile time, plus strict configuration binding.",
+  "product": "Registration",
+  "mark": "ncode",
+  "repository": {
+    "url": "https://github.com/NCodeGroup/Registration",
+    "branch": "main"
+  },
+  "site": {
+    "url": "https://registration.ncode.io"
+  },
+  "sidebar": [
+    {
+      "label": "Start",
+      "items": [{ "slug": "index", "label": "Overview" }, "start/quick-start"]
+    },
+    {
+      "label": "Guides",
+      "collapsed": true,
+      "items": [
+        { "slug": "guides/write-a-library-registration", "label": "Write a registration" },
+        { "slug": "guides/require-another-library", "label": "Require another library" },
+        { "slug": "guides/bind-configuration-strictly", "label": "Bind strictly" }
+      ]
+    },
+    { "label": "Reference", "items": ["reference/api-map"] }
+  ],
+  "social": [
+    { "label": "GitHub", "href": "https://github.com/NCodeGroup/Registration" },
+    { "label": "NuGet", "href": "https://www.nuget.org/packages/NCode.Registration/" }
+  ],
+  "samples": ["tests/**/*.cs"],
+  "requiredHeadings": [{ "pages": ["guides/*"], "headings": ["## Pitfalls"] }]
+}

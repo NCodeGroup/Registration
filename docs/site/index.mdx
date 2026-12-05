@@ -1,0 +1,45 @@
+---
+title: NCode.Registration
+description: Dependency injection registration for .NET that proves each library's prerequisites at compile time, plus strict configuration binding.
+tableOfContents: false
+hero:
+  title: A missing prerequisite doesn't compile.
+  tagline: Each library's registration returns a marker builder that the libraries it needs extend, so a host that leaves one out fails to build instead of failing at run time.
+  actions:
+    - text: Get started
+      link: /start/quick-start/
+      icon: right-arrow
+      variant: primary
+    - text: View on GitHub
+      link: https://github.com/NCodeGroup/Registration
+      icon: external
+      variant: secondary
+---
+
+import { Card, CardGrid, LinkCard } from '@ncodegroup/docs/components';
+
+```sh
+dotnet add package NCode.Registration
+```
+
+<CardGrid>
+  <Card title="Compile-time prerequisites." icon="approve-check">
+    A registration that needs another library extends that library's builder, so the host calls them in order or doesn't compile.
+  </Card>
+  <Card title="One marker per library." icon="star">
+    Registering a library's marker twice throws, and `IsRegistered` says whether a library is there.
+  </Card>
+  <Card title="Strict configuration." icon="warning">
+    `BindStrictly` fails on a configuration key that no property takes, instead of starting on defaults.
+  </Card>
+</CardGrid>
+
+## Where to go next
+
+<CardGrid>
+  <LinkCard title="Quick start" description="Register two libraries, the second needing the first." href="/start/quick-start/" />
+  <LinkCard title="Write a registration" description="A marker and an Add…Library() for your library." href="/guides/write-a-library-registration/" />
+  <LinkCard title="Require another library" description="Extend its builder, so a host can't leave it out." href="/guides/require-another-library/" />
+  <LinkCard title="Bind strictly" description="Fail on a configuration key no property takes." href="/guides/bind-configuration-strictly/" />
+  <LinkCard title="API map" description="Every public type and member." href="/reference/api-map/" />
+</CardGrid>
