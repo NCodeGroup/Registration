@@ -67,4 +67,6 @@ A host registers the libraries in order, and `services.AddGreetingLibrary(…)` 
 services.AddClockLibrary().AddGreetingLibrary(configuration.GetSection("Greeting"));
 ```
 
-Registering a library's marker twice throws `InvalidOperationException`, and a `Greeting` section with a key `GreetingOptions` has no property for, such as `Greting`, stops the host as it starts.
+Registering a library's marker twice throws `InvalidOperationException`, and a `Greeting` section with a key such as `Greting` that `GreetingOptions` has no property for stops the host as it starts.
+
+The [repository's readme](https://github.com/NCodeGroup/Registration#usage) shows how to require a second library, share one marker among several registrations, register several instances of one service and bind configuration strictly.

@@ -5,6 +5,8 @@ requirements.
 
 ## Components
 
+The package holds these types, all in namespace `NCode.Registration`:
+
 | Component | Role |
 |---|---|
 | `IRegistrationMarker<TMarker>` | The interface each library's marker, an empty `readonly struct`, implements, so the type system names the library ([ADR-1004](decisions/1004-every-library-registration-returns-a-marker-builder-so-a-missing-prerequisite-fails-to-compile.md)). |

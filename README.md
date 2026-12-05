@@ -82,7 +82,7 @@ A host registers the libraries in order, and `services.AddGreetingLibrary(…)` 
 services.AddClockLibrary().AddGreetingLibrary(configuration.GetSection("Greeting"));
 ```
 
-Registering a library's marker twice throws `InvalidOperationException`, and a `Greeting` section with a key `GreetingOptions` has no property for, such as `Greting`, stops the host as it starts.
+Registering a library's marker twice throws `InvalidOperationException`, and a `Greeting` section with a key such as `Greting` that `GreetingOptions` has no property for stops the host as it starts.
 
 ## Usage
 
