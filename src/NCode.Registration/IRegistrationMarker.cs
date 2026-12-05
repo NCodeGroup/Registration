@@ -16,13 +16,3 @@ public interface IRegistrationMarker<TMarker>
 {
     // A marker is a pure type discriminator; it carries no members.
 }
-
-#if false
-
-/// <summary>
-/// Provides a type discriminator for <see cref="IServiceBuilder{T}"/>.
-/// </summary>
-[PublicAPI]
-public readonly struct ExampleRegistrationMarker : IRegistrationMarker<ExampleRegistrationMarker>;
-
-#endif
