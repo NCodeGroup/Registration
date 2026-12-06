@@ -1,0 +1,58 @@
+---
+title: Bind configuration strictly
+description: Bind a configuration section so that a key no property takes, or a value its property can't take, throws instead of being ignored, and stop the host with it as it starts.
+---
+
+import { Pitfalls } from '@ncodegroup/docs/components';
+
+The configuration binder ignores a key that maps to no property, so a misspelled setting looks exactly like an absent one and the host starts on its defaults. `BindStrictly` binds with the binder's `ErrorOnUnknownConfiguration` set, so such a key throws.
+
+## Bind a section
+
+`section.BindStrictly(instance)` binds an `IConfigurationSection` onto an object, as `Bind` does:
+
+```cs snippet=SiteBindOptions
+```
+
+```cs snippet=SiteBindSection
+```
+
+## A key no property takes
+
+A key at any depth that maps to no property throws `InvalidOperationException`. Its message names the section and the bound type, then the binder's own message, which names the key. A value its property's type can't take, such as `five` for an `int`, throws the same way.
+
+```cs snippet=SiteBindUnknownKey
+```
+
+## An absent section
+
+A section with no keys binds nothing, and the object keeps its defaults:
+
+```cs snippet=SiteBindAbsentSection
+```
+
+## Stop the host as it starts
+
+Bind options in their `Configure` call and register them with `ValidateOnStart()`. A host built with Microsoft.Extensions.Hosting builds every such option as it starts, so a key no property takes stops it with the error, before it serves anything.
+
+```cs snippet=SiteBindOnStart
+```
+
+## Pitfalls
+
+<Pitfalls>
+
+- **Binding with `Bind`.**
+  - *You write* `section.Bind(options)`.
+  - *What happens:* a misspelled key is ignored, and the host starts on the defaults.
+  - *Write instead:* `section.BindStrictly(options)`.
+- **Leaving out `ValidateOnStart()`.**
+  - *You write* `.Configure(options => section.BindStrictly(options))` alone.
+  - *What happens:* the error waits until something first reads the options, after the host has started.
+  - *Write instead:* add `.ValidateOnStart()`.
+- **Expecting a misspelled section name to fail.**
+  - *You write* `configuration.GetSection("Mial")`.
+  - *What happens:* the section is absent, so nothing is bound and nothing throws.
+  - *Write instead:* check `section.Exists()` when the section is required.
+
+</Pitfalls>

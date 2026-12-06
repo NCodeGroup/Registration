@@ -1,0 +1,205 @@
+{
+  "$comment": "The API map on /reference/api-map/, drawn by ApiMap.astro. Every line of src/NCode.Registration/PublicAPI.Shipped.txt is in exactly one entry's api, which build/Assert-ApiMap.ps1 checks. Text fields take code and [links](/x/).",
+  "groups": [
+    {
+      "id": "markers",
+      "title": "Markers and builders"
+    },
+    {
+      "id": "services",
+      "title": "Service collection extensions"
+    },
+    {
+      "id": "configuration",
+      "title": "Configuration"
+    }
+  ],
+  "entries": [
+    {
+      "id": "iregistrationmarker",
+      "group": "markers",
+      "type": "IRegistrationMarker<TMarker>",
+      "member": null,
+      "signatures": [
+        "public interface IRegistrationMarker<TMarker> where TMarker : IRegistrationMarker<TMarker>, new()"
+      ],
+      "summary": "A library's marker implements it: an empty `readonly struct` that names the library and carries no members.",
+      "page": "/guides/write-a-library-registration/",
+      "api": [
+        "NCode.Registration.IRegistrationMarker<TMarker>"
+      ]
+    },
+    {
+      "id": "iservicebuilder",
+      "group": "markers",
+      "type": "IServiceBuilder",
+      "member": null,
+      "signatures": [
+        "public interface IServiceBuilder",
+        "IServiceCollection ServiceCollection { get; }",
+        "IServiceBuilder<TNewMarker> NewBuilder<TNewMarker>() where TNewMarker : IRegistrationMarker<TNewMarker>, new()"
+      ],
+      "summary": "A builder over a service collection. `ServiceCollection` is the collection a registration adds its services to; `NewBuilder<TNewMarker>()` registers the next library's marker and returns its builder.",
+      "page": "/guides/require-another-library/",
+      "api": [
+        "NCode.Registration.IServiceBuilder",
+        "NCode.Registration.IServiceBuilder.NewBuilder<TNewMarker>() -> NCode.Registration.IServiceBuilder<TNewMarker>!",
+        "NCode.Registration.IServiceBuilder.ServiceCollection.get -> Microsoft.Extensions.DependencyInjection.IServiceCollection!"
+      ]
+    },
+    {
+      "id": "iservicebuilder-tmarker",
+      "group": "markers",
+      "type": "IServiceBuilder<TMarker>",
+      "member": null,
+      "signatures": [
+        "public interface IServiceBuilder<TMarker> : IServiceBuilder where TMarker : IRegistrationMarker<TMarker>, new()"
+      ],
+      "summary": "The builder a library's `Add…Library()` returns. A library that needs it extends it, so a host that hasn't registered the library can't call that registration.",
+      "page": "/guides/require-another-library/",
+      "api": [
+        "NCode.Registration.IServiceBuilder<TMarker>"
+      ]
+    },
+    {
+      "id": "servicebuilder",
+      "group": "markers",
+      "type": "ServiceBuilder<TMarker>",
+      "member": null,
+      "signatures": [
+        "public sealed class ServiceBuilder<TMarker> : IServiceBuilder<TMarker> where TMarker : IRegistrationMarker<TMarker>, new()",
+        "public ServiceBuilder(IServiceCollection serviceCollection)",
+        "public IServiceCollection ServiceCollection { get; }",
+        "public IServiceBuilder<TNewMarker> NewBuilder<TNewMarker>() where TNewMarker : IRegistrationMarker<TNewMarker>, new()"
+      ],
+      "summary": "The builder's implementation. Its constructor registers the marker and throws `InvalidOperationException` when the marker is already registered.",
+      "page": "/guides/write-a-library-registration/",
+      "api": [
+        "NCode.Registration.ServiceBuilder<TMarker>",
+        "NCode.Registration.ServiceBuilder<TMarker>.NewBuilder<TNewMarker>() -> NCode.Registration.IServiceBuilder<TNewMarker>!",
+        "NCode.Registration.ServiceBuilder<TMarker>.ServiceBuilder(Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> void",
+        "NCode.Registration.ServiceBuilder<TMarker>.ServiceCollection.get -> Microsoft.Extensions.DependencyInjection.IServiceCollection!"
+      ]
+    },
+    {
+      "id": "servicecollectionextensions",
+      "group": "services",
+      "type": "ServiceCollectionExtensions",
+      "member": null,
+      "signatures": [
+        "public static class ServiceCollectionExtensions"
+      ],
+      "summary": "A C# 14 `extension` block on `IServiceCollection`, compiled to ordinary static extension methods.",
+      "page": "/guides/write-a-library-registration/",
+      "api": [
+        "NCode.Registration.ServiceCollectionExtensions",
+        "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!)"
+      ]
+    },
+    {
+      "id": "servicecollectionextensions-newbuilder",
+      "group": "services",
+      "type": "ServiceCollectionExtensions",
+      "member": "NewBuilder",
+      "signatures": [
+        "public static IServiceBuilder<TNewMarker> NewBuilder<TNewMarker>(this IServiceCollection serviceCollection) where TNewMarker : IRegistrationMarker<TNewMarker>, new()"
+      ],
+      "summary": "Registers the marker and returns its builder; throws `InvalidOperationException` when the marker is already registered.",
+      "page": "/guides/write-a-library-registration/",
+      "api": [
+        "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).NewBuilder<TNewMarker>() -> NCode.Registration.IServiceBuilder<TNewMarker>!",
+        "static NCode.Registration.ServiceCollectionExtensions.NewBuilder<TNewMarker>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> NCode.Registration.IServiceBuilder<TNewMarker>!"
+      ]
+    },
+    {
+      "id": "servicecollectionextensions-getoraddbuilder",
+      "group": "services",
+      "type": "ServiceCollectionExtensions",
+      "member": "GetOrAddBuilder",
+      "signatures": [
+        "public static IServiceBuilder<TMarker> GetOrAddBuilder<TMarker>(this IServiceCollection serviceCollection) where TMarker : IRegistrationMarker<TMarker>, new()"
+      ],
+      "summary": "Returns a builder for a marker that several registrations share: the first call registers the marker, and every later call returns a builder over the same collection.",
+      "page": "/guides/write-a-library-registration/",
+      "api": [
+        "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).GetOrAddBuilder<TMarker>() -> NCode.Registration.IServiceBuilder<TMarker>!",
+        "static NCode.Registration.ServiceCollectionExtensions.GetOrAddBuilder<TMarker>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> NCode.Registration.IServiceBuilder<TMarker>!"
+      ]
+    },
+    {
+      "id": "servicecollectionextensions-isregistered",
+      "group": "services",
+      "type": "ServiceCollectionExtensions",
+      "member": "IsRegistered",
+      "signatures": [
+        "public static bool IsRegistered<TMarker>(this IServiceCollection serviceCollection) where TMarker : IRegistrationMarker<TMarker>, new()"
+      ],
+      "summary": "Says whether the marker is registered in the collection.",
+      "page": "/guides/write-a-library-registration/",
+      "api": [
+        "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).IsRegistered<TMarker>() -> bool",
+        "static NCode.Registration.ServiceCollectionExtensions.IsRegistered<TMarker>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> bool"
+      ]
+    },
+    {
+      "id": "servicecollectionextensions-addregistrationmarker",
+      "group": "services",
+      "type": "ServiceCollectionExtensions",
+      "member": "AddRegistrationMarker",
+      "signatures": [
+        "public static IServiceCollection AddRegistrationMarker<TMarker>(this IServiceCollection serviceCollection) where TMarker : IRegistrationMarker<TMarker>, new()"
+      ],
+      "summary": "Registers the marker without a builder; throws `InvalidOperationException` when it is already registered. `NewBuilder<TMarker>()` calls it.",
+      "page": "/guides/write-a-library-registration/",
+      "api": [
+        "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).AddRegistrationMarker<TMarker>() -> Microsoft.Extensions.DependencyInjection.IServiceCollection!",
+        "static NCode.Registration.ServiceCollectionExtensions.AddRegistrationMarker<TMarker>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!"
+      ]
+    },
+    {
+      "id": "servicecollectionextensions-tryaddenumerableinstance",
+      "group": "services",
+      "type": "ServiceCollectionExtensions",
+      "member": "TryAddEnumerableInstance",
+      "signatures": [
+        "public static IServiceCollection TryAddEnumerableInstance<TService>(this IServiceCollection serviceCollection, TService instance) where TService : class"
+      ],
+      "summary": "Registers the instance as one of several singletons of `TService`, and skips an instance already registered for it.",
+      "page": "/guides/write-a-library-registration/",
+      "api": [
+        "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).TryAddEnumerableInstance<TService>(TService! instance) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!",
+        "static NCode.Registration.ServiceCollectionExtensions.TryAddEnumerableInstance<TService>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection, TService! instance) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!"
+      ]
+    },
+    {
+      "id": "strictconfigurationbindingextensions",
+      "group": "configuration",
+      "type": "StrictConfigurationBindingExtensions",
+      "member": null,
+      "signatures": [
+        "public static class StrictConfigurationBindingExtensions"
+      ],
+      "summary": "A C# 14 `extension` block on `IConfigurationSection`, compiled to an ordinary static extension method.",
+      "page": "/guides/bind-configuration-strictly/",
+      "api": [
+        "NCode.Registration.StrictConfigurationBindingExtensions",
+        "NCode.Registration.StrictConfigurationBindingExtensions.extension(Microsoft.Extensions.Configuration.IConfigurationSection!)"
+      ]
+    },
+    {
+      "id": "strictconfigurationbindingextensions-bindstrictly",
+      "group": "configuration",
+      "type": "StrictConfigurationBindingExtensions",
+      "member": "BindStrictly",
+      "signatures": [
+        "public static void BindStrictly(this IConfigurationSection section, object instance)"
+      ],
+      "summary": "Binds the section onto the instance; a key at any depth that maps to no property, or a value its property can't take, throws `InvalidOperationException` naming the section and the bound type. An absent section binds nothing.",
+      "page": "/guides/bind-configuration-strictly/",
+      "api": [
+        "NCode.Registration.StrictConfigurationBindingExtensions.extension(Microsoft.Extensions.Configuration.IConfigurationSection!).BindStrictly(object! instance) -> void",
+        "static NCode.Registration.StrictConfigurationBindingExtensions.BindStrictly(this Microsoft.Extensions.Configuration.IConfigurationSection! section, object! instance) -> void"
+      ]
+    }
+  ]
+}

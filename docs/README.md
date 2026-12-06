@@ -22,6 +22,9 @@ the contracts it offers. Every document in `docs/` has a line here.
   span the project defines, which dashboards and alerts are built against.
 - [api-compatibility.md](api-compatibility.md): how the public API of the published packages evolves and is checked,
   and how the package validation baseline is kept.
+- `site/`: the documentation site's pages, served at <https://registration.ncode.io/>
+  ([ADR-1003](decisions/1003-the-documentation-site-is-narrative-guides-built-by-ncodegroup-docs-and-served-at-registration-ncode-io.md));
+  [CONTRIBUTING.md](../CONTRIBUTING.md#documentation-site) says how to write a page.
 
 ## Rules
 

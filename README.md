@@ -14,6 +14,7 @@
   <a href="https://www.nuget.org/packages/NCode.Registration/"><img alt="NuGet downloads" src="https://img.shields.io/nuget/dt/NCode.Registration?logo=nuget"></a>
   <a href="https://github.com/NCodeGroup/Registration/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI" src="https://github.com/NCodeGroup/Registration/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="https://www.nuget.org/packages/NCode.Registration#supportedframeworks-body-tab"><img alt="Target framework" src="https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FRegistration%2Fmain%2Fsrc%2FNCode.Registration%2FNCode.Registration.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4"></a>
+  <a href="https://registration.ncode.io/"><img alt="Documentation" src="https://img.shields.io/badge/docs-registration.ncode.io-512BD4"></a>
   <a href="LICENSE.txt"><img alt="License" src="https://img.shields.io/github/license/NCodeGroup/Registration"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/NCodeGroup/Registration"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/NCodeGroup/Registration/badge"></a>
 </p>
@@ -33,6 +34,7 @@ dotnet add package NCode.Registration
 
 Each library declares a marker, an empty `readonly struct`, and its `Add…Library()` returns the builder for that marker. A library with no prerequisite extends `IServiceCollection`; a library that needs another extends that library's builder:
 
+<!-- snippet: QuickStart -->
 ```cs
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -75,12 +77,15 @@ public static class GreetingLibraryRegistration
     }
 }
 ```
+<!-- endSnippet -->
 
 A host registers the libraries in order, and `services.AddGreetingLibrary(…)` without `AddClockLibrary()` before it doesn't compile:
 
+<!-- snippet: QuickStartHost -->
 ```cs
 services.AddClockLibrary().AddGreetingLibrary(configuration.GetSection("Greeting"));
 ```
+<!-- endSnippet -->
 
 Registering a library's marker twice throws `InvalidOperationException`, and a `Greeting` section with a key such as `Greting` that `GreetingOptions` has no property for stops the host as it starts.
 
@@ -134,6 +139,7 @@ The workflow files come from a Copier template, which owns them: never edit `.te
 ## Project
 
 <!-- template:readme-project -->
+- [Documentation site](https://registration.ncode.io/): the guides and the API reference.
 - [Issues](https://github.com/NCodeGroup/Registration/issues): report a bug or ask for a feature.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to set up, build, test and propose a change.
 - [SECURITY.md](SECURITY.md): how to report a vulnerability privately.

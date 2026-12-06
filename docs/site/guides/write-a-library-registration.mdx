@@ -1,0 +1,70 @@
+---
+title: Write a library's registration
+description: Declare a library's marker, return its builder from Add…Library(), share one marker among several registrations and register several instances of one service.
+---
+
+import { Pitfalls } from '@ncodegroup/docs/components';
+
+A library that registers its services through NCode.Registration declares a marker and returns the marker's builder from its `Add…Library()`. This page shows the marker, the registration, how to check for a library, how several registrations share one marker, how to register several instances of one service, and what to watch for.
+
+## Declare the marker
+
+A marker is an empty `readonly struct` that implements `IRegistrationMarker<TMarker>` with itself as `TMarker`. It names the library and carries no members. It lives in the library's own package, next to its registration.
+
+```cs snippet=SiteWriteMarker
+```
+
+## Return the builder
+
+`Add…Library()` is an extension member of `IServiceCollection` for a library with no prerequisite. It adds the library's services, then returns `services.NewBuilder<TMarker>()`, which registers the marker and returns the builder that other libraries extend. Add services with the `TryAdd…` methods, so a service the host registered first wins.
+
+```cs snippet=SiteWriteRegistration
+```
+
+## Check whether a library is registered
+
+`IsRegistered<TMarker>()` says whether a library's marker is in the collection.
+
+```cs snippet=SiteWriteIsRegistered
+```
+
+## Share one marker among several registrations
+
+A capability registered once per name, such as each named store, calls its registration several times. `GetOrAddBuilder<TMarker>()` registers the marker on the first call and returns a builder over the same collection on every later call, where `NewBuilder<TMarker>()` would throw.
+
+```cs snippet=SiteWriteSharedMarker
+```
+
+```cs snippet=SiteWriteSharedMarkerHost
+```
+
+## Register several instances of one service
+
+`TryAddEnumerableInstance<TService>(instance)` registers an instance as one of several singletons of `TService`, and skips an instance already registered for it. `TryAddEnumerable` keeps one registration per implementation type, so it would drop the second instance of the same type.
+
+```cs snippet=SiteWriteEnumerableInstance
+```
+
+## Pitfalls
+
+Each call to `NewBuilder<TMarker>()` registers the marker, so the second call throws:
+
+```cs snippet=SiteWriteTwice
+```
+
+<Pitfalls>
+
+- **Calling `NewBuilder` from a registration that runs more than once.**
+  - *You write* `return services.NewBuilder<StoreLibrary>();` in a registration called once per name.
+  - *What happens:* the second call throws `InvalidOperationException`.
+  - *Write instead:* `return services.GetOrAddBuilder<StoreLibrary>();`.
+- **Adding instances with `TryAddEnumerable`.**
+  - *You write* `services.TryAddEnumerable(ServiceDescriptor.Singleton<IAuditSink>(console))` after the `file` sink.
+  - *What happens:* the console sink is dropped, because both are `AuditSink`.
+  - *Write instead:* `services.TryAddEnumerableInstance<IAuditSink>(console)`.
+- **Putting the marker in a shared package.**
+  - *You write* every library's marker in one package that all of them reference.
+  - *What happens:* a library's prerequisites no longer follow its package references.
+  - *Write instead:* declare each marker in its own library's package.
+
+</Pitfalls>

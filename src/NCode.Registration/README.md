@@ -1,7 +1,7 @@
 <!-- template:package-header -->
 # NCode.Registration
 
-[![CI](https://github.com/NCodeGroup/Registration/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NCodeGroup/Registration/actions/workflows/ci.yml?query=branch%3Amain) [![Target framework](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FRegistration%2Fmain%2Fsrc%2FNCode.Registration%2FNCode.Registration.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4)](https://www.nuget.org/packages/NCode.Registration#supportedframeworks-body-tab) [![License](https://img.shields.io/github/license/NCodeGroup/Registration)](https://github.com/NCodeGroup/Registration/blob/main/LICENSE.txt)
+[![CI](https://github.com/NCodeGroup/Registration/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NCodeGroup/Registration/actions/workflows/ci.yml?query=branch%3Amain) [![Target framework](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FRegistration%2Fmain%2Fsrc%2FNCode.Registration%2FNCode.Registration.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4)](https://www.nuget.org/packages/NCode.Registration#supportedframeworks-body-tab) [![Documentation](https://img.shields.io/badge/docs-registration.ncode.io-512BD4)](https://registration.ncode.io/) [![License](https://img.shields.io/github/license/NCodeGroup/Registration)](https://github.com/NCodeGroup/Registration/blob/main/LICENSE.txt)
 <!-- /template:package-header -->
 
 Dependency injection registration for .NET that proves each library's prerequisites at compile time: every `Add…Library()` returns a marker builder, `IServiceBuilder<TMarker>`, that the libraries it needs extend, so a registration whose prerequisite is missing doesn't compile. `BindStrictly` binds a configuration section so that a key no property takes stops the host instead of being ignored.
@@ -18,6 +18,7 @@ The package depends on Microsoft.Extensions.DependencyInjection.Abstractions and
 
 Each library declares a marker, an empty `readonly struct`, and its `Add…Library()` returns the builder for that marker. A library with no prerequisite extends `IServiceCollection`; a library that needs another extends that library's builder:
 
+<!-- snippet: QuickStart -->
 ```cs
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -60,12 +61,15 @@ public static class GreetingLibraryRegistration
     }
 }
 ```
+<!-- endSnippet -->
 
 A host registers the libraries in order, and `services.AddGreetingLibrary(…)` without `AddClockLibrary()` before it doesn't compile:
 
+<!-- snippet: QuickStartHost -->
 ```cs
 services.AddClockLibrary().AddGreetingLibrary(configuration.GetSection("Greeting"));
 ```
+<!-- endSnippet -->
 
 Registering a library's marker twice throws `InvalidOperationException`, and a `Greeting` section with a key such as `Greting` that `GreetingOptions` has no property for stops the host as it starts.
 
