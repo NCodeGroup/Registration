@@ -47,6 +47,10 @@ checks both, then runs the Definition of Done.**
 6. A sample is code a reader copies into a host, so it names an `IServiceCollection` local or extension receiver
    `services`, as Microsoft's documentation and the pages' prose do. The library and its unit tests name it
    `serviceCollection`, after the parameter of the library's public API; that naming doesn't apply to a sample.
+7. `tests/NCode.Registration.Site.Tests` names `samples.runsettings`, beside its project file, as its
+   `RunSettingsFilePath`, and that file excludes every module from Microsoft.CodeCoverage's collection, so a site
+   sample never counts as coverage of the library: the Coverage stage of `build/dod.ps1` measures
+   `NCode.Registration` through `tests/NCode.Registration.Tests` alone.
 
 ## Options considered
 
@@ -56,6 +60,10 @@ checks both, then runs the Definition of Done.**
 - The checks as stages of `build/dod.ps1`. Rejected: the template owns it, and an update would drop them.
 - Samples that name an `IServiceCollection` `serviceCollection`, as the unit tests do. Rejected: a reader's host code,
   Microsoft's documentation and the pages' prose say `services`.
+- Site samples counted as coverage of the library. Rejected: a library line only a sample runs passes the 90%/80%
+  coverage gate untested.
+- Run settings that exclude only the `NCode.Registration` module. Rejected: a package the solution adds would need
+  its own exclusion; excluding every module needs none, and the samples' own code is test code the gate leaves out.
 - Compiled tests, copied into the READMEs and included in the pages by key, checked by a project gate (chosen).
 
 ## Consequences
@@ -65,11 +73,15 @@ checks both, then runs the Definition of Done.**
 - A sample that uses an internal member fails the build of `tests/NCode.Registration.Site.Tests`.
 - The gate doesn't build the site: a page that names a key no test defines fails `.github/workflows/docs.yml`.
 - A change that ships a public member adds its entry to `docs/site/_components/data/api-map.json`, or the gate fails.
+- A library line that only a site sample runs is uncovered in the gate's Coverage stage, so a sample never stands in
+  for a unit test.
 
 ## References
 
 - `tests/NCode.Registration.Tests/ReadmeSamples/`, `tests/NCode.Registration.Tests/ReadmeSamplesTests.cs`,
-  `tests/NCode.Registration.Site.Tests/`, `mdsnippets.json`, `build/gate.ps1`
+  `tests/NCode.Registration.Site.Tests/`, `tests/NCode.Registration.Site.Tests/samples.runsettings`,
+  `mdsnippets.json`, `build/gate.ps1`
 - [ADR-1003](1003-the-documentation-site-is-narrative-guides-built-by-ncodegroup-docs-and-served-at-registration-ncode-io.md):
   the site.
 - [#6](https://github.com/NCodeGroup/Registration/issues/6)
+- [#17](https://github.com/NCodeGroup/Registration/issues/17)
