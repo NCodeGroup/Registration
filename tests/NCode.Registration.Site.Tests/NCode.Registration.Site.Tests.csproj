@@ -1,12 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     The documentation site's samples (ADR-1007). The library grants this assembly no InternalsVisibleTo, and its
-    namespace is outside NCode.Registration, so a sample compiles only as a consumer's code would.
+    namespace is outside NCode.Registration, so a sample compiles only as a consumer's code would. samples.runsettings
+    excludes every module from code coverage, so a sample never counts as coverage of the library.
   -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <OutputType>Exe</OutputType>
     <RootNamespace>SiteSamples</RootNamespace>
+    <RunSettingsFilePath>$(MSBuildThisFileDirectory)samples.runsettings</RunSettingsFilePath>
   </PropertyGroup>
 
   <ItemGroup>
