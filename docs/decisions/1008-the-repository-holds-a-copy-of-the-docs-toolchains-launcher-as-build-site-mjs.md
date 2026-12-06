@@ -36,7 +36,8 @@ through Git. It imports only Node.js's built-in modules and runs `node`, never a
 ## Consequences
 
 - A contributor serves, builds and checks the site from the main checkout or any worktree with the same command.
-- Dependabot moves the pin in `.github/workflows/docs.yml` without copying the launcher.
+- Dependabot moves the pin in `.github/workflows/docs.yml` without copying the launcher; the workflow's `launcher`
+  job compares `build/site.mjs` with the pinned commit's launcher and fails until it is copied again.
 - Smell: `build/site.mjs` differs from `fixture/build/site.mjs` at the pinned release, or another Node.js file here.
 
 ## References
