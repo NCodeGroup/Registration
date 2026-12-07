@@ -4,6 +4,7 @@
   "description": "Dependency injection registration for .NET that proves each library's prerequisites at compile time, plus strict configuration binding.",
   "product": "Registration",
   "mark": "ncode",
+  "package": { "id": "NCode.Registration" },
   "repository": {
     "url": "https://github.com/NCodeGroup/Registration",
     "branch": "main"
@@ -18,7 +19,6 @@
     },
     {
       "label": "Guides",
-      "collapsed": true,
       "items": [
         { "slug": "guides/write-a-library-registration", "label": "Write a registration" },
         { "slug": "guides/require-another-library", "label": "Require another library" },
