@@ -26,8 +26,12 @@ is.**
 
 1. A landing page, quick start, guides, concept pages and a hand-written API map at `/reference/api-map/` that a check
    holds to the package's public API files; no generated API reference.
-2. This repository holds `docs/site/` (`.mdx` pages, `site.config.json`, `_components/`, `_assets/`) and samples that
-   compile as tests, and no `package.json`, lockfile, Node.js code or Astro configuration.
+2. This repository holds `docs/site/` (`.mdx` pages, `site.config.json`, the API map's data in
+   `_components/data/api-map.json`, and drawings and images only this site has in `_components/` and `_assets/`)
+   and samples that compile as tests, and no `package.json`, lockfile, Node.js code or Astro configuration. The site
+   is laid out on the toolchain's library master page: the site bar, the navigation, the landing page's hero and
+   sections, the badges and the `ApiMap`, `Badges`, `Pitfalls` and `Situations` components are the toolchain's
+   ([NCodeGroup/docs CONTRACT.md](https://github.com/NCodeGroup/docs/blob/v0.23.0/CONTRACT.md), v0.23.0).
 3. `.github/workflows/docs.yml` calls the toolchain's reusable workflow at a pinned commit with `deploy` true only on
    the default branch: a pull request builds, a push to `main` deploys.
 4. `registration.ncode.io` is a DNS-only CNAME to `ncodegroup.github.io`; the Pages settings name it, with HTTPS
@@ -58,6 +62,8 @@ is.**
   [ADR-1012](https://github.com/NCodeGroup/NCode.Disposables/blob/v9.1.0/docs/decisions/1012-the-documentation-site-is-published-to-github-pages-from-the-default-branch.md),
   [ADR-1013](https://github.com/NCodeGroup/NCode.Disposables/blob/v9.1.0/docs/decisions/1013-the-documentation-site-is-served-at-disposables-ncode-io.md).
 - [NCodeGroup/docs README](https://github.com/NCodeGroup/docs/blob/v0.18.1/README.md#one-time-setup).
+- [NCodeGroup/docs CONTRACT.md](https://github.com/NCodeGroup/docs/blob/v0.23.0/CONTRACT.md), v0.23.0.
 - [project-template ADR-0152](project-template/0152-a-packages-project-page-is-its-documentation-site.md).
 - [#4](https://github.com/NCodeGroup/Registration/issues/4),
-  [#6](https://github.com/NCodeGroup/Registration/issues/6).
+  [#6](https://github.com/NCodeGroup/Registration/issues/6),
+  [#22](https://github.com/NCodeGroup/Registration/issues/22).
