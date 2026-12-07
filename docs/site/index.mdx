@@ -43,3 +43,26 @@ import { Badges, Card, CardGrid, LinkCard, Situations } from '@ncodegroup/docs/c
 
 </Card>
 </CardGrid>
+
+## Find your situation
+
+<Situations>
+
+- **I write a library's registration, and I need to…**
+  - [declare its marker and return its builder](/guides/write-a-library-registration/)
+  - [share one marker among several registrations](/guides/write-a-library-registration/#share-one-marker-among-several-registrations)
+  - [require another library](/guides/require-another-library/)
+- **I configure a library, and I need to…**
+  - [fail on a key no property takes](/guides/bind-configuration-strictly/)
+  - [stop the host as it starts](/guides/bind-configuration-strictly/#stop-the-host-as-it-starts)
+- **I look up the API, and I need to…**
+  - [find a public type or member](/reference/api-map/)
+
+</Situations>
+
+## In the package
+
+<Badges />
+
+- One package, `NCode.Registration`, whose types are all in the namespace `NCode.Registration`.
+- Its dependencies are Microsoft.Extensions.DependencyInjection.Abstractions and Microsoft.Extensions.Configuration.Binder.
