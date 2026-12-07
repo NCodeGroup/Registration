@@ -11,8 +11,8 @@
 decision 2 keeps every `package.json`, lockfile, Node.js file and Astro configuration out of this repository, because
 a lockfile puts the toolchain's packages in each release's SBOM and their advisories in Scorecard. NCodeGroup/docs'
 README lists copying its launcher, `fixture/build/site.mjs`, into a library's `build/` folder as a step of adopting
-the toolchain ([NCodeGroup/docs README](https://github.com/NCodeGroup/docs/blob/v0.19.0/README.md#local-preview),
-v0.19.0, read 2026-12-06). Run as `node build/site.mjs <dev|build|check>`, the launcher builds the checkout it is in,
+the toolchain ([NCodeGroup/docs README](https://github.com/NCodeGroup/docs/blob/v0.23.0/README.md#local-preview),
+v0.23.0, read 2026-12-07). Run as `node build/site.mjs <dev|build|check>`, the launcher builds the checkout it is in,
 the main checkout or any worktree of it, and finds the toolchain in the `docs` folder beside the main checkout
 through Git. It imports only Node.js's built-in modules and runs `node`, never a package manager.
 
@@ -43,5 +43,5 @@ through Git. It imports only Node.js's built-in modules and runs `node`, never a
 ## References
 
 - [ADR-1003](1003-the-documentation-site-is-narrative-guides-built-by-ncodegroup-docs-and-served-at-registration-ncode-io.md).
-- [NCodeGroup/docs README](https://github.com/NCodeGroup/docs/blob/v0.19.0/README.md#local-preview), v0.19.0.
+- [NCodeGroup/docs README](https://github.com/NCodeGroup/docs/blob/v0.23.0/README.md#local-preview), v0.23.0.
 - [#19](https://github.com/NCodeGroup/Registration/issues/19).
