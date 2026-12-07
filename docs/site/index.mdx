@@ -1,7 +1,6 @@
 ---
 title: NCode.Registration
 description: Dependency injection registration for .NET that proves each library's prerequisites at compile time, plus strict configuration binding.
-tableOfContents: false
 hero:
   title: A missing prerequisite doesn't compile.
   tagline: Each library's registration returns a marker builder that the libraries it needs extend, so a host that leaves one out fails to build instead of failing at run time.
@@ -16,30 +15,54 @@ hero:
       variant: secondary
 ---
 
-import { Card, CardGrid, LinkCard } from '@ncodegroup/docs/components';
+import { Badges, Card, CardGrid, LinkCard, Situations } from '@ncodegroup/docs/components';
 
-```sh
-dotnet add package NCode.Registration
-```
-
-<CardGrid>
-  <Card title="Compile-time prerequisites." icon="approve-check">
-    A registration that needs another library extends that library's builder, so the host calls them in order or doesn't compile.
-  </Card>
-  <Card title="One marker per library." icon="star">
-    Registering a library's marker twice throws, and `IsRegistered` says whether a library is there.
-  </Card>
-  <Card title="Strict configuration." icon="warning">
-    `BindStrictly` fails on a configuration key that no property takes, instead of starting on defaults.
-  </Card>
-</CardGrid>
-
-## Where to go next
+## Start here
 
 <CardGrid>
   <LinkCard title="Quick start" description="Register two libraries, the second needing the first." href="/start/quick-start/" />
   <LinkCard title="Write a registration" description="A marker and an Add…Library() for your library." href="/guides/write-a-library-registration/" />
-  <LinkCard title="Require another library" description="Extend its builder, so a host can't leave it out." href="/guides/require-another-library/" />
-  <LinkCard title="Bind strictly" description="Fail on a configuration key no property takes." href="/guides/bind-configuration-strictly/" />
+  <LinkCard title="Find your situation" description="Each guide is one situation." href="/#find-your-situation" />
   <LinkCard title="API map" description="Every public type and member." href="/reference/api-map/" />
 </CardGrid>
+
+## What it does, and what it does not
+
+<CardGrid>
+<Card title="It does">
+
+- Make a library that needs another extend that library's builder, so a host calls them in order or doesn't compile.
+- Throw when a library's marker is registered twice, and tell with `IsRegistered` whether a library is there.
+- Fail, with `BindStrictly`, on a configuration key that no property takes, instead of starting on defaults.
+
+</Card>
+<Card title="It does not">
+
+- Hold any library's marker: each library declares its own, in its own package, next to its registration.
+- Fail on an absent section: a section with no keys binds nothing, and the object keeps its defaults.
+
+</Card>
+</CardGrid>
+
+## Find your situation
+
+<Situations>
+
+- **I write a library's registration, and I need to…**
+  - [declare its marker and return its builder](/guides/write-a-library-registration/)
+  - [share one marker among several registrations](/guides/write-a-library-registration/#share-one-marker-among-several-registrations)
+  - [require another library](/guides/require-another-library/)
+- **I configure a library, and I need to…**
+  - [fail on a key no property takes](/guides/bind-configuration-strictly/)
+  - [stop the host as it starts](/guides/bind-configuration-strictly/#stop-the-host-as-it-starts)
+- **I look up the API, and I need to…**
+  - [find a public type or member](/reference/api-map/)
+
+</Situations>
+
+## In the package
+
+<Badges />
+
+- One package, `NCode.Registration`, whose types are all in the namespace `NCode.Registration`.
+- Its dependencies are Microsoft.Extensions.DependencyInjection.Abstractions and Microsoft.Extensions.Configuration.Binder.
