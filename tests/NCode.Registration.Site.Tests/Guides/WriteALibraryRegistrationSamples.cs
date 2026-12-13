@@ -82,18 +82,13 @@ public interface IReportingServerBuilder : IServiceBuilder<ReportingServer>
     IServiceBuilder<CacheLibrary> CacheBuilder { get; }
 }
 
-public sealed class ReportingServerBuilder
-    : ServiceBuilder<ReportingServer>,
+public sealed class ReportingServerBuilder(IServiceCollection services)
+    : ServiceBuilder<ReportingServer>(services),
         IReportingServerBuilder
 {
-    public ReportingServerBuilder(IServiceCollection services)
-        : base(services)
-    {
-        // base(services) registered the ReportingServer marker
-        CacheBuilder = services.AddCacheLibrary();
-    }
-
-    public IServiceBuilder<CacheLibrary> CacheBuilder { get; }
+    // ServiceBuilder<ReportingServer>(services) registered the ReportingServer marker
+    public IServiceBuilder<CacheLibrary> CacheBuilder { get; } =
+        services.AddCacheLibrary();
 }
 
 public static class ReportingServerRegistration

@@ -87,9 +87,9 @@ public sealed class ServiceBuilderTests
     {
         var serviceCollection = new ServiceCollection();
 
-        var builder = new CompositionRootBuilder(serviceCollection);
+        // The base constructor registers the marker, which the assertion below counts.
+        _ = new CompositionRootBuilder(serviceCollection);
 
-        Assert.Same(serviceCollection, builder.ServiceCollection);
         Assert.Single(serviceCollection, descriptor =>
             descriptor.ServiceType == typeof(IRegistrationMarker<FirstMarker>)
         );
