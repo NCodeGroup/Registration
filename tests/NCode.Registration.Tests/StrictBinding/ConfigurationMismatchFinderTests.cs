@@ -72,6 +72,32 @@ public sealed class ConfigurationMismatchFinderTests
         Assert.Equal(expected, ordered);
     }
 
+    [Fact]
+    public void Find_WhenKeysAreForPropertiesWithNoSetter_ReturnsThoseTheBinderCannotTake()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?>
+            {
+                ["Sample:Fixed"] = "2",
+                ["Sample:Codes:0"] = "x",
+                ["Sample:Nested:Count"] = "5",
+                ["Sample:Nested:Bad"] = "1",
+                ["Sample:Items:0:Count"] = "6",
+            }
+        );
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, typeof(ReadOnlyOptions));
+
+        ConfigurationMismatch[] expected =
+        [
+            new("Sample:Codes", "Codes has no setter"),
+            new("Sample:Fixed", "Fixed has no setter"),
+            new("Sample:Nested:Bad", "no property of NestedOptions takes this key"),
+        ];
+        var ordered = mismatches.OrderBy(mismatch => mismatch.Path, StringComparer.Ordinal);
+        Assert.Equal(expected, ordered);
+    }
+
     #endregion
 
     private static IConfigurationSection CreateSection(Dictionary<string, string?> data)
@@ -93,6 +119,17 @@ public sealed class ConfigurationMismatchFinderTests
         public NestedOptions Nested { get; set; } = new();
 
         public List<NestedOptions> Items { get; set; } = [];
+    }
+
+    private sealed class ReadOnlyOptions
+    {
+        public int Fixed { get; } = 1;
+
+        public string[] Codes { get; } = [];
+
+        public NestedOptions Nested { get; } = new();
+
+        public List<NestedOptions> Items { get; } = [];
     }
 
     private sealed class NestedOptions

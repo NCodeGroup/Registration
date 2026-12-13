@@ -38,6 +38,14 @@ internal class ConfigurationMismatchFinder
         Mismatches.Add(new ConfigurationMismatch(path, reason));
 
     /// <summary>
+    /// Says whether the binder can fill the object that a property with no setter already holds.
+    /// </summary>
+    /// <param name="type">The type of the property.</param>
+    /// <returns><see langword="true" /> when the binder binds child keys into the held object.</returns>
+    private static bool CanFillInPlace(Type type) =>
+        !BoundTypeRules.IsBoundFromValue(type) && BoundTypeRules.CanAddInPlace(type);
+
+    /// <summary>
     /// Compares a section's value and child keys with the type they bind to.
     /// </summary>
     /// <param name="section">The configuration section to compare.</param>
@@ -118,7 +126,19 @@ internal class ConfigurationMismatchFinder
                 continue;
             }
 
-            FindInSection(child, member.MemberType, hasInstance: false);
+            if (member.HasSetter)
+            {
+                FindInSection(child, member.MemberType, hasInstance: false);
+            }
+            else if (child.Value is null && CanFillInPlace(member.MemberType))
+            {
+                // The binder fills the object that a property with no setter already holds.
+                FindInSection(child, member.MemberType, hasInstance: true);
+            }
+            else if (child.Value is not null || child.GetChildren().Any())
+            {
+                AddMismatch(child.Path, $"{member.Name} has no setter");
+            }
         }
     }
 }
