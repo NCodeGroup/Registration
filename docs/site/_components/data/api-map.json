@@ -348,7 +348,7 @@
         "public static void ThrowOnUnknownChildren(this IConfigurationSection section, IEnumerable<string> allowedKeys)"
       ],
       "summary": "Compares the section's direct children with `allowedKeys`, ignoring case, and throws one `InvalidOperationException` that lists every other child by its full path, for a section whose children several options types read.",
-      "page": "/guides/bind-configuration-strictly/",
+      "page": "/guides/register-strict-options/",
       "api": [
         "NCode.Registration.StrictConfigurationBindingExtensions.extension(Microsoft.Extensions.Configuration.IConfigurationSection!).ThrowOnUnknownChildren(System.Collections.Generic.IEnumerable<string!>! allowedKeys) -> void",
         "static NCode.Registration.StrictConfigurationBindingExtensions.ThrowOnUnknownChildren(this Microsoft.Extensions.Configuration.IConfigurationSection! section, System.Collections.Generic.IEnumerable<string!>! allowedKeys) -> void"
