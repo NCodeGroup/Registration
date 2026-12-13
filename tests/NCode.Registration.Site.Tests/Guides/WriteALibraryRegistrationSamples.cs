@@ -337,7 +337,7 @@ public sealed class WriteALibraryRegistrationSamples
         var daily = new ReportGroupBuilder(server, "daily");
         daily.AddReport("sales");
 
-        IServiceBuilder builder = daily; // NewBuilder is the interface's
+        IServiceBuilder builder = daily; // NewBuilder is the interface's default
         var export = builder.NewBuilder<ExportLibrary>();
         // end-snippet
 

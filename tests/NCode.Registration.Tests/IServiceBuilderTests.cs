@@ -32,7 +32,7 @@ public sealed class IServiceBuilderTests
         /// <summary>
         /// Gets the collection of the wrapped builder.
         /// </summary>
-        public IServiceCollection ServiceCollection => inner.ServiceCollection;
+        public IServiceCollection ServiceCollection { get; } = inner.ServiceCollection;
     }
 
     #region NewBuilder Tests
