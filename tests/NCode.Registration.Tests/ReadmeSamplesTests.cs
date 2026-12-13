@@ -69,7 +69,11 @@ public sealed class ReadmeSamplesTests
 
         var exception = Assert.Throws<InvalidOperationException>(validator.Validate);
 
-        Assert.Contains("'Greting'", exception.Message, StringComparison.Ordinal);
+        Assert.Contains(
+            "- 'Greeting:Greting': no property of GreetingOptions takes this key",
+            exception.Message,
+            StringComparison.Ordinal
+        );
     }
 
     #endregion

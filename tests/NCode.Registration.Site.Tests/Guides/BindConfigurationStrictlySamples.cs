@@ -63,7 +63,11 @@ public sealed class BindConfigurationStrictlySamples
             exception.Message,
             StringComparison.Ordinal
         );
-        Assert.Contains("'Hots'", exception.Message, StringComparison.Ordinal);
+        Assert.Contains(
+            "- 'Mail:Hots': no property of MailOptions takes this key",
+            exception.Message,
+            StringComparison.Ordinal
+        );
 
         static void Sample()
         {
@@ -132,7 +136,11 @@ public sealed class BindConfigurationStrictlySamples
         await using var provider = services.BuildServiceProvider(providerOptions);
         var validator = provider.GetRequiredService<IStartupValidator>();
         var exception = Assert.Throws<InvalidOperationException>(validator.Validate);
-        Assert.Contains("'Prot'", exception.Message, StringComparison.Ordinal);
+        Assert.Contains(
+            "- 'Mail:Prot': no property of MailOptions takes this key",
+            exception.Message,
+            StringComparison.Ordinal
+        );
     }
 
     #endregion
