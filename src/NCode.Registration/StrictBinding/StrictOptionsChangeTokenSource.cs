@@ -22,6 +22,9 @@ internal class StrictOptionsChangeTokenSource<
 > : IOptionsChangeTokenSource<TOptions>, IDisposable
     where TOptions : class
 {
+    /// <summary>
+    /// The token that signals the next change to the options, swapped atomically once a reload binds and validates.
+    /// </summary>
     private ConfigurationReloadToken _changeToken = new();
 
     /// <summary>

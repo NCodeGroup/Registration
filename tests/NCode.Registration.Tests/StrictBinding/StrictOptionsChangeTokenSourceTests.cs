@@ -3,6 +3,7 @@
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Options;
 using NCode.Registration.Logging;
@@ -84,8 +85,7 @@ public sealed class StrictOptionsChangeTokenSourceTests
     public void Dispose_WhenCalled_StopsListeningForReloads()
     {
         var configuration = CreateConfiguration();
-        var logger = new FakeLogger();
-        var source = CreateSource(configuration, logger);
+        var source = CreateSource(configuration, NullLogger.Instance);
         var changeToken = source.GetChangeToken();
 
         source.Dispose();
