@@ -143,7 +143,8 @@ public sealed class StrictConfigurationBindingExtensionsTests
             "- 'Sample:Nested:Total': no property of NestedOptions takes this key",
             "- 'Sample:Slots:0:Bad': no property of ItemOptions takes this key",
         ];
-        Assert.Equal(string.Join(Environment.NewLine, expectedLines), exception.Message);
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
         Assert.IsType<InvalidOperationException>(exception.InnerException);
     }
 
@@ -174,9 +175,11 @@ public sealed class StrictConfigurationBindingExtensionsTests
 
         section.BindStrictly(instance);
 
-        Assert.Equal(4, Assert.Single(instance.Items).Weight);
+        var item = Assert.Single(instance.Items);
+        var slot = Assert.Single(instance.Slots);
+        Assert.Equal(4, item.Weight);
         Assert.Equal(5, instance.Lookup["first"].Weight);
-        Assert.Equal(6, Assert.Single(instance.Slots).Weight);
+        Assert.Equal(6, slot.Weight);
     }
 
     [Fact]

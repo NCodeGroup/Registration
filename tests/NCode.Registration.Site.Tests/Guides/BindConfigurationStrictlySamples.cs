@@ -64,7 +64,8 @@ public sealed class BindConfigurationStrictlySamples
             "- 'Mail:Hots': no property of MailOptions takes this key",
             "- 'Mail:Port': the value can't be converted to Int32",
         ];
-        Assert.Equal(string.Join(Environment.NewLine, expectedLines), exception.Message);
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
 
         static void Sample()
         {

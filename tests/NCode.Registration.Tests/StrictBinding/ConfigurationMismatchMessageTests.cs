@@ -29,7 +29,8 @@ public sealed class ConfigurationMismatchMessageTests
             "- 'Sample:b': second",
             "- 'Sample:C': third",
         ];
-        Assert.Equal(string.Join(Environment.NewLine, expectedLines), message);
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, message);
     }
 
     #endregion
