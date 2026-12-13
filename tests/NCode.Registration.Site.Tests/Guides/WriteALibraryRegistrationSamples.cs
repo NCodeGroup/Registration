@@ -64,6 +64,16 @@ public interface IAuditSink
 
 public sealed record AuditSink(string Name) : IAuditSink;
 
+public sealed class FileAuditSink : IAuditSink
+{
+    public string Name => "file";
+}
+
+public sealed class ConsoleAuditSink : IAuditSink
+{
+    public string Name => "console";
+}
+
 // The samples of docs/site/guides/write-a-library-registration.mdx. The site's build
 // includes each begin-snippet region in the page by its key (ADR-1007).
 public sealed class WriteALibraryRegistrationSamples
@@ -143,6 +153,58 @@ public sealed class WriteALibraryRegistrationSamples
 
     #endregion
 
+    #region Register Several Implementations Of One Service Samples
+
+    [Fact]
+    public async Task SiteWriteEnumerableImplementationSample_Runs()
+    {
+        // begin-snippet: SiteWriteEnumerableImplementation
+        var services = new ServiceCollection();
+
+        services
+            .TryAddEnumerableSingleton<IAuditSink, FileAuditSink>()
+            .TryAddEnumerableSingleton<IAuditSink, ConsoleAuditSink>()
+            .TryAddEnumerableSingleton<IAuditSink, FileAuditSink>(); // already registered
+
+        // services.Count == 2
+        // end-snippet
+
+        Assert.Equal(2, services.Count);
+        var providerOptions = new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true,
+        };
+        await using var provider = services.BuildServiceProvider(providerOptions);
+        var names = provider.GetServices<IAuditSink>().Select(sink => sink.Name);
+        Assert.Equal(["file", "console"], names);
+    }
+
+    [Fact]
+    public async Task SiteWriteEnumerableKeyedSample_Runs()
+    {
+        // begin-snippet: SiteWriteEnumerableKeyed
+        var services = new ServiceCollection();
+
+        services
+            .TryAddEnumerableKeyedSingleton<IAuditSink, FileAuditSink>("orders")
+            .TryAddEnumerableKeyedSingleton<IAuditSink, ConsoleAuditSink>("orders");
+        // end-snippet
+
+        var providerOptions = new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true,
+        };
+        await using var provider = services.BuildServiceProvider(providerOptions);
+        var names = provider
+            .GetKeyedServices<IAuditSink>("orders")
+            .Select(sink => sink.Name);
+        Assert.Equal(["file", "console"], names);
+    }
+
+    #endregion
+
     #region Register Several Instances Of One Service Samples
 
     [Fact]
@@ -161,6 +223,26 @@ public sealed class WriteALibraryRegistrationSamples
         // end-snippet
 
         Assert.Equal(2, services.Count);
+        var providerOptions = new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true,
+        };
+        await using var provider = services.BuildServiceProvider(providerOptions);
+        var names = provider.GetServices<IAuditSink>().Select(sink => sink.Name);
+        Assert.Equal(["file", "console"], names);
+    }
+
+    [Fact]
+    public async Task SiteWriteEnumerableInstancesSample_Runs()
+    {
+        // begin-snippet: SiteWriteEnumerableInstances
+        var services = new ServiceCollection();
+        AuditSink[] sinks = [new("file"), new("console")];
+
+        services.TryAddEnumerableInstances<IAuditSink>(sinks);
+        // end-snippet
+
         var providerOptions = new ServiceProviderOptions
         {
             ValidateOnBuild = true,
