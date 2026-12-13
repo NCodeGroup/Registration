@@ -583,6 +583,31 @@ public sealed class ServiceCollectionExtensionsTests
     }
 
     [Fact]
+    public void AddStrictOptions_WhenNameIsNull_Throws()
+    {
+        var serviceCollection = new ServiceCollection();
+        var section = CreateOptionsConfiguration([]).GetSection("Strict");
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            serviceCollection.AddStrictOptions<StrictOptions>(null!, section)
+        );
+
+        Assert.Equal("name", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddStrictOptions_WhenSectionIsNull_Throws()
+    {
+        var serviceCollection = new ServiceCollection();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            serviceCollection.AddStrictOptions<StrictOptions>("orders", null!)
+        );
+
+        Assert.Equal("section", exception.ParamName);
+    }
+
+    [Fact]
     public async Task AddStrictOptions_WhenAKeyMapsToNothing_StopsTheHostAtStart()
     {
         var settings = new HostApplicationBuilderSettings();
