@@ -7,11 +7,17 @@ using Microsoft.Extensions.DependencyInjection;
 namespace NCode.Registration;
 
 /// <summary>
-/// Provides a default implementation of the <see cref="IServiceBuilder{TMarker}"/> abstraction.
+/// Provides a default implementation of the <see cref="IServiceBuilder{TMarker}"/> abstraction, which a composition
+/// root's builder derives from to add its own members, such as the builders of its prerequisites.
 /// </summary>
 /// <typeparam name="TMarker">The type that discriminates the service builder.</typeparam>
+/// <remarks>
+/// A derived builder calls the public constructor, which registers the <typeparamref name="TMarker"/> registration
+/// marker, and inherits <see cref="ServiceCollection"/> and <see cref="NewBuilder{TNewMarker}"/>, which aren't
+/// virtual, so it never registers the marker or implements either member itself.
+/// </remarks>
 [PublicAPI]
-public sealed class ServiceBuilder<TMarker> : IServiceBuilder<TMarker>
+public class ServiceBuilder<TMarker> : IServiceBuilder<TMarker>
     where TMarker : IRegistrationMarker<TMarker>, new()
 {
     /// <inheritdoc/>
