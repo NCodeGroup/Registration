@@ -1,6 +1,6 @@
 # 1006. The package holds only the builder and strict binding, and each library's marker stays in that library's package
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1010)
 - **Date:** 2026-12-05
 - **Deciders:** NCode Group
 
