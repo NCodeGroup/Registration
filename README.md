@@ -99,6 +99,22 @@ A registration that needs a second library takes that library's builder as a par
 
 Several registrations of one capability, such as each named store, share one marker through `GetOrAddBuilder<TMarker>()`: the first call registers the marker, and every later call returns a builder over the same collection. `NewBuilder<TMarker>()` and `new ServiceBuilder<TMarker>(…)` throw `InvalidOperationException` when the marker is already registered, and `IsRegistered<TMarker>()` says whether it is.
 
+### Asking which libraries are registered
+
+A host or a composition root can ask at run time which libraries are registered. `services.GetBuilder<TMarker>()` gives back the builder of a library registered elsewhere without registering its marker again, and throws `InvalidOperationException` naming the marker when it isn't registered. `services.GetRegistrationMarkers()` lists the marker types an `IServiceCollection` registers, in the order they were registered, for diagnostics, and `provider.IsRegistered<TMarker>()` says whether an `IServiceProvider` resolves a library's marker:
+
+<!-- snippet: RegisteredLibraries -->
+```cs
+services.GetBuilder<ClockLibrary>().AddGreetingLibrary(section);
+
+var markers = services.GetRegistrationMarkers(); // ClockLibrary, GreetingLibrary
+await using var provider = services.BuildServiceProvider();
+var hasGreeting = provider.IsRegistered<GreetingLibrary>(); // true
+```
+<!-- endSnippet -->
+
+A library's own `Add…Library()` still takes its prerequisite's builder, so a missing prerequisite fails to compile rather than when the host runs.
+
 ### Registering several implementations of one service
 
 `TryAddEnumerableSingleton<TService, TImplementation>()`, `TryAddEnumerableScoped<TService, TImplementation>()` and `TryAddEnumerableTransient<TService, TImplementation>()` register one more implementation of a service in one line, with its lifetime in the method's name, and return the collection. Each passes `TryAddEnumerable` the `ServiceDescriptor` of its lifetime, so a repeated call registers once and another implementation of the same service registers beside it:

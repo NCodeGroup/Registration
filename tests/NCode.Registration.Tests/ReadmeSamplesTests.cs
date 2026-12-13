@@ -80,6 +80,31 @@ public sealed class ReadmeSamplesTests
 
     #endregion
 
+    #region Registered Libraries Tests
+
+    [Fact]
+    public async Task RegisteredLibraries_WhenCodeHoldsOnlyTheCollection_ListsBothLibrariesAndFindsTheGreeting()
+    {
+        var services = new ServiceCollection();
+        var configuration = CreateConfiguration("Greeting:Greeting", "Hi");
+        var section = configuration.GetSection("Greeting");
+        // Registers the clock library elsewhere, so the sample gets its builder back.
+        _ = services.AddClockLibrary();
+
+        // begin-snippet: RegisteredLibraries
+        services.GetBuilder<ClockLibrary>().AddGreetingLibrary(section);
+
+        var markers = services.GetRegistrationMarkers(); // ClockLibrary, GreetingLibrary
+        await using var provider = services.BuildServiceProvider();
+        var hasGreeting = provider.IsRegistered<GreetingLibrary>(); // true
+        // end-snippet
+
+        Assert.Equal([typeof(ClockLibrary), typeof(GreetingLibrary)], markers);
+        Assert.True(hasGreeting, "IsRegistered misses the greeting library");
+    }
+
+    #endregion
+
     #region Several Implementations Tests
 
     [Fact]
