@@ -6,6 +6,9 @@ NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.De
 NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).TryAddEnumerableScoped<TService, TImplementation>() -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).TryAddEnumerableSingleton<TService, TImplementation>() -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).TryAddEnumerableTransient<TService, TImplementation>() -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+NCode.Registration.ServiceProviderExtensions
+NCode.Registration.ServiceProviderExtensions.extension(System.IServiceProvider!)
+NCode.Registration.ServiceProviderExtensions.extension(System.IServiceProvider!).IsRegistered<TMarker>() -> bool
 static NCode.Registration.ServiceCollectionExtensions.TryAddEnumerableInstances<TService>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection, System.Collections.Generic.IEnumerable<TService!>! instances) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static NCode.Registration.ServiceCollectionExtensions.TryAddEnumerableKeyedScoped<TService, TImplementation>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection, object? serviceKey) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static NCode.Registration.ServiceCollectionExtensions.TryAddEnumerableKeyedSingleton<TService, TImplementation>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection, object? serviceKey) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
@@ -13,3 +16,4 @@ static NCode.Registration.ServiceCollectionExtensions.TryAddEnumerableKeyedTrans
 static NCode.Registration.ServiceCollectionExtensions.TryAddEnumerableScoped<TService, TImplementation>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static NCode.Registration.ServiceCollectionExtensions.TryAddEnumerableSingleton<TService, TImplementation>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static NCode.Registration.ServiceCollectionExtensions.TryAddEnumerableTransient<TService, TImplementation>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static NCode.Registration.ServiceProviderExtensions.IsRegistered<TMarker>(this System.IServiceProvider! serviceProvider) -> bool
