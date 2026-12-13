@@ -58,28 +58,31 @@ public sealed class BindConfigurationStrictlySamples
     {
         var exception = Assert.Throws<InvalidOperationException>(Sample);
 
-        Assert.Contains(
+        string[] expectedLines =
+        [
             "The configuration section 'Mail' does not match MailOptions:",
-            exception.Message,
-            StringComparison.Ordinal
-        );
-        Assert.Contains(
             "- 'Mail:Hots': no property of MailOptions takes this key",
-            exception.Message,
-            StringComparison.Ordinal
-        );
+            "- 'Mail:Port': the value can't be converted to Int32",
+        ];
+        Assert.Equal(string.Join(Environment.NewLine, expectedLines), exception.Message);
 
         static void Sample()
         {
             // begin-snippet: SiteBindUnknownKey
             var configuration = new ConfigurationBuilder()
                 .AddInMemoryCollection(
-                    new Dictionary<string, string?> { ["Mail:Hots"] = "smtp.example.com" }
+                    new Dictionary<string, string?>
+                    {
+                        ["Mail:Hots"] = "smtp.example.com",
+                        ["Mail:Port"] = "five",
+                    }
                 )
                 .Build();
 
-            // Throws InvalidOperationException: The configuration section 'Mail'
-            // does not match MailOptions: … 'Hots'
+            // Throws InvalidOperationException:
+            // The configuration section 'Mail' does not match MailOptions:
+            // - 'Mail:Hots': no property of MailOptions takes this key
+            // - 'Mail:Port': the value can't be converted to Int32
             configuration.GetSection("Mail").BindStrictly(new MailOptions());
             // end-snippet
         }
