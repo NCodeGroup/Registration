@@ -76,3 +76,4 @@ records are indexed in [project-template/](project-template/README.md).
 | [1006](1006-the-package-holds-only-the-builder-and-strict-binding-and-each-librarys-marker-stays-in-that-librarys-package.md) | The package holds only the builder and strict binding, and each library's marker stays in that library's package | Accepted |
 | [1007](1007-every-csharp-sample-in-the-readmes-and-on-the-site-is-a-compiled-test.md) | Every C# sample in the READMEs and on the site is a compiled test | Accepted |
 | [1008](1008-the-repository-holds-a-copy-of-the-docs-toolchains-launcher-as-build-site-mjs.md) | The repository holds a copy of the docs toolchain's launcher as build/site.mjs | Accepted (amends 1003) |
+| [1009](1009-one-more-implementation-of-a-service-is-registered-in-one-call-for-each-lifetime-and-key.md) | One more implementation of a service is registered in one call, for each lifetime and key | Accepted |
