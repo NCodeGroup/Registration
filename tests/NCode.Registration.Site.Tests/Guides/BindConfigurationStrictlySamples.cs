@@ -58,24 +58,32 @@ public sealed class BindConfigurationStrictlySamples
     {
         var exception = Assert.Throws<InvalidOperationException>(Sample);
 
-        Assert.Contains(
+        string[] expectedLines =
+        [
             "The configuration section 'Mail' does not match MailOptions:",
-            exception.Message,
-            StringComparison.Ordinal
-        );
-        Assert.Contains("'Hots'", exception.Message, StringComparison.Ordinal);
+            "- 'Mail:Hots': no property of MailOptions takes this key",
+            "- 'Mail:Port': the value can't be converted to Int32",
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
 
         static void Sample()
         {
             // begin-snippet: SiteBindUnknownKey
             var configuration = new ConfigurationBuilder()
                 .AddInMemoryCollection(
-                    new Dictionary<string, string?> { ["Mail:Hots"] = "smtp.example.com" }
+                    new Dictionary<string, string?>
+                    {
+                        ["Mail:Hots"] = "smtp.example.com",
+                        ["Mail:Port"] = "five",
+                    }
                 )
                 .Build();
 
-            // Throws InvalidOperationException: The configuration section 'Mail'
-            // does not match MailOptions: … 'Hots'
+            // Throws InvalidOperationException:
+            // The configuration section 'Mail' does not match MailOptions:
+            // - 'Mail:Hots': no property of MailOptions takes this key
+            // - 'Mail:Port': the value can't be converted to Int32
             configuration.GetSection("Mail").BindStrictly(new MailOptions());
             // end-snippet
         }
@@ -132,7 +140,11 @@ public sealed class BindConfigurationStrictlySamples
         await using var provider = services.BuildServiceProvider(providerOptions);
         var validator = provider.GetRequiredService<IStartupValidator>();
         var exception = Assert.Throws<InvalidOperationException>(validator.Validate);
-        Assert.Contains("'Prot'", exception.Message, StringComparison.Ordinal);
+        Assert.Contains(
+            "- 'Mail:Prot': no property of MailOptions takes this key",
+            exception.Message,
+            StringComparison.Ordinal
+        );
     }
 
     #endregion

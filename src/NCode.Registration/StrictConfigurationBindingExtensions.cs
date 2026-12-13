@@ -3,6 +3,7 @@
 
 using JetBrains.Annotations;
 using Microsoft.Extensions.Configuration;
+using NCode.Registration.StrictBinding;
 
 namespace NCode.Registration;
 
@@ -11,7 +12,7 @@ namespace NCode.Registration;
 /// ignored. A misspelled or misplaced key otherwise looks exactly like an absent one: the host starts on its defaults
 /// and the operator has no signal that their setting never took effect.
 /// </summary>
-// See ADR-1005.
+// See ADR-1005 and ADR-1013.
 [PublicAPI]
 public static class StrictConfigurationBindingExtensions
 {
@@ -19,34 +20,62 @@ public static class StrictConfigurationBindingExtensions
     extension(IConfigurationSection section)
     {
         /// <summary>
-        /// Binds this section onto <paramref name="instance"/>, failing when a key at any depth does not map to a
-        /// property of the bound type. An absent section binds nothing.
+        /// Binds this section onto <paramref name="instance"/>, failing with every key at any depth that the bound
+        /// type can't take, each named by its full configuration path. An absent section binds nothing.
         /// </summary>
         /// <param name="instance">The object to bind the section onto.</param>
         /// <exception cref="InvalidOperationException">
-        /// The section contains a key that maps to no property, or a value that cannot be converted to its property's
-        /// type. The message names the section so the operator can find the offending key.
+        /// The section contains a key that maps to no property, a value that cannot be converted to its property's
+        /// type, a value where its property's type is bound from child keys, or a value for a property with no
+        /// setter. The message lists each such key by its full configuration path with the reason, and never its
+        /// value. The instance's state after the exception is unspecified.
         /// </exception>
         public void BindStrictly(object instance)
         {
             ArgumentNullException.ThrowIfNull(section);
             ArgumentNullException.ThrowIfNull(instance);
 
-            try
+            var instanceType = instance.GetType();
+            var mismatches = ConfigurationMismatchFinder.Find(section, instanceType);
+            if (mismatches.Count == 0)
             {
-                section.Bind(instance, binderOptions =>
-                    binderOptions.ErrorOnUnknownConfiguration = true
-                );
+                section.Bind(instance);
+                return;
             }
-            catch (InvalidOperationException exception)
-            {
-                var instanceTypeName = instance.GetType().Name;
-                throw new InvalidOperationException(
-                    $"The configuration section '{section.Path}' does not match {instanceTypeName}: "
-                        + exception.Message,
-                    exception
-                );
-            }
+
+            var binderException = BindReportingErrors(section, instance);
+            var message = ConfigurationMismatchMessage.Format(
+                section.Path,
+                instanceType,
+                mismatches
+            );
+            throw new InvalidOperationException(message, binderException);
+        }
+    }
+
+    /// <summary>
+    /// Binds the section onto the instance with the binder's <c>ErrorOnUnknownConfiguration</c> set, only to take the
+    /// binder's own exception as the inner exception of the mismatch exception. An exception a property setter throws
+    /// still propagates.
+    /// </summary>
+    /// <param name="section">The configuration section to bind.</param>
+    /// <param name="instance">The object to bind the section onto.</param>
+    /// <returns>The binder's exception, or null when the binder raised none.</returns>
+    private static InvalidOperationException? BindReportingErrors(
+        IConfigurationSection section,
+        object instance
+    )
+    {
+        try
+        {
+            section.Bind(instance, binderOptions =>
+                binderOptions.ErrorOnUnknownConfiguration = true
+            );
+            return null;
+        }
+        catch (InvalidOperationException exception)
+        {
+            return exception;
         }
     }
 }
