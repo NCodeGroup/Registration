@@ -19,8 +19,10 @@ public static class ServiceCollectionExtensions
     extension(IServiceCollection serviceCollection)
     {
         /// <summary>
-        /// Determines whether services for <typeparamref name="TMarker"/> are already registered in the
-        /// <see cref="IServiceCollection"/>.
+        /// Determines whether the <typeparamref name="TMarker"/> registration marker is already registered in the
+        /// <see cref="IServiceCollection"/>: a non-keyed <see cref="IRegistrationMarker{TMarker}"/> service, as
+        /// <c>AddRegistrationMarker</c> registers it. Another service that holds a <typeparamref name="TMarker"/>
+        /// instance doesn't count, and neither does a keyed registration.
         /// </summary>
         /// <typeparam name="TMarker">The type that discriminates the marker interface.</typeparam>
         /// <returns><c>true</c> if the marker is registered; otherwise, <c>false</c>.</returns>
@@ -31,7 +33,8 @@ public static class ServiceCollectionExtensions
             ArgumentNullException.ThrowIfNull(serviceCollection);
 
             return serviceCollection.Any(descriptor =>
-                descriptor.ImplementationInstance is TMarker
+                descriptor.ServiceType == typeof(IRegistrationMarker<TMarker>)
+                && !descriptor.IsKeyedService
             );
         }
 
