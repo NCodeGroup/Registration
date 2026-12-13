@@ -28,6 +28,11 @@ A marker is an empty `readonly struct` that implements `IRegistrationMarker<TMar
 ```cs snippet=SiteWriteIsRegistered
 ```
 
+A host asks a built `IServiceProvider` the same with `provider.IsRegistered<TMarker>()`, such as to check a library as it starts, and `GetRegistrationMarkers()` lists the marker types the collection registers, in the order they were registered, such as to log them:
+
+```cs snippet=SiteWriteRegistrationMarkers
+```
+
 ## Share one marker among several registrations
 
 A capability registered once per name, such as each named store, calls its registration several times. `GetOrAddBuilder<TMarker>()` registers the marker on the first call and returns a builder over the same collection on every later call, where `NewBuilder<TMarker>()` would throw.
@@ -74,6 +79,11 @@ The host calls the registration once and extends each library through the builde
 ```cs snippet=SiteWriteCompositionRootHost
 ```
 
+Code that holds only the collection gets a registered library's builder back with `GetBuilder<TMarker>()`, so a composition root's builder needs no property for it. `GetBuilder` registers nothing, and throws `InvalidOperationException` naming the marker when the library isn't registered.
+
+```cs snippet=SiteWriteGetBuilder
+```
+
 A builder that wraps another, such as one for a group of registrations, implements `IServiceBuilder` with only `ServiceCollection`. The interface's default `NewBuilder<TNewMarker>()` registers the new marker in the same collection; call it through `IServiceBuilder`.
 
 ```cs snippet=SiteWriteGroupBuilder
@@ -115,5 +125,9 @@ Each call to `NewBuilder<TMarker>()` registers the marker, so the second call th
   - *You write* `daily.NewBuilder<ExportLibrary>()` with `daily` declared as `ReportGroupBuilder`.
   - *What happens:* it doesn't compile, because a class doesn't expose the default body of an interface member.
   - *Write instead:* declare `daily` as `IServiceBuilder`, or call it as `((IServiceBuilder)daily).NewBuilder<ExportLibrary>()`.
+- **Checking a prerequisite at run time.**
+  - *You write* `services.GetBuilder<CacheLibrary>()` or `services.IsRegistered<CacheLibrary>()` in another library's `Add…Library()`.
+  - *What happens:* a host that leaves out `AddCacheLibrary()` compiles, and the registration fails only when it runs.
+  - *Write instead:* extend `IServiceBuilder<CacheLibrary>`, as [Require another library](/guides/require-another-library/) shows.
 
 </Pitfalls>
