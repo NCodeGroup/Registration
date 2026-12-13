@@ -67,12 +67,19 @@ records are indexed in [project-template/](project-template/README.md).
 
 | ADR | Decision | Status |
 | --- | --- | --- |
-| [1000](1000-the-packages-versions-start-at-0-1-0-and-stay-below-1-0-0-until-a-stable-release.md) | The package's versions start at 0.1.0 and stay below 1.0.0 until a stable release | Accepted |
+| [1000](1000-the-packages-versions-start-at-0-1-0-and-stay-below-1-0-0-until-a-stable-release.md) | The package's versions start at 0.1.0 and stay below 1.0.0 until a stable release | Accepted (amended by 1015) |
 | [1001](1001-the-code-arrives-as-a-copy-at-an-ncodegroup-identity-release-tag-without-its-history.md) | The code arrives as a copy at an NCodeGroup/identity release tag, without its history | Accepted |
 | [1002](1002-the-package-is-published-by-publish-yml-through-nuget-org-trusted-publishing.md) | The package is published by publish.yml through nuget.org trusted publishing | Accepted |
 | [1003](1003-the-documentation-site-is-narrative-guides-built-by-ncodegroup-docs-and-served-at-registration-ncode-io.md) | The documentation site is narrative guides built by NCodeGroup/docs and served at registration.ncode.io | Accepted (amended by 1008) |
 | [1004](1004-every-library-registration-returns-a-marker-builder-so-a-missing-prerequisite-fails-to-compile.md) | Every library registration returns a marker builder, so a missing prerequisite fails to compile | Accepted |
-| [1005](1005-bindstrictly-fails-on-a-configuration-key-that-no-property-takes.md) | BindStrictly fails on a configuration key that no property takes | Accepted |
-| [1006](1006-the-package-holds-only-the-builder-and-strict-binding-and-each-librarys-marker-stays-in-that-librarys-package.md) | The package holds only the builder and strict binding, and each library's marker stays in that library's package | Accepted |
+| [1005](1005-bindstrictly-fails-on-a-configuration-key-that-no-property-takes.md) | BindStrictly fails on a configuration key that no property takes | Accepted (amended by 1013) |
+| [1006](1006-the-package-holds-only-the-builder-and-strict-binding-and-each-librarys-marker-stays-in-that-librarys-package.md) | The package holds only the builder and strict binding, and each library's marker stays in that library's package | Accepted (amended by 1010 and 1012) |
 | [1007](1007-every-csharp-sample-in-the-readmes-and-on-the-site-is-a-compiled-test.md) | Every C# sample in the READMEs and on the site is a compiled test | Accepted |
 | [1008](1008-the-repository-holds-a-copy-of-the-docs-toolchains-launcher-as-build-site-mjs.md) | The repository holds a copy of the docs toolchain's launcher as build/site.mjs | Accepted (amends 1003) |
+| [1009](1009-one-more-implementation-of-a-service-is-registered-in-one-call-for-each-lifetime-and-key.md) | One more implementation of a service is registered in one call, for each lifetime and key | Accepted |
+| [1010](1010-the-package-references-microsoft-extensions-options-and-holds-the-options-registration-helpers.md) | The package references Microsoft.Extensions.Options and holds the options registration helpers | Accepted (amends 1006) |
+| [1011](1011-servicebuilder-is-unsealed-and-iservicebuilder-newbuilder-has-a-default-implementation.md) | ServiceBuilder is unsealed, and IServiceBuilder.NewBuilder has a default implementation | Accepted |
+| [1012](1012-a-registered-library-is-queried-listed-and-its-builder-recovered-at-run-time-outside-a-librarys-registration.md) | A registered library is queried, listed and its builder recovered at run time, outside a library's registration | Accepted (amends 1006) |
+| [1013](1013-bindstrictly-reports-every-mismatch-at-once-by-full-key-path-and-a-failed-reload-keeps-the-previous-options.md) | BindStrictly reports every mismatch at once by full key path, and a failed reload keeps the previous options | Accepted (amends 1005) |
+| [1014](1014-the-package-is-aot-compatible-and-only-its-strict-binding-members-require-unreferenced-and-dynamic-code.md) | The package is AOT compatible, and only its strict binding members require unreferenced and dynamic code | Accepted |
+| [1015](1015-v1-0-0-freezes-the-api-these-records-decide-once-jose-secrets-and-identity-build-against-its-candidate.md) | v1.0.0 freezes the API these records decide, once Jose, Secrets and identity build against its candidate | Accepted (amends 1000) |

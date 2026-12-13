@@ -1,6 +1,6 @@
 # 1005. BindStrictly fails on a configuration key that no property takes
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1013)
 - **Date:** 2026-12-05
 - **Deciders:** NCode Group
 
