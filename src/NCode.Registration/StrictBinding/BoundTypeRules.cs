@@ -1,6 +1,8 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Buffers.Text;
+using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 
 namespace NCode.Registration.StrictBinding;
@@ -89,6 +91,61 @@ internal static class BoundTypeRules
             && definition != typeof(IReadOnlyList<>)
             && definition != typeof(IReadOnlySet<>)
             && definition != typeof(IReadOnlyDictionary<,>);
+    }
+
+    /// <summary>
+    /// Gets whether the binder binds the type from a configuration value rather than from child keys.
+    /// </summary>
+    /// <param name="type">The type a configuration section binds to.</param>
+    /// <returns>Whether the binder converts a value to the type.</returns>
+    public static bool IsBoundFromValue(Type type)
+    {
+        var underlyingType = Nullable.GetUnderlyingType(type) ?? type;
+        if (underlyingType == typeof(object) || underlyingType == typeof(byte[]))
+        {
+            return true;
+        }
+
+        var converter = TypeDescriptor.GetConverter(underlyingType);
+        return converter.CanConvertFrom(typeof(string));
+    }
+
+    /// <summary>
+    /// Gets whether the binder converts the value to the type.
+    /// </summary>
+    /// <param name="type">The type a configuration value binds to.</param>
+    /// <param name="value">The configuration value, which is never reported.</param>
+    /// <returns>Whether the binder converts the value to the type.</returns>
+    public static bool CanConvert(Type type, string value)
+    {
+        var underlyingType = Nullable.GetUnderlyingType(type);
+        if (underlyingType is not null)
+        {
+            return value.Length == 0 || CanConvert(underlyingType, value);
+        }
+
+        if (type == typeof(object))
+        {
+            return true;
+        }
+
+        var converter = TypeDescriptor.GetConverter(type);
+        if (!converter.CanConvertFrom(typeof(string)))
+        {
+            // byte[], which the binder decodes from base64
+            return Base64.IsValid(value);
+        }
+
+        try
+        {
+            converter.ConvertFromInvariantString(value);
+            return true;
+        }
+        // A type converter signals a value it can't convert with any exception, and the binder catches them all.
+        catch (Exception)
+        {
+            return false;
+        }
     }
 
     /// <summary>

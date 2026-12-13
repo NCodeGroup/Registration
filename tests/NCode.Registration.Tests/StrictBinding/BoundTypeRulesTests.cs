@@ -70,4 +70,53 @@ public sealed class BoundTypeRulesTests
     }
 
     #endregion
+
+    #region IsBoundFromValue Tests
+
+    [Theory]
+    [InlineData(typeof(string), true)]
+    [InlineData(typeof(int), true)]
+    [InlineData(typeof(int?), true)]
+    [InlineData(typeof(object), true)]
+    [InlineData(typeof(byte[]), true)]
+    [InlineData(typeof(Uri), true)]
+    [InlineData(typeof(DayOfWeek), true)]
+    [InlineData(typeof(string[]), false)]
+    [InlineData(typeof(List<int>), false)]
+    [InlineData(typeof(BoundTypeRulesTests), false)]
+    public void IsBoundFromValue_ReturnsWhetherTheBinderConvertsAValue(Type type, bool expected)
+    {
+        var isBoundFromValue = BoundTypeRules.IsBoundFromValue(type);
+
+        Assert.Equal(expected, isBoundFromValue);
+    }
+
+    #endregion
+
+    #region CanConvert Tests
+
+    [Theory]
+    [InlineData(typeof(int), "42", true)]
+    [InlineData(typeof(int), "many", false)]
+    [InlineData(typeof(int), "", false)]
+    [InlineData(typeof(int?), "", true)]
+    [InlineData(typeof(int?), "many", false)]
+    [InlineData(typeof(DayOfWeek), "monday", true)]
+    [InlineData(typeof(DayOfWeek), "someday", false)]
+    [InlineData(typeof(object), "anything", true)]
+    [InlineData(typeof(byte[]), "AQID", true)]
+    [InlineData(typeof(byte[]), "", true)]
+    [InlineData(typeof(byte[]), "not base64!", false)]
+    public void CanConvert_ReturnsWhetherTheBinderConvertsTheValue(
+        Type type,
+        string value,
+        bool expected
+    )
+    {
+        var canConvert = BoundTypeRules.CanConvert(type, value);
+
+        Assert.Equal(expected, canConvert);
+    }
+
+    #endregion
 }
