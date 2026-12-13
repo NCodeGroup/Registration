@@ -299,7 +299,7 @@
       "signatures": [
         "public static void BindStrictly(this IConfigurationSection section, object instance)"
       ],
-      "summary": "Binds the section onto the instance; a key at any depth that maps to no property, or a value its property can't take, throws `InvalidOperationException` naming the section and the bound type. An absent section binds nothing.",
+      "summary": "Binds the section onto the instance; every key at any depth that maps to no property, whose value its property can't take, whose value stands where child keys are expected, or whose value is for a property with no setter, is listed in one `InvalidOperationException` by its full path with the reason. An absent section binds nothing.",
       "page": "/guides/bind-configuration-strictly/",
       "api": [
         "NCode.Registration.StrictConfigurationBindingExtensions.extension(Microsoft.Extensions.Configuration.IConfigurationSection!).BindStrictly(object! instance) -> void",

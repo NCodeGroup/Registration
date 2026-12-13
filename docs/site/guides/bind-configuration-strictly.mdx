@@ -5,7 +5,7 @@ description: Bind a configuration section so that a key no property takes, or a 
 
 import { Pitfalls } from '@ncodegroup/docs/components';
 
-The configuration binder ignores a key that maps to no property, so a misspelled setting looks exactly like an absent one and the host starts on its defaults. `BindStrictly` binds with the binder's `ErrorOnUnknownConfiguration` set, so such a key throws.
+The configuration binder ignores a key that maps to no property, so a misspelled setting looks exactly like an absent one and the host starts on its defaults. `BindStrictly` compares every key of the section with the bound type before it binds, so such a key throws, and every other key the type can't take is reported with it.
 
 ## Bind a section
 
@@ -19,7 +19,7 @@ The configuration binder ignores a key that maps to no property, so a misspelled
 
 ## A key no property takes
 
-A key at any depth that maps to no property throws `InvalidOperationException`. Its message names the section and the bound type, then the binder's own message, which names the key. A value its property's type can't take, such as `five` for an `int`, throws the same way.
+A key at any depth that maps to no property throws `InvalidOperationException`, and so do a value its property's type can't take, such as `five` for an `int`, a value where the property's type is bound from child keys, and a value for a property with no setter. Keys match properties ignoring case, by a property's `[ConfigurationKeyName]` where it has one, in lists, arrays and dictionaries and in types bound through their constructor too. One exception lists every such key in the section, each by its full path with the reason, so one start shows them all; it never quotes a value, since a value can be a secret. An exception a property's setter throws propagates as it is.
 
 ```cs snippet=SiteBindUnknownKey
 ```
@@ -54,5 +54,9 @@ Bind options in their `Configure` call and register them with `ValidateOnStart()
   - *You write* `configuration.GetSection("Mial")`.
   - *What happens:* the section is absent, so nothing is bound and nothing throws.
   - *Write instead:* check `section.Exists()` when the section is required.
+- **Looking for the value in the message.**
+  - *You write* a log search for the value you configured.
+  - *What happens:* the message never holds a value, since a value can be a secret.
+  - *Write instead:* a search for the key's full path, such as `Mail:Port`.
 
 </Pitfalls>

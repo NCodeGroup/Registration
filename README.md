@@ -118,7 +118,7 @@ services
 
 ### Binding configuration strictly
 
-`section.BindStrictly(instance)` binds an `IConfigurationSection` with the binder's `ErrorOnUnknownConfiguration` set: a key at any depth that maps to no property, or a value its property's type can't take, throws `InvalidOperationException` whose message names the section and the bound type, and an absent section binds nothing. Bind options with it and register them with `ValidateOnStart()`, as the quick start does, so the error stops the host as it starts.
+`section.BindStrictly(instance)` binds an `IConfigurationSection` strictly: every key at any depth that maps to no property, whose value its property's type can't take, whose value stands where child keys are expected, or whose value is for a property with no setter, is listed in one `InvalidOperationException` by its full path, such as `Greeting:Items:0:Bad`, with the reason and never the value, and an absent section binds nothing. Bind options with it and register them with `ValidateOnStart()`, as the quick start does, so the error stops the host as it starts.
 
 ## Development
 

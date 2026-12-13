@@ -1,6 +1,8 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
+using System.Reflection;
 using Microsoft.Extensions.Configuration;
 using Xunit;
 
@@ -77,7 +79,11 @@ public sealed class StrictConfigurationBindingExtensionsTests
             exception.Message,
             StringComparison.Ordinal
         );
-        Assert.Contains("'Nmae'", exception.Message, StringComparison.Ordinal);
+        Assert.Contains(
+            "- 'Sample:Nmae': no property of SampleOptions takes this key",
+            exception.Message,
+            StringComparison.Ordinal
+        );
         Assert.IsType<InvalidOperationException>(exception.InnerException);
     }
 
@@ -92,7 +98,11 @@ public sealed class StrictConfigurationBindingExtensionsTests
             section.BindStrictly(new SampleOptions())
         );
 
-        Assert.Contains("'Total'", exception.Message, StringComparison.Ordinal);
+        Assert.Contains(
+            "- 'Sample:Nested:Total': no property of NestedOptions takes this key",
+            exception.Message,
+            StringComparison.Ordinal
+        );
     }
 
     [Fact]
@@ -109,6 +119,257 @@ public sealed class StrictConfigurationBindingExtensionsTests
         Assert.Contains("'Sample'", exception.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void BindStrictly_WhenKeysAtSeveralDepthsMapToNothing_ListsEachByItsFullPath()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?>
+            {
+                ["Sample:Nested:Total"] = "3",
+                ["Sample:Items:0:Bad"] = "1",
+                ["Sample:Lookup:first:Bad"] = "1",
+                ["Sample:Slots:0:Bad"] = "1",
+            }
+        );
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(new SampleOptions())
+        );
+
+        string[] expectedLines =
+        [
+            "The configuration section 'Sample' does not match SampleOptions:",
+            "- 'Sample:Items:0:Bad': no property of ItemOptions takes this key",
+            "- 'Sample:Lookup:first:Bad': no property of ItemOptions takes this key",
+            "- 'Sample:Nested:Total': no property of NestedOptions takes this key",
+            "- 'Sample:Slots:0:Bad': no property of ItemOptions takes this key",
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
+        Assert.IsType<InvalidOperationException>(exception.InnerException);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenSetterThrows_PropagatesTheSetterException()
+    {
+        var section = CreateSection(new Dictionary<string, string?> { ["Sample:Port"] = "0" });
+
+        var exception = Assert.Throws<TargetInvocationException>(() =>
+            section.BindStrictly(new GuardedOptions())
+        );
+
+        Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenKeysInCollectionsMap_BindsTheValues()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?>
+            {
+                ["Sample:Items:0:Weight"] = "4",
+                ["Sample:Lookup:first:Weight"] = "5",
+                ["Sample:Slots:0:Weight"] = "6",
+            }
+        );
+        var instance = new SampleOptions();
+
+        section.BindStrictly(instance);
+
+        var item = Assert.Single(instance.Items);
+        var slot = Assert.Single(instance.Slots);
+        Assert.Equal(4, item.Weight);
+        Assert.Equal(5, instance.Lookup["first"].Weight);
+        Assert.Equal(6, slot.Weight);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenKeysDifferInCase_BindsTheValues()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?>
+            {
+                ["Sample:NAME"] = "acme",
+                ["Sample:nested:COUNT"] = "3",
+            }
+        );
+        var instance = new SampleOptions();
+
+        section.BindStrictly(instance);
+
+        Assert.Equal("acme", instance.Name);
+        Assert.Equal(3, instance.Nested.Count);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenValuesCannotBeConverted_ListsEachWithoutItsValue()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?>
+            {
+                ["Sample:Nested:Count"] = "many",
+                ["Sample:Items:0:Weight"] = "heavy",
+            }
+        );
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(new SampleOptions())
+        );
+
+        string[] expectedLines =
+        [
+            "The configuration section 'Sample' does not match SampleOptions:",
+            "- 'Sample:Items:0:Weight': the value can't be converted to Int32",
+            "- 'Sample:Nested:Count': the value can't be converted to Int32",
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
+        Assert.DoesNotContain("many", exception.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("heavy", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenValueIsForPropertyWithNoSetter_Throws()
+    {
+        var section = CreateSection(new Dictionary<string, string?> { ["Sample:Fixed"] = "2" });
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(new SampleOptions())
+        );
+
+        Assert.EndsWith(
+            "- 'Sample:Fixed': Fixed has no setter",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+        Assert.Null(exception.InnerException);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenValueIsWhereObjectIsExpected_ThrowsWithoutTheValue()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:Nested"] = "secret-value" }
+        );
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(new SampleOptions())
+        );
+
+        Assert.EndsWith(
+            "- 'Sample:Nested': NestedOptions is bound from child keys, not a value",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+        Assert.DoesNotContain("secret-value", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenKeyIsConfigurationKeyName_BindsTheProperty()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:display_name"] = "Acme" }
+        );
+        var instance = new SampleOptions();
+
+        section.BindStrictly(instance);
+
+        Assert.Equal("Acme", instance.DisplayName);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenKeyIsNameOfPropertyWithConfigurationKeyName_Throws()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:DisplayName"] = "Acme" }
+        );
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(new SampleOptions())
+        );
+
+        Assert.EndsWith(
+            "- 'Sample:DisplayName': no property of SampleOptions takes this key",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public void BindStrictly_WhenTypeIsBoundThroughConstructor_BindsTheValues()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:Point:X"] = "1", ["Sample:Point:Y"] = "2" }
+        );
+        var instance = new SampleOptions();
+
+        section.BindStrictly(instance);
+
+        Assert.Equal(new PointRecord(1, 2), instance.Point);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenTypeIsBoundThroughConstructor_ListsUnknownKey()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:Point:X"] = "1", ["Sample:Point:Z"] = "3" }
+        );
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(new SampleOptions())
+        );
+
+        Assert.EndsWith(
+            "- 'Sample:Point:Z': no property of PointRecord takes this key",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public void BindStrictly_WhenKeyIsForImmutableCollection_ListsTheKey()
+    {
+        var section = CreateSection(new Dictionary<string, string?> { ["Sample:Tags:0"] = "blue" });
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(new SampleOptions())
+        );
+
+        string[] expectedLines =
+        [
+            "The configuration section 'Sample' does not match SampleOptions:",
+            "- 'Sample:Tags:0': no property of ImmutableArray<String> takes this key",
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
+        Assert.IsType<InvalidOperationException>(exception.InnerException);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenDictionaryKeyCannotBeConverted_ListsTheKey()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?>
+            {
+                ["Sample:Ports:80"] = "http",
+                ["Sample:Ports:web"] = "https",
+            }
+        );
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(new SampleOptions())
+        );
+
+        string[] expectedLines =
+        [
+            "The configuration section 'Sample' does not match SampleOptions:",
+            "- 'Sample:Ports:web': no property of Dictionary<Int32, String> takes this key",
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
+        Assert.IsType<InvalidOperationException>(exception.InnerException);
+    }
+
     #endregion
 
     private static IConfigurationSection CreateSection(Dictionary<string, string?> data)
@@ -121,11 +382,44 @@ public sealed class StrictConfigurationBindingExtensionsTests
     {
         public string Name { get; set; } = "default";
 
+        public int Fixed { get; } = 1;
+
+        [ConfigurationKeyName("display_name")]
+        public string DisplayName { get; set; } = "";
+
         public NestedOptions Nested { get; set; } = new();
+
+        public List<ItemOptions> Items { get; set; } = [];
+
+        public Dictionary<string, ItemOptions> Lookup { get; set; } = [];
+
+        public ItemOptions[] Slots { get; set; } = [];
+
+        public PointRecord? Point { get; set; }
+
+        public ImmutableArray<string> Tags { get; set; } = [];
+
+        public Dictionary<int, string> Ports { get; set; } = [];
     }
 
     private sealed class NestedOptions
     {
         public int Count { get; set; }
+    }
+
+    private sealed class ItemOptions
+    {
+        public int Weight { get; set; }
+    }
+
+    private sealed record PointRecord(int X, int Y);
+
+    private sealed class GuardedOptions
+    {
+        public int Port
+        {
+            get;
+            set => field = value > 0 ? value : throw new ArgumentOutOfRangeException(nameof(value));
+        } = 1;
     }
 }
