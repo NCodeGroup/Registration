@@ -258,6 +258,144 @@ public sealed class ServiceCollectionExtensionsTests
 
     #endregion
 
+    #region TryAddEnumerableKeyedSingleton, TryAddEnumerableKeyedScoped and TryAddEnumerableKeyedTransient Tests
+
+    [Theory]
+    [InlineData(ServiceLifetime.Singleton)]
+    [InlineData(ServiceLifetime.Scoped)]
+    [InlineData(ServiceLifetime.Transient)]
+    public void TryAddEnumerableKeyedOfLifetime_WhenCalled_RegistersTheImplementationUnderTheKey(
+        ServiceLifetime lifetime
+    )
+    {
+        const string serviceKey = "key";
+        var serviceCollection = new ServiceCollection();
+
+        var result = TryAddEnumerableKeyedOfLifetime<IService, FirstService>(
+            serviceCollection,
+            serviceKey,
+            lifetime
+        );
+
+        Assert.Same(serviceCollection, result);
+        var descriptor = Assert.Single(serviceCollection);
+        Assert.Equal(typeof(IService), descriptor.ServiceType);
+        Assert.Equal(serviceKey, descriptor.ServiceKey);
+        Assert.Equal(typeof(FirstService), descriptor.KeyedImplementationType);
+        Assert.Equal(lifetime, descriptor.Lifetime);
+    }
+
+    [Theory]
+    [InlineData(ServiceLifetime.Singleton)]
+    [InlineData(ServiceLifetime.Scoped)]
+    [InlineData(ServiceLifetime.Transient)]
+    public void TryAddEnumerableKeyedOfLifetime_WhenCalledTwiceWithTheKey_RegistersOnce(
+        ServiceLifetime lifetime
+    )
+    {
+        const string serviceKey = "key";
+        var serviceCollection = new ServiceCollection();
+
+        TryAddEnumerableKeyedOfLifetime<IService, FirstService>(
+            serviceCollection,
+            serviceKey,
+            lifetime
+        );
+        TryAddEnumerableKeyedOfLifetime<IService, FirstService>(
+            serviceCollection,
+            serviceKey,
+            lifetime
+        );
+
+        Assert.Single(serviceCollection);
+    }
+
+    [Theory]
+    [InlineData(ServiceLifetime.Singleton)]
+    [InlineData(ServiceLifetime.Scoped)]
+    [InlineData(ServiceLifetime.Transient)]
+    public void TryAddEnumerableKeyedOfLifetime_WhenTheImplementationIsRegisteredUnkeyed_AddsIt(
+        ServiceLifetime lifetime
+    )
+    {
+        const string serviceKey = "key";
+        var serviceCollection = new ServiceCollection();
+        TryAddEnumerableOfLifetime<IService, FirstService>(serviceCollection, lifetime);
+
+        TryAddEnumerableKeyedOfLifetime<IService, FirstService>(
+            serviceCollection,
+            serviceKey,
+            lifetime
+        );
+
+        Assert.Equal(2, serviceCollection.Count);
+        Assert.Equal(serviceKey, serviceCollection[1].ServiceKey);
+    }
+
+    [Theory]
+    [InlineData(ServiceLifetime.Singleton)]
+    [InlineData(ServiceLifetime.Scoped)]
+    [InlineData(ServiceLifetime.Transient)]
+    public async Task TryAddEnumerableKeyedOfLifetime_WhenAnotherImplementationIsAdded_ResolvesBoth(
+        ServiceLifetime lifetime
+    )
+    {
+        const string serviceKey = "key";
+        var serviceCollection = new ServiceCollection();
+        var options = new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true };
+
+        TryAddEnumerableKeyedOfLifetime<IService, FirstService>(
+            serviceCollection,
+            serviceKey,
+            lifetime
+        );
+        TryAddEnumerableKeyedOfLifetime<IService, SecondService>(
+            serviceCollection,
+            serviceKey,
+            lifetime
+        );
+        await using var serviceProvider = serviceCollection.BuildServiceProvider(options);
+        await using var scope = serviceProvider.CreateAsyncScope();
+        var services = scope.ServiceProvider.GetKeyedServices<IService>(serviceKey);
+
+        Assert.Equal(["first", "second"], services.Select(service => service.Name));
+    }
+
+    [Theory]
+    [InlineData(ServiceLifetime.Singleton)]
+    [InlineData(ServiceLifetime.Scoped)]
+    [InlineData(ServiceLifetime.Transient)]
+    public void TryAddEnumerableKeyedOfLifetime_WhenTheKeyIsNull_RegistersUnkeyed(
+        ServiceLifetime lifetime
+    )
+    {
+        var serviceCollection = new ServiceCollection();
+
+        TryAddEnumerableKeyedOfLifetime<IService, FirstService>(serviceCollection, null, lifetime);
+
+        var descriptor = Assert.Single(serviceCollection);
+        Assert.False(descriptor.IsKeyedService);
+        Assert.Equal(typeof(FirstService), descriptor.ImplementationType);
+        Assert.Equal(lifetime, descriptor.Lifetime);
+    }
+
+    [Theory]
+    [InlineData(ServiceLifetime.Singleton)]
+    [InlineData(ServiceLifetime.Scoped)]
+    [InlineData(ServiceLifetime.Transient)]
+    public void TryAddEnumerableKeyedOfLifetime_WhenServiceCollectionIsNull_Throws(
+        ServiceLifetime lifetime
+    )
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            TryAddEnumerableKeyedOfLifetime<IService, FirstService>(null!, "key", lifetime)
+        );
+
+        Assert.Equal("serviceCollection", exception.ParamName);
+    }
+
+    #endregion
+
     #region NewBuilder Tests
 
     [Fact]
@@ -343,6 +481,30 @@ public sealed class ServiceCollectionExtensionsTests
                 TService,
                 TImplementation
             >(),
+            _ => throw new ArgumentOutOfRangeException(nameof(lifetime), lifetime, null),
+        };
+
+    private static IServiceCollection TryAddEnumerableKeyedOfLifetime<TService, TImplementation>(
+        IServiceCollection serviceCollection,
+        object? serviceKey,
+        ServiceLifetime lifetime
+    )
+        where TService : class
+        where TImplementation : class, TService =>
+        lifetime switch
+        {
+            ServiceLifetime.Singleton => serviceCollection.TryAddEnumerableKeyedSingleton<
+                TService,
+                TImplementation
+            >(serviceKey),
+            ServiceLifetime.Scoped => serviceCollection.TryAddEnumerableKeyedScoped<
+                TService,
+                TImplementation
+            >(serviceKey),
+            ServiceLifetime.Transient => serviceCollection.TryAddEnumerableKeyedTransient<
+                TService,
+                TImplementation
+            >(serviceKey),
             _ => throw new ArgumentOutOfRangeException(nameof(lifetime), lifetime, null),
         };
 
