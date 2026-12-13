@@ -162,9 +162,8 @@ public static class ServiceCollectionExtensions
         {
             ArgumentNullException.ThrowIfNull(serviceCollection);
 
-            serviceCollection.TryAddEnumerable(
-                ServiceDescriptor.Singleton<TService, TImplementation>()
-            );
+            var descriptor = ServiceDescriptor.Singleton<TService, TImplementation>();
+            serviceCollection.TryAddEnumerable(descriptor);
             return serviceCollection;
         }
 
@@ -190,9 +189,8 @@ public static class ServiceCollectionExtensions
         {
             ArgumentNullException.ThrowIfNull(serviceCollection);
 
-            serviceCollection.TryAddEnumerable(
-                ServiceDescriptor.Scoped<TService, TImplementation>()
-            );
+            var descriptor = ServiceDescriptor.Scoped<TService, TImplementation>();
+            serviceCollection.TryAddEnumerable(descriptor);
             return serviceCollection;
         }
 
@@ -218,9 +216,8 @@ public static class ServiceCollectionExtensions
         {
             ArgumentNullException.ThrowIfNull(serviceCollection);
 
-            serviceCollection.TryAddEnumerable(
-                ServiceDescriptor.Transient<TService, TImplementation>()
-            );
+            var descriptor = ServiceDescriptor.Transient<TService, TImplementation>();
+            serviceCollection.TryAddEnumerable(descriptor);
             return serviceCollection;
         }
 
@@ -248,9 +245,10 @@ public static class ServiceCollectionExtensions
         {
             ArgumentNullException.ThrowIfNull(serviceCollection);
 
-            serviceCollection.TryAddEnumerable(
-                ServiceDescriptor.KeyedSingleton<TService, TImplementation>(serviceKey)
+            var descriptor = ServiceDescriptor.KeyedSingleton<TService, TImplementation>(
+                serviceKey
             );
+            serviceCollection.TryAddEnumerable(descriptor);
             return serviceCollection;
         }
 
@@ -278,9 +276,8 @@ public static class ServiceCollectionExtensions
         {
             ArgumentNullException.ThrowIfNull(serviceCollection);
 
-            serviceCollection.TryAddEnumerable(
-                ServiceDescriptor.KeyedScoped<TService, TImplementation>(serviceKey)
-            );
+            var descriptor = ServiceDescriptor.KeyedScoped<TService, TImplementation>(serviceKey);
+            serviceCollection.TryAddEnumerable(descriptor);
             return serviceCollection;
         }
 
@@ -308,9 +305,10 @@ public static class ServiceCollectionExtensions
         {
             ArgumentNullException.ThrowIfNull(serviceCollection);
 
-            serviceCollection.TryAddEnumerable(
-                ServiceDescriptor.KeyedTransient<TService, TImplementation>(serviceKey)
+            var descriptor = ServiceDescriptor.KeyedTransient<TService, TImplementation>(
+                serviceKey
             );
+            serviceCollection.TryAddEnumerable(descriptor);
             return serviceCollection;
         }
 
