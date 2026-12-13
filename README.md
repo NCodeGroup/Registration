@@ -68,10 +68,7 @@ public static class GreetingLibraryRegistration
     {
         public IServiceBuilder<GreetingLibrary> AddGreetingLibrary(IConfigurationSection section)
         {
-            builder
-                .ServiceCollection.AddOptions<GreetingOptions>()
-                .Configure(options => section.BindStrictly(options))
-                .ValidateOnStart();
+            builder.ServiceCollection.AddStrictOptions<GreetingOptions>(section);
             return builder.NewBuilder<GreetingLibrary>();
         }
     }
@@ -118,7 +115,22 @@ services
 
 ### Binding configuration strictly
 
-`section.BindStrictly(instance)` binds an `IConfigurationSection` strictly: every key at any depth that maps to no property, whose value its property's type can't take, whose value stands where child keys are expected, or whose value is for a property with no setter, is listed in one `InvalidOperationException` by its full path, such as `Greeting:Items:0:Bad`, with the reason and never the value, and an absent section binds nothing. Bind options with it and register them with `ValidateOnStart()`, as the quick start does, so the error stops the host as it starts.
+`section.BindStrictly(instance)` binds an `IConfigurationSection` strictly: every key at any depth that maps to no property, whose value its property's type can't take, whose value stands where child keys are expected, or whose value is for a property with no setter, is listed in one `InvalidOperationException` by its full path, such as `Greeting:Items:0:Bad`, with the reason and never the value, and an absent section binds nothing. Register options with `AddStrictOptions`, as the quick start does, so the error stops the host as it starts.
+
+### Registering strictly bound options
+
+`AddStrictOptions<TOptions>(section)`, or `(name, section)` for named options, binds options with `BindStrictly`, calls `ValidateOnStart()`, and lets a reload reach `IOptionsMonitor<TOptions>` only once the options bind and validate; one that doesn't is logged at Error, and the options keep their previous values. `AddOptionsValidator<TOptions, TValidator>()` registers a validator once, and `section.ThrowOnUnknownChildren(allowedKeys)` throws when a section that several options types read has a child that isn't one of the keys:
+
+<!-- snippet: StrictOptions -->
+```cs
+var appSection = configuration.GetSection("App");
+appSection.ThrowOnUnknownChildren(["Greeting", "Clock"]);
+
+var greetingSection = appSection.GetSection("Greeting");
+services.AddStrictOptions<GreetingOptions>(greetingSection);
+services.AddOptionsValidator<GreetingOptions, GreetingOptionsValidator>();
+```
+<!-- endSnippet -->
 
 ## Development
 
