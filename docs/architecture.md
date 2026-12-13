@@ -10,8 +10,8 @@ The package holds these types, all in namespace `NCode.Registration`:
 | Component | Role |
 |---|---|
 | `IRegistrationMarker<TMarker>` | The interface each library's marker, an empty `readonly struct`, implements, so the type system names the library ([ADR-1004](decisions/1004-every-library-registration-returns-a-marker-builder-so-a-missing-prerequisite-fails-to-compile.md)). |
-| `IServiceBuilder`, `IServiceBuilder<TMarker>` | The builder over one `IServiceCollection` that a library's `Add…Library()` returns and the libraries that need it extend. |
-| `ServiceBuilder<TMarker>` | The builder's implementation; its constructor registers the marker. |
+| `IServiceBuilder`, `IServiceBuilder<TMarker>` | The builder over one `IServiceCollection` that a library's `Add…Library()` returns and the libraries that need it extend. `NewBuilder` has a default body, so a builder that wraps another implements only `ServiceCollection` ([ADR-1011](decisions/1011-servicebuilder-is-unsealed-and-iservicebuilder-newbuilder-has-a-default-implementation.md)). |
+| `ServiceBuilder<TMarker>` | The builder's implementation, which a composition root's builder derives from; its constructor registers the marker ([ADR-1011](decisions/1011-servicebuilder-is-unsealed-and-iservicebuilder-newbuilder-has-a-default-implementation.md)). |
 | `ServiceCollectionExtensions` | `NewBuilder`, `GetOrAddBuilder`, `AddRegistrationMarker`, `IsRegistered`, `TryAddEnumerableInstance`, `TryAddEnumerableInstances` and a `TryAddEnumerable…` call for each lifetime, keyed and unkeyed, on `IServiceCollection` ([ADR-1009](decisions/1009-one-more-implementation-of-a-service-is-registered-in-one-call-for-each-lifetime-and-key.md)). |
 | `StrictConfigurationBindingExtensions` | `BindStrictly` on `IConfigurationSection`, which finds every mismatch with the internal types in `StrictBinding/` before it binds ([ADR-1005](decisions/1005-bindstrictly-fails-on-a-configuration-key-that-no-property-takes.md), [ADR-1013](decisions/1013-bindstrictly-reports-every-mismatch-at-once-by-full-key-path-and-a-failed-reload-keeps-the-previous-options.md)). |
 
