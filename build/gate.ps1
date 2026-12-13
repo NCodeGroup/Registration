@@ -39,7 +39,8 @@ try {
     # instead of passing every map.
     ./build/Test-AssertApiMap.ps1
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
-    # The API map on /reference/api-map/ lists every line of src/NCode.Registration/PublicAPI.Shipped.txt once.
+    # The API map on /reference/api-map/ lists every line of src/NCode.Registration/PublicAPI.Shipped.txt and
+    # PublicAPI.Unshipped.txt once.
     ./build/Assert-ApiMap.ps1
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
     $dod = @{}
