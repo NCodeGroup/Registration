@@ -1,1 +1,7 @@
 #nullable enable
+NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).TryAddEnumerableScoped<TService, TImplementation>() -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).TryAddEnumerableSingleton<TService, TImplementation>() -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).TryAddEnumerableTransient<TService, TImplementation>() -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static NCode.Registration.ServiceCollectionExtensions.TryAddEnumerableScoped<TService, TImplementation>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static NCode.Registration.ServiceCollectionExtensions.TryAddEnumerableSingleton<TService, TImplementation>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static NCode.Registration.ServiceCollectionExtensions.TryAddEnumerableTransient<TService, TImplementation>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
