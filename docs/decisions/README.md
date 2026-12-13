@@ -78,3 +78,4 @@ records are indexed in [project-template/](project-template/README.md).
 | [1008](1008-the-repository-holds-a-copy-of-the-docs-toolchains-launcher-as-build-site-mjs.md) | The repository holds a copy of the docs toolchain's launcher as build/site.mjs | Accepted (amends 1003) |
 | [1009](1009-one-more-implementation-of-a-service-is-registered-in-one-call-for-each-lifetime-and-key.md) | One more implementation of a service is registered in one call, for each lifetime and key | Accepted |
 | [1010](1010-the-package-references-microsoft-extensions-options-and-holds-the-options-registration-helpers.md) | The package references Microsoft.Extensions.Options and holds the options registration helpers | Accepted (amends 1006) |
+| [1011](1011-servicebuilder-is-unsealed-and-iservicebuilder-newbuilder-has-a-default-implementation.md) | ServiceBuilder is unsealed, and IServiceBuilder.NewBuilder has a default implementation | Accepted |
