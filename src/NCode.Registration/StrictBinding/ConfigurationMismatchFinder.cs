@@ -11,8 +11,6 @@ namespace NCode.Registration.StrictBinding;
 /// </summary>
 internal class ConfigurationMismatchFinder
 {
-    private List<ConfigurationMismatch> Mismatches { get; } = [];
-
     /// <summary>
     /// Finds every mismatch of a section with the type of an instance that already exists.
     /// </summary>
@@ -26,16 +24,8 @@ internal class ConfigurationMismatchFinder
     {
         var finder = new ConfigurationMismatchFinder();
         finder.FindInSection(section, boundType, hasInstance: true);
-        return finder.Mismatches;
+        return finder.Mismatches ?? (IReadOnlyList<ConfigurationMismatch>)[];
     }
-
-    /// <summary>
-    /// Records a mismatch.
-    /// </summary>
-    /// <param name="path">The full configuration path of the key.</param>
-    /// <param name="reason">Why the bound type can't take the key.</param>
-    private void AddMismatch(string path, string reason) =>
-        Mismatches.Add(new ConfigurationMismatch(path, reason));
 
     /// <summary>
     /// Says whether the binder can fill the object that a property with no setter already holds.
@@ -44,6 +34,31 @@ internal class ConfigurationMismatchFinder
     /// <returns><see langword="true" /> when the binder binds child keys into the held object.</returns>
     private static bool CanFillInPlace(Type type) =>
         !BoundTypeRules.IsBoundFromValue(type) && BoundTypeRules.CanAddInPlace(type);
+
+    /// <summary>
+    /// Gets the reason for a key that the bound type takes no value or child keys for.
+    /// </summary>
+    /// <param name="typeName">The name of the type that takes no such key.</param>
+    /// <returns>The reason, as the mismatch message words it.</returns>
+    private static string UnknownKeyReason(string typeName) =>
+        $"no property of {typeName} takes this key";
+
+    /// <summary>
+    /// Gets or sets the mismatches found so far, in the order they were found; null until the first one, since a
+    /// section that matches has none.
+    /// </summary>
+    private List<ConfigurationMismatch>? Mismatches { get; set; }
+
+    /// <summary>
+    /// Records a mismatch.
+    /// </summary>
+    /// <param name="path">The full configuration path of the key.</param>
+    /// <param name="reason">Why the bound type can't take the key.</param>
+    private void AddMismatch(string path, string reason)
+    {
+        var mismatch = new ConfigurationMismatch(path, reason);
+        (Mismatches ??= []).Add(mismatch);
+    }
 
     /// <summary>
     /// Compares a section's value and child keys with the type they bind to.
@@ -85,11 +100,7 @@ internal class ConfigurationMismatchFinder
 
         if (BoundTypeRules.TryGetElementType(type, out var elementType))
         {
-            foreach (var child in children)
-            {
-                FindInSection(child, elementType, hasInstance: false);
-            }
-
+            FindInElements(children, type, elementType);
             return;
         }
 
@@ -98,13 +109,39 @@ internal class ConfigurationMismatchFinder
             var typeName = ConfigurationMismatchMessage.TypeName(type);
             foreach (var child in children)
             {
-                AddMismatch(child.Path, $"no property of {typeName} takes this key");
+                var reason = UnknownKeyReason(typeName);
+                AddMismatch(child.Path, reason);
             }
 
             return;
         }
 
         FindInMembers(children, type, hasInstance);
+    }
+
+    /// <summary>
+    /// Compares child keys with the collection type they bind into, and the value and child keys of each key the
+    /// collection takes with its element type.
+    /// </summary>
+    /// <param name="children">The child keys to compare.</param>
+    /// <param name="type">The collection type the keys bind into.</param>
+    /// <param name="elementType">The collection's element type, or a dictionary's value type.</param>
+    private void FindInElements(List<IConfigurationSection> children, Type type, Type elementType)
+    {
+        var isFixed = BoundTypeRules.IsFixedCollection(type);
+        var typeName = ConfigurationMismatchMessage.TypeName(type);
+        foreach (var child in children)
+        {
+            if (isFixed || !BoundTypeRules.CanConvertKey(type, child.Key))
+            {
+                // The binder drops a key it can't add to the collection, with its value and child keys.
+                var reason = UnknownKeyReason(typeName);
+                AddMismatch(child.Path, reason);
+                continue;
+            }
+
+            FindInSection(child, elementType, hasInstance: false);
+        }
     }
 
     /// <summary>
@@ -122,7 +159,8 @@ internal class ConfigurationMismatchFinder
         {
             if (!members.TryGetValue(child.Key, out var member))
             {
-                AddMismatch(child.Path, $"no property of {typeName} takes this key");
+                var reason = UnknownKeyReason(typeName);
+                AddMismatch(child.Path, reason);
                 continue;
             }
 

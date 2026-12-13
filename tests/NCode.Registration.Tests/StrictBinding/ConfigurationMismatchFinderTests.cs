@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using Microsoft.Extensions.Configuration;
 using NCode.Registration.StrictBinding;
 using Xunit;
@@ -98,6 +99,57 @@ public sealed class ConfigurationMismatchFinderTests
         Assert.Equal(expected, ordered);
     }
 
+    [Fact]
+    public void Find_WhenKeysAreForCollectionsThatRejectAdd_ReturnsEachKey()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?>
+            {
+                ["Sample:Tags:0"] = "a",
+                ["Sample:Tags:1"] = "b",
+                ["Sample:Names:0"] = "c",
+            }
+        );
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, typeof(CollectionOptions));
+
+        ConfigurationMismatch[] expected =
+        [
+            new("Sample:Names:0", "no property of ImmutableList<String> takes this key"),
+            new("Sample:Tags:0", "no property of ImmutableArray<String> takes this key"),
+            new("Sample:Tags:1", "no property of ImmutableArray<String> takes this key"),
+        ];
+        var ordered = mismatches.OrderBy(mismatch => mismatch.Path, StringComparer.Ordinal);
+        Assert.Equal(expected, ordered);
+    }
+
+    [Fact]
+    public void Find_WhenDictionaryKeysCannotBeConverted_ReturnsEachKey()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?>
+            {
+                ["Sample:Ports:80"] = "http",
+                ["Sample:Ports:web"] = "https",
+                ["Sample:Days:monday:Count"] = "1",
+                ["Sample:Days:someday:Count"] = "2",
+            }
+        );
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, typeof(CollectionOptions));
+
+        ConfigurationMismatch[] expected =
+        [
+            new(
+                "Sample:Days:someday",
+                "no property of Dictionary<DayOfWeek, NestedOptions> takes this key"
+            ),
+            new("Sample:Ports:web", "no property of Dictionary<Int32, String> takes this key"),
+        ];
+        var ordered = mismatches.OrderBy(mismatch => mismatch.Path, StringComparer.Ordinal);
+        Assert.Equal(expected, ordered);
+    }
+
     #endregion
 
     private static IConfigurationSection CreateSection(Dictionary<string, string?> data)
@@ -130,6 +182,17 @@ public sealed class ConfigurationMismatchFinderTests
         public NestedOptions Nested { get; } = new();
 
         public List<NestedOptions> Items { get; } = [];
+    }
+
+    private sealed class CollectionOptions
+    {
+        public ImmutableArray<string> Tags { get; set; } = [];
+
+        public ImmutableList<string> Names { get; } = [];
+
+        public Dictionary<int, string> Ports { get; set; } = [];
+
+        public Dictionary<DayOfWeek, NestedOptions> Days { get; set; } = [];
     }
 
     private sealed class NestedOptions

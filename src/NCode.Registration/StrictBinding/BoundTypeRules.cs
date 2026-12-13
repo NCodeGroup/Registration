@@ -2,8 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Buffers.Text;
+using System.Collections.Frozen;
+using System.Collections.Immutable;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 
 namespace NCode.Registration.StrictBinding;
 
@@ -12,6 +16,37 @@ namespace NCode.Registration.StrictBinding;
 /// </summary>
 internal static class BoundTypeRules
 {
+    /// <summary>
+    /// Gets the generic type definitions of the collections whose <c>Add</c> throws, by interface or base type: the
+    /// immutable, frozen and read-only collections.
+    /// </summary>
+    private static FrozenSet<Type> FixedCollectionDefinitions { get; } =
+    [
+        typeof(IImmutableList<>),
+        typeof(IImmutableSet<>),
+        typeof(IImmutableDictionary<,>),
+        typeof(FrozenSet<>),
+        typeof(FrozenDictionary<,>),
+        typeof(ReadOnlyCollection<>),
+        typeof(ReadOnlyDictionary<,>),
+        typeof(ReadOnlySet<>),
+    ];
+
+    /// <summary>
+    /// Gets the integer types the binder converts a dictionary's key to.
+    /// </summary>
+    private static FrozenSet<Type> IntegerKeyTypes { get; } =
+    [
+        typeof(sbyte),
+        typeof(byte),
+        typeof(short),
+        typeof(ushort),
+        typeof(int),
+        typeof(uint),
+        typeof(long),
+        typeof(ulong),
+    ];
+
     /// <summary>
     /// Finds the type that the binder binds each child key of a collection to.
     /// </summary>
@@ -149,6 +184,70 @@ internal static class BoundTypeRules
     }
 
     /// <summary>
+    /// Gets whether the binder drops every child key of a collection type because the collection's <c>Add</c> throws:
+    /// an immutable, frozen or read-only collection.
+    /// </summary>
+    /// <param name="type">A type the binder binds as a collection.</param>
+    /// <returns>Whether the binder adds no child key to the collection.</returns>
+    public static bool IsFixedCollection(Type type)
+    {
+        var interfaces = type.GetInterfaces();
+        if (Array.Exists(interfaces, HasFixedCollectionDefinition))
+        {
+            return true;
+        }
+
+        for (Type? current = type; current is not null; current = current.BaseType)
+        {
+            if (HasFixedCollectionDefinition(current))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Gets whether the binder converts a child key of a collection type to the key type of the dictionary it binds
+    /// the type as: it drops a key that doesn't convert to an enum or integer key type.
+    /// </summary>
+    /// <param name="type">A type the binder binds as a collection.</param>
+    /// <param name="key">The child key.</param>
+    /// <returns>Whether the binder adds the child key to the collection.</returns>
+    public static bool CanConvertKey(Type type, string key)
+    {
+        var keyType = FindDictionaryKeyType(type);
+        if (keyType is null)
+        {
+            return true;
+        }
+
+        if (keyType.IsEnum)
+        {
+            return Enum.TryParse(keyType, key, ignoreCase: true, out _);
+        }
+
+        if (!IntegerKeyTypes.Contains(keyType))
+        {
+            // A string key needs no conversion, and the binder binds no dictionary keyed by another type.
+            return true;
+        }
+
+        try
+        {
+            Convert.ChangeType(key, keyType, CultureInfo.CurrentCulture);
+            return true;
+        }
+        // The binder converts an integer key with Convert.ChangeType in the current culture and drops the key on any
+        // exception.
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
     /// Finds a constructed generic interface that a type is, or implements.
     /// </summary>
     /// <param name="type">The type to search.</param>
@@ -165,5 +264,41 @@ internal static class BoundTypeRules
         return Array.Find(interfaces, candidate =>
             candidate.IsGenericType && candidate.GetGenericTypeDefinition() == definition
         );
+    }
+
+    /// <summary>
+    /// Gets whether a type is constructed from one of <see cref="FixedCollectionDefinitions" />.
+    /// </summary>
+    /// <param name="type">The type to check.</param>
+    /// <returns>Whether the type is an immutable, frozen or read-only collection type.</returns>
+    private static bool HasFixedCollectionDefinition(Type type)
+    {
+        if (!type.IsGenericType)
+        {
+            return false;
+        }
+
+        var definition = type.GetGenericTypeDefinition();
+        return FixedCollectionDefinitions.Contains(definition);
+    }
+
+    /// <summary>
+    /// Finds the key type of the dictionary that the binder binds a collection type as.
+    /// </summary>
+    /// <param name="type">A type the binder binds as a collection.</param>
+    /// <returns>The dictionary's key type, or null when the binder doesn't bind the type as a dictionary.</returns>
+    private static Type? FindDictionaryKeyType(Type type)
+    {
+        if (
+            type.IsInterface
+            && type.IsConstructedGenericType
+            && type.GetGenericTypeDefinition() == typeof(IReadOnlyDictionary<,>)
+        )
+        {
+            return type.GenericTypeArguments[0];
+        }
+
+        var dictionary = FindGenericInterface(type, typeof(IDictionary<,>));
+        return dictionary?.GenericTypeArguments[0];
     }
 }

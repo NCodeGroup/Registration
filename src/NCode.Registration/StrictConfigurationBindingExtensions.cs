@@ -53,8 +53,14 @@ public static class StrictConfigurationBindingExtensions
         }
     }
 
-    // Binds with ErrorOnUnknownConfiguration set only to take the binder's own exception as the inner exception; an
-    // exception a property setter throws still propagates.
+    /// <summary>
+    /// Binds the section onto the instance with the binder's <c>ErrorOnUnknownConfiguration</c> set, only to take the
+    /// binder's own exception as the inner exception of the mismatch exception. An exception a property setter throws
+    /// still propagates.
+    /// </summary>
+    /// <param name="section">The configuration section to bind.</param>
+    /// <param name="instance">The object to bind the section onto.</param>
+    /// <returns>The binder's exception, or null when the binder raised none.</returns>
     private static InvalidOperationException? BindReportingErrors(
         IConfigurationSection section,
         object instance

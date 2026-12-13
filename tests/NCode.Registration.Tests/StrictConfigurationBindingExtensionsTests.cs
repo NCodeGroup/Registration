@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using System.Reflection;
 using Microsoft.Extensions.Configuration;
 using Xunit;
@@ -327,6 +328,50 @@ public sealed class StrictConfigurationBindingExtensionsTests
         );
     }
 
+    [Fact]
+    public void BindStrictly_WhenKeyIsForImmutableCollection_ListsTheKey()
+    {
+        var section = CreateSection(new Dictionary<string, string?> { ["Sample:Tags:0"] = "blue" });
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(new SampleOptions())
+        );
+
+        string[] expectedLines =
+        [
+            "The configuration section 'Sample' does not match SampleOptions:",
+            "- 'Sample:Tags:0': no property of ImmutableArray<String> takes this key",
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
+        Assert.IsType<InvalidOperationException>(exception.InnerException);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenDictionaryKeyCannotBeConverted_ListsTheKey()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?>
+            {
+                ["Sample:Ports:80"] = "http",
+                ["Sample:Ports:web"] = "https",
+            }
+        );
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(new SampleOptions())
+        );
+
+        string[] expectedLines =
+        [
+            "The configuration section 'Sample' does not match SampleOptions:",
+            "- 'Sample:Ports:web': no property of Dictionary<Int32, String> takes this key",
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
+        Assert.IsType<InvalidOperationException>(exception.InnerException);
+    }
+
     #endregion
 
     private static IConfigurationSection CreateSection(Dictionary<string, string?> data)
@@ -353,6 +398,10 @@ public sealed class StrictConfigurationBindingExtensionsTests
         public ItemOptions[] Slots { get; set; } = [];
 
         public PointRecord? Point { get; set; }
+
+        public ImmutableArray<string> Tags { get; set; } = [];
+
+        public Dictionary<int, string> Ports { get; set; } = [];
     }
 
     private sealed class NestedOptions

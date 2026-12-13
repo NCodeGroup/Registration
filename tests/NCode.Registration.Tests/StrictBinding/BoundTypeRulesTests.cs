@@ -1,6 +1,9 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Frozen;
+using System.Collections.Immutable;
+using System.Collections.ObjectModel;
 using NCode.Registration.StrictBinding;
 using Xunit;
 
@@ -116,6 +119,67 @@ public sealed class BoundTypeRulesTests
         var canConvert = BoundTypeRules.CanConvert(type, value);
 
         Assert.Equal(expected, canConvert);
+    }
+
+    #endregion
+
+    #region IsFixedCollection Tests
+
+    [Theory]
+    [InlineData(typeof(ImmutableArray<string>))]
+    [InlineData(typeof(ImmutableDictionary<string, int>))]
+    [InlineData(typeof(FrozenSet<string>))]
+    [InlineData(typeof(ReadOnlyObservableCollection<string>))]
+    public void IsFixedCollection_WhenCollectionRejectsAdd_ReturnsTrue(Type type)
+    {
+        var isFixed = BoundTypeRules.IsFixedCollection(type);
+
+        Assert.True(isFixed);
+    }
+
+    [Theory]
+    [InlineData(typeof(List<string>))]
+    [InlineData(typeof(string[]))]
+    [InlineData(typeof(Dictionary<string, int>))]
+    [InlineData(typeof(IReadOnlyList<string>))]
+    public void IsFixedCollection_WhenCollectionTakesAdd_ReturnsFalse(Type type)
+    {
+        var isFixed = BoundTypeRules.IsFixedCollection(type);
+
+        Assert.False(isFixed);
+    }
+
+    #endregion
+
+    #region CanConvertKey Tests
+
+    [Theory]
+    [InlineData(typeof(Dictionary<int, string>), "42")]
+    [InlineData(typeof(IReadOnlyDictionary<long, string>), "42")]
+    [InlineData(typeof(Dictionary<DayOfWeek, string>), "monday")]
+    [InlineData(typeof(Dictionary<DayOfWeek, string>), "3")]
+    [InlineData(typeof(Dictionary<string, int>), "anything")]
+    [InlineData(typeof(Dictionary<Guid, int>), "anything")]
+    [InlineData(typeof(List<string>), "anything")]
+    public void CanConvertKey_WhenBinderTakesTheKey_ReturnsTrue(Type type, string key)
+    {
+        var canConvert = BoundTypeRules.CanConvertKey(type, key);
+
+        Assert.True(canConvert);
+    }
+
+    [Theory]
+    [InlineData(typeof(Dictionary<int, string>), "many")]
+    [InlineData(typeof(Dictionary<int, string>), "4.2")]
+    [InlineData(typeof(Dictionary<byte, string>), "300")]
+    [InlineData(typeof(IDictionary<uint, string>), "-1")]
+    [InlineData(typeof(IReadOnlyDictionary<long, string>), "many")]
+    [InlineData(typeof(Dictionary<DayOfWeek, string>), "someday")]
+    public void CanConvertKey_WhenBinderDropsTheKey_ReturnsFalse(Type type, string key)
+    {
+        var canConvert = BoundTypeRules.CanConvertKey(type, key);
+
+        Assert.False(canConvert);
     }
 
     #endregion
