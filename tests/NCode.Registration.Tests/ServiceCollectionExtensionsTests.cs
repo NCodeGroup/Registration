@@ -309,9 +309,11 @@ public sealed class ServiceCollectionExtensionsTests
     {
         var serviceCollection = new ServiceCollection();
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             TryAddEnumerableOfLifetime<FirstService, FirstService>(serviceCollection, lifetime)
         );
+
+        Assert.Equal("descriptor", exception.ParamName);
     }
 
     [Theory]
@@ -451,6 +453,29 @@ public sealed class ServiceCollectionExtensionsTests
         Assert.False(descriptor.IsKeyedService);
         Assert.Equal(typeof(FirstService), descriptor.ImplementationType);
         Assert.Equal(lifetime, descriptor.Lifetime);
+    }
+
+    // TryAddEnumerable refuses a descriptor whose implementation type is its service type.
+    [Theory]
+    [InlineData(ServiceLifetime.Singleton)]
+    [InlineData(ServiceLifetime.Scoped)]
+    [InlineData(ServiceLifetime.Transient)]
+    public void TryAddEnumerableKeyedOfLifetime_WhenTheImplementationIsTheService_Throws(
+        ServiceLifetime lifetime
+    )
+    {
+        const string serviceKey = "key";
+        var serviceCollection = new ServiceCollection();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            TryAddEnumerableKeyedOfLifetime<FirstService, FirstService>(
+                serviceCollection,
+                serviceKey,
+                lifetime
+            )
+        );
+
+        Assert.Equal("descriptor", exception.ParamName);
     }
 
     [Theory]
