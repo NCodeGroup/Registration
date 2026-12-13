@@ -26,8 +26,16 @@ public interface IServiceBuilder
     /// <exception cref="InvalidOperationException">
     /// The <typeparamref name="TNewMarker"/> registration marker is already registered.
     /// </exception>
+    /// <remarks>
+    /// The default body calls <c>NewBuilder</c> on <see cref="ServiceCollection"/>, so a builder that implements only
+    /// <see cref="ServiceCollection"/>, such as a group builder that wraps another, needs no body of its own. A class
+    /// that relies on the default exposes it only through the interface.
+    /// </remarks>
     IServiceBuilder<TNewMarker> NewBuilder<TNewMarker>()
-        where TNewMarker : IRegistrationMarker<TNewMarker>, new();
+        where TNewMarker : IRegistrationMarker<TNewMarker>, new()
+    {
+        return ServiceCollection.NewBuilder<TNewMarker>();
+    }
 }
 
 /// <summary>
