@@ -10,7 +10,8 @@ using Xunit;
 namespace NCode.Registration.Tests;
 
 // `dotnet mdsnippets` copies each begin-snippet block into README.md and src/NCode.Registration/README.md
-// (ADR-1007). The QuickStart sample is in ReadmeSamples/QuickStart.cs.
+// (ADR-1007). The QuickStart sample is in ReadmeSamples/QuickStart.cs, and the types the
+// SeveralImplementations sample registers are in ReadmeSamples/SeveralImplementations.cs.
 public sealed class ReadmeSamplesTests
 {
     private static IConfiguration CreateConfiguration(string key, string value) =>
@@ -99,19 +100,4 @@ public sealed class ReadmeSamplesTests
     }
 
     #endregion
-
-    private interface IGreeter
-    {
-        string Greet(string greeting);
-    }
-
-    private sealed class PlainGreeter : IGreeter
-    {
-        public string Greet(string greeting) => greeting;
-    }
-
-    private sealed class LoudGreeter : IGreeter
-    {
-        public string Greet(string greeting) => greeting.ToUpperInvariant();
-    }
 }
