@@ -1,4 +1,5 @@
 #nullable enable
+NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).GetRegistrationMarkers() -> System.Collections.Generic.IReadOnlyList<System.Type!>!
 NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).TryAddEnumerableInstances<TService>(System.Collections.Generic.IEnumerable<TService!>! instances) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).TryAddEnumerableKeyedScoped<TService, TImplementation>(object? serviceKey) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).TryAddEnumerableKeyedSingleton<TService, TImplementation>(object? serviceKey) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
@@ -9,6 +10,7 @@ NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.De
 NCode.Registration.ServiceProviderExtensions
 NCode.Registration.ServiceProviderExtensions.extension(System.IServiceProvider!)
 NCode.Registration.ServiceProviderExtensions.extension(System.IServiceProvider!).IsRegistered<TMarker>() -> bool
+static NCode.Registration.ServiceCollectionExtensions.GetRegistrationMarkers(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> System.Collections.Generic.IReadOnlyList<System.Type!>!
 static NCode.Registration.ServiceCollectionExtensions.TryAddEnumerableInstances<TService>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection, System.Collections.Generic.IEnumerable<TService!>! instances) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static NCode.Registration.ServiceCollectionExtensions.TryAddEnumerableKeyedScoped<TService, TImplementation>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection, object? serviceKey) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static NCode.Registration.ServiceCollectionExtensions.TryAddEnumerableKeyedSingleton<TService, TImplementation>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection, object? serviceKey) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

@@ -15,6 +15,29 @@ namespace NCode.Registration;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
+    /// Gets the marker type a <see cref="ServiceDescriptor"/> registers: the type argument of its non-keyed
+    /// <see cref="IRegistrationMarker{TMarker}"/> service type, as <c>AddRegistrationMarker</c> registers it.
+    /// </summary>
+    /// <param name="descriptor">The <see cref="ServiceDescriptor"/> to read.</param>
+    /// <returns>The marker type, or <c>null</c> when the descriptor registers no marker.</returns>
+    private static Type? GetMarkerType(ServiceDescriptor descriptor)
+    {
+        // An open generic service type has no type argument to read.
+        if (descriptor.IsKeyedService || !descriptor.ServiceType.IsConstructedGenericType)
+        {
+            return null;
+        }
+
+        var definition = descriptor.ServiceType.GetGenericTypeDefinition();
+        if (definition != typeof(IRegistrationMarker<>))
+        {
+            return null;
+        }
+
+        return descriptor.ServiceType.GenericTypeArguments[0];
+    }
+
+    /// <summary>
     /// Provides extension methods for <see cref="IServiceCollection"/> to manage registration markers.
     /// </summary>
     /// <param name="serviceCollection">The <see cref="IServiceCollection"/> to extend.</param>
@@ -38,6 +61,30 @@ public static class ServiceCollectionExtensions
                 descriptor.ServiceType == typeof(IRegistrationMarker<TMarker>)
                 && !descriptor.IsKeyedService
             );
+        }
+
+        /// <summary>
+        /// Gets the marker types the <see cref="IServiceCollection"/> registers, each once, in the order they were
+        /// first registered: the <c>TMarker</c> of each non-keyed <see cref="IRegistrationMarker{TMarker}"/> service,
+        /// as <c>AddRegistrationMarker</c> registers it.
+        /// </summary>
+        /// <returns>The registered marker types, or an empty list when none is registered.</returns>
+        [PublicAPI]
+        public IReadOnlyList<Type> GetRegistrationMarkers()
+        {
+            ArgumentNullException.ThrowIfNull(serviceCollection);
+
+            var markerTypes = new List<Type>();
+            foreach (var descriptor in serviceCollection)
+            {
+                var markerType = GetMarkerType(descriptor);
+                if (markerType is not null && !markerTypes.Contains(markerType))
+                {
+                    markerTypes.Add(markerType);
+                }
+            }
+
+            return markerTypes;
         }
 
         /// <summary>
