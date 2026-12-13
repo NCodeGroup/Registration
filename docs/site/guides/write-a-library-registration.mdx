@@ -1,11 +1,11 @@
 ---
 title: Write a library's registration
-description: Declare a library's marker, return its builder from Add…Library(), share one marker among several registrations and register several implementations and instances of one service.
+description: Declare a library's marker, return its builder from Add…Library(), share one marker among several registrations, register several implementations and instances of one service and derive a composition root's builder.
 ---
 
 import { Pitfalls } from '@ncodegroup/docs/components';
 
-A library that registers its services through NCode.Registration declares a marker and returns the marker's builder from its `Add…Library()`. This page shows the marker, the registration, how to check for a library, how several registrations share one marker, how to register several implementations and instances of one service, and what to watch for.
+A library that registers its services through NCode.Registration declares a marker and returns the marker's builder from its `Add…Library()`. This page shows the marker, the registration, how to check for a library, how several registrations share one marker, how to register several implementations and instances of one service, how to derive a composition root's builder, and what to watch for.
 
 ## Declare the marker
 
@@ -62,6 +62,26 @@ A capability registered once per name, such as each named store, calls its regis
 ```cs snippet=SiteWriteEnumerableInstances
 ```
 
+## Derive a composition root's builder
+
+A composition root, such as a server's registration that registers every library the server is built from, returns a builder of its own type that exposes those libraries' builders. Derive that builder from `ServiceBuilder<TMarker>` and give it only its own members: the base constructor registers the marker, and `ServiceCollection` and `NewBuilder<TNewMarker>()` come from the base class.
+
+```cs snippet=SiteWriteCompositionRoot
+```
+
+The host calls the registration once and extends each library through the builder the composition root exposes.
+
+```cs snippet=SiteWriteCompositionRootHost
+```
+
+A builder that wraps another, such as one for a group of registrations, implements `IServiceBuilder` with only `ServiceCollection`. The interface's default `NewBuilder<TNewMarker>()` registers the new marker in the same collection; call it through `IServiceBuilder`.
+
+```cs snippet=SiteWriteGroupBuilder
+```
+
+```cs snippet=SiteWriteGroupBuilderHost
+```
+
 ## Pitfalls
 
 Each call to `NewBuilder<TMarker>()` registers the marker, so the second call throws:
@@ -87,5 +107,13 @@ Each call to `NewBuilder<TMarker>()` registers the marker, so the second call th
   - *You write* every library's marker in one package that all of them reference.
   - *What happens:* a library's prerequisites no longer follow its package references.
   - *Write instead:* declare each marker in its own library's package.
+- **Registering the marker in a derived builder's constructor.**
+  - *You write* `services.AddRegistrationMarker<ReportingServer>();` in `ReportingServerBuilder`, in a member initializer or a constructor body.
+  - *What happens:* it throws `InvalidOperationException`, because the base constructor registered the marker first.
+  - *Write instead:* nothing: the `ServiceBuilder<ReportingServer>(services)` call in the class's base list registers it.
+- **Calling the default `NewBuilder` through a wrapper's own type.**
+  - *You write* `daily.NewBuilder<ExportLibrary>()` with `daily` declared as `ReportGroupBuilder`.
+  - *What happens:* it doesn't compile, because a class doesn't expose the default body of an interface member.
+  - *Write instead:* declare `daily` as `IServiceBuilder`, or call it as `((IServiceBuilder)daily).NewBuilder<ExportLibrary>()`.
 
 </Pitfalls>
