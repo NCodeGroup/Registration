@@ -108,7 +108,7 @@ public sealed record Report(string Name);
 public sealed class ReportGroupBuilder(IServiceBuilder inner, string groupName)
     : IServiceBuilder
 {
-    public IServiceCollection ServiceCollection => inner.ServiceCollection;
+    public IServiceCollection ServiceCollection { get; } = inner.ServiceCollection;
 
     public ReportGroupBuilder AddReport(string name)
     {
