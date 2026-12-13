@@ -293,8 +293,9 @@ public sealed class ServiceCollectionExtensionsTests
         await using var serviceProvider = serviceCollection.BuildServiceProvider(options);
         await using var scope = serviceProvider.CreateAsyncScope();
         var services = scope.ServiceProvider.GetServices<IService>();
+        var names = services.Select(service => service.Name);
 
-        Assert.Equal(["first", "second"], services.Select(service => service.Name));
+        Assert.Equal(["first", "second"], names);
     }
 
     // TryAddEnumerable refuses a descriptor whose implementation type is its service type.
@@ -429,8 +430,9 @@ public sealed class ServiceCollectionExtensionsTests
         await using var serviceProvider = serviceCollection.BuildServiceProvider(options);
         await using var scope = serviceProvider.CreateAsyncScope();
         var services = scope.ServiceProvider.GetKeyedServices<IService>(serviceKey);
+        var names = services.Select(service => service.Name);
 
-        Assert.Equal(["first", "second"], services.Select(service => service.Name));
+        Assert.Equal(["first", "second"], names);
     }
 
     [Theory]
