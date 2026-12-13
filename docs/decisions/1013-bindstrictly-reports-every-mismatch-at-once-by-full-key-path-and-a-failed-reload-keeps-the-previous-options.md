@@ -39,8 +39,8 @@ validates.** Decision 2 takes the place of ADR-1005 decision 3.
      one and by its name otherwise, and by its constructor's parameter names for a type bound through its constructor;
    - a value that its property's type can't be converted from;
    - a value where the property's type is bound from child keys;
-   - a value for a property with no setter. Child keys of a property with no setter, whose object the binder fills
-     in place, still bind.
+   - a value for a property with no setter. Child keys of a property with no setter, whose object the binder fills in
+     place, still bind.
 2. The message is the line `The configuration section '<section path>' does not match <type name>:`, then one line
    for each mismatch, `- '<full key path>': <reason>`, ordered by key path, ordinal ignoring case, and joined with
    `Environment.NewLine`. The reasons are `no property of <type name> takes this key`,
