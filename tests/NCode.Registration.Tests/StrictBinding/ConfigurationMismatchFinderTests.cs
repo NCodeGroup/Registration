@@ -42,7 +42,7 @@ public sealed class ConfigurationMismatchFinderTests
     }
 
     [Fact]
-    public void Find_ReturnsEveryMismatchWithItsPathAndReason()
+    public void Find_WhenSectionHasMismatches_ReturnsEachWithItsPathAndReason()
     {
         var section = CreateSection(
             new Dictionary<string, string?>

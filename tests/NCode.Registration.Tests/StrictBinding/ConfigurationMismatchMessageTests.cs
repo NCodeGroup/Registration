@@ -11,7 +11,7 @@ public sealed class ConfigurationMismatchMessageTests
     #region Format Tests
 
     [Fact]
-    public void Format_ListsEachMismatchOrderedByPathIgnoringCase()
+    public void Format_WhenMismatchesAreUnordered_ListsThemByPathIgnoringCase()
     {
         ConfigurationMismatch[] mismatches =
         [
@@ -42,7 +42,10 @@ public sealed class ConfigurationMismatchMessageTests
     [InlineData(typeof(int?), "Int32?")]
     [InlineData(typeof(byte[]), "Byte[]")]
     [InlineData(typeof(Dictionary<string, List<int>>), "Dictionary<String, List<Int32>>")]
-    public void TypeName_NamesTheTypeWithoutItsNamespace(Type type, string expected)
+    public void TypeName_WhenTypeIsInANamespace_NamesItWithoutTheNamespace(
+        Type type,
+        string expected
+    )
     {
         var name = ConfigurationMismatchMessage.TypeName(type);
 

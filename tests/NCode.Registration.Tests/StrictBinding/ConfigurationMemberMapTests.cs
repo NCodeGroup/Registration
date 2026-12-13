@@ -12,7 +12,7 @@ public sealed class ConfigurationMemberMapTests
     #region Create Tests
 
     [Fact]
-    public void Create_KeysPublicPropertiesIgnoringCase()
+    public void Create_WhenTypeHasPublicProperties_KeysThemIgnoringCase()
     {
         var members = ConfigurationMemberMap.Create(typeof(SampleOptions), hasInstance: true);
 
@@ -22,7 +22,7 @@ public sealed class ConfigurationMemberMapTests
     }
 
     [Fact]
-    public void Create_KeysPropertyByItsConfigurationKeyName()
+    public void Create_WhenPropertyHasConfigurationKeyName_KeysItByThatName()
     {
         var members = ConfigurationMemberMap.Create(typeof(SampleOptions), hasInstance: true);
 
@@ -31,7 +31,7 @@ public sealed class ConfigurationMemberMapTests
     }
 
     [Fact]
-    public void Create_LeavesOutPropertiesWithoutPublicGetterAndIndexers()
+    public void Create_WhenPropertyHasNoPublicGetterOrIsIndexer_LeavesItOut()
     {
         var members = ConfigurationMemberMap.Create(typeof(SampleOptions), hasInstance: true);
 

@@ -53,24 +53,29 @@ public sealed class BoundTypeRulesTests
     #region CanAddInPlace Tests
 
     [Theory]
-    [InlineData(typeof(List<string>), true)]
-    [InlineData(typeof(IList<string>), true)]
-    [InlineData(typeof(Dictionary<string, int>), true)]
-    [InlineData(typeof(BoundTypeRulesTests), true)]
-    [InlineData(typeof(string[]), false)]
-    [InlineData(typeof(IEnumerable<string>), false)]
-    [InlineData(typeof(IReadOnlyList<string>), false)]
-    [InlineData(typeof(IReadOnlyCollection<string>), false)]
-    [InlineData(typeof(IReadOnlySet<string>), false)]
-    [InlineData(typeof(IReadOnlyDictionary<string, int>), false)]
-    public void CanAddInPlace_ReturnsWhetherTheBinderFillsAnExistingInstance(
-        Type type,
-        bool expected
-    )
+    [InlineData(typeof(List<string>))]
+    [InlineData(typeof(IList<string>))]
+    [InlineData(typeof(Dictionary<string, int>))]
+    [InlineData(typeof(BoundTypeRulesTests))]
+    public void CanAddInPlace_WhenTypeIsMutableCollectionOrObject_ReturnsTrue(Type type)
     {
         var canAdd = BoundTypeRules.CanAddInPlace(type);
 
-        Assert.Equal(expected, canAdd);
+        Assert.True(canAdd);
+    }
+
+    [Theory]
+    [InlineData(typeof(string[]))]
+    [InlineData(typeof(IEnumerable<string>))]
+    [InlineData(typeof(IReadOnlyList<string>))]
+    [InlineData(typeof(IReadOnlyCollection<string>))]
+    [InlineData(typeof(IReadOnlySet<string>))]
+    [InlineData(typeof(IReadOnlyDictionary<string, int>))]
+    public void CanAddInPlace_WhenTypeIsArrayOrReadOnlyInterface_ReturnsFalse(Type type)
+    {
+        var canAdd = BoundTypeRules.CanAddInPlace(type);
+
+        Assert.False(canAdd);
     }
 
     #endregion
@@ -78,21 +83,29 @@ public sealed class BoundTypeRulesTests
     #region IsBoundFromValue Tests
 
     [Theory]
-    [InlineData(typeof(string), true)]
-    [InlineData(typeof(int), true)]
-    [InlineData(typeof(int?), true)]
-    [InlineData(typeof(object), true)]
-    [InlineData(typeof(byte[]), true)]
-    [InlineData(typeof(Uri), true)]
-    [InlineData(typeof(DayOfWeek), true)]
-    [InlineData(typeof(string[]), false)]
-    [InlineData(typeof(List<int>), false)]
-    [InlineData(typeof(BoundTypeRulesTests), false)]
-    public void IsBoundFromValue_ReturnsWhetherTheBinderConvertsAValue(Type type, bool expected)
+    [InlineData(typeof(string))]
+    [InlineData(typeof(int))]
+    [InlineData(typeof(int?))]
+    [InlineData(typeof(object))]
+    [InlineData(typeof(byte[]))]
+    [InlineData(typeof(Uri))]
+    [InlineData(typeof(DayOfWeek))]
+    public void IsBoundFromValue_WhenBinderConvertsAValueToType_ReturnsTrue(Type type)
     {
         var isBoundFromValue = BoundTypeRules.IsBoundFromValue(type);
 
-        Assert.Equal(expected, isBoundFromValue);
+        Assert.True(isBoundFromValue);
+    }
+
+    [Theory]
+    [InlineData(typeof(string[]))]
+    [InlineData(typeof(List<int>))]
+    [InlineData(typeof(BoundTypeRulesTests))]
+    public void IsBoundFromValue_WhenTypeIsBoundFromChildKeys_ReturnsFalse(Type type)
+    {
+        var isBoundFromValue = BoundTypeRules.IsBoundFromValue(type);
+
+        Assert.False(isBoundFromValue);
     }
 
     #endregion
@@ -100,26 +113,30 @@ public sealed class BoundTypeRulesTests
     #region CanConvert Tests
 
     [Theory]
-    [InlineData(typeof(int), "42", true)]
-    [InlineData(typeof(int), "many", false)]
-    [InlineData(typeof(int), "", false)]
-    [InlineData(typeof(int?), "", true)]
-    [InlineData(typeof(int?), "many", false)]
-    [InlineData(typeof(DayOfWeek), "monday", true)]
-    [InlineData(typeof(DayOfWeek), "someday", false)]
-    [InlineData(typeof(object), "anything", true)]
-    [InlineData(typeof(byte[]), "AQID", true)]
-    [InlineData(typeof(byte[]), "", true)]
-    [InlineData(typeof(byte[]), "not base64!", false)]
-    public void CanConvert_ReturnsWhetherTheBinderConvertsTheValue(
-        Type type,
-        string value,
-        bool expected
-    )
+    [InlineData(typeof(int), "42")]
+    [InlineData(typeof(int?), "")]
+    [InlineData(typeof(DayOfWeek), "monday")]
+    [InlineData(typeof(object), "anything")]
+    [InlineData(typeof(byte[]), "AQID")]
+    [InlineData(typeof(byte[]), "")]
+    public void CanConvert_WhenValueConvertsToType_ReturnsTrue(Type type, string value)
     {
         var canConvert = BoundTypeRules.CanConvert(type, value);
 
-        Assert.Equal(expected, canConvert);
+        Assert.True(canConvert);
+    }
+
+    [Theory]
+    [InlineData(typeof(int), "many")]
+    [InlineData(typeof(int), "")]
+    [InlineData(typeof(int?), "many")]
+    [InlineData(typeof(DayOfWeek), "someday")]
+    [InlineData(typeof(byte[]), "not base64!")]
+    public void CanConvert_WhenValueDoesNotConvertToType_ReturnsFalse(Type type, string value)
+    {
+        var canConvert = BoundTypeRules.CanConvert(type, value);
+
+        Assert.False(canConvert);
     }
 
     #endregion

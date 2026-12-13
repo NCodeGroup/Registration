@@ -216,16 +216,14 @@ public sealed class StrictConfigurationBindingExtensionsTests
             section.BindStrictly(new SampleOptions())
         );
 
-        Assert.Contains(
+        string[] expectedLines =
+        [
+            "The configuration section 'Sample' does not match SampleOptions:",
             "- 'Sample:Items:0:Weight': the value can't be converted to Int32",
-            exception.Message,
-            StringComparison.Ordinal
-        );
-        Assert.Contains(
             "- 'Sample:Nested:Count': the value can't be converted to Int32",
-            exception.Message,
-            StringComparison.Ordinal
-        );
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
         Assert.DoesNotContain("many", exception.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("heavy", exception.Message, StringComparison.Ordinal);
     }
