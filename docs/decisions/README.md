@@ -67,7 +67,7 @@ records are indexed in [project-template/](project-template/README.md).
 
 | ADR | Decision | Status |
 | --- | --- | --- |
-| [1000](1000-the-packages-versions-start-at-0-1-0-and-stay-below-1-0-0-until-a-stable-release.md) | The package's versions start at 0.1.0 and stay below 1.0.0 until a stable release | Accepted |
+| [1000](1000-the-packages-versions-start-at-0-1-0-and-stay-below-1-0-0-until-a-stable-release.md) | The package's versions start at 0.1.0 and stay below 1.0.0 until a stable release | Accepted (amended by 1015) |
 | [1001](1001-the-code-arrives-as-a-copy-at-an-ncodegroup-identity-release-tag-without-its-history.md) | The code arrives as a copy at an NCodeGroup/identity release tag, without its history | Accepted |
 | [1002](1002-the-package-is-published-by-publish-yml-through-nuget-org-trusted-publishing.md) | The package is published by publish.yml through nuget.org trusted publishing | Accepted |
 | [1003](1003-the-documentation-site-is-narrative-guides-built-by-ncodegroup-docs-and-served-at-registration-ncode-io.md) | The documentation site is narrative guides built by NCodeGroup/docs and served at registration.ncode.io | Accepted (amended by 1008) |
@@ -82,3 +82,4 @@ records are indexed in [project-template/](project-template/README.md).
 | [1012](1012-a-registered-library-is-queried-listed-and-its-builder-recovered-at-run-time-outside-a-librarys-registration.md) | A registered library is queried, listed and its builder recovered at run time, outside a library's registration | Accepted (amends 1006) |
 | [1013](1013-bindstrictly-reports-every-mismatch-at-once-by-full-key-path-and-a-failed-reload-keeps-the-previous-options.md) | BindStrictly reports every mismatch at once by full key path, and a failed reload keeps the previous options | Accepted (amends 1005) |
 | [1014](1014-the-package-is-aot-compatible-and-only-its-strict-binding-members-require-unreferenced-and-dynamic-code.md) | The package is AOT compatible, and only its strict binding members require unreferenced and dynamic code | Accepted |
+| [1015](1015-v1-0-0-freezes-the-api-these-records-decide-once-jose-secrets-and-identity-build-against-its-candidate.md) | v1.0.0 freezes the API these records decide, once Jose, Secrets and identity build against its candidate | Accepted (amends 1000) |
