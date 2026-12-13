@@ -1,5 +1,5 @@
 {
-  "$comment": "The API map on /reference/api-map/, drawn by the toolchain's ApiMap component. Every line of src/NCode.Registration/PublicAPI.Shipped.txt is in exactly one entry's api, which build/Assert-ApiMap.ps1 checks. Text fields take code and [links](/x/).",
+  "$comment": "The API map on /reference/api-map/, drawn by the toolchain's ApiMap component. Every line of src/NCode.Registration/PublicAPI.Shipped.txt and src/NCode.Registration/PublicAPI.Unshipped.txt is in exactly one entry's api, which build/Assert-ApiMap.ps1 checks. Text fields take code and [links](/x/).",
   "groups": [
     {
       "id": "markers",
@@ -169,6 +169,111 @@
       "api": [
         "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).TryAddEnumerableInstance<TService>(TService! instance) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!",
         "static NCode.Registration.ServiceCollectionExtensions.TryAddEnumerableInstance<TService>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection, TService! instance) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!"
+      ]
+    },
+    {
+      "id": "servicecollectionextensions-tryaddenumerableinstances",
+      "group": "services",
+      "type": "ServiceCollectionExtensions",
+      "member": "TryAddEnumerableInstances",
+      "signatures": [
+        "public static IServiceCollection TryAddEnumerableInstances<TService>(this IServiceCollection serviceCollection, IEnumerable<TService> instances) where TService : class"
+      ],
+      "summary": "Registers each instance of the sequence, in order, as `TryAddEnumerableInstance` does; throws `ArgumentException` before it registers any when an element is `null`.",
+      "page": "/guides/write-a-library-registration/",
+      "api": [
+        "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).TryAddEnumerableInstances<TService>(System.Collections.Generic.IEnumerable<TService!>! instances) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!",
+        "static NCode.Registration.ServiceCollectionExtensions.TryAddEnumerableInstances<TService>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection, System.Collections.Generic.IEnumerable<TService!>! instances) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!"
+      ]
+    },
+    {
+      "id": "servicecollectionextensions-tryaddenumerablesingleton",
+      "group": "services",
+      "type": "ServiceCollectionExtensions",
+      "member": "TryAddEnumerableSingleton",
+      "signatures": [
+        "public static IServiceCollection TryAddEnumerableSingleton<TService, TImplementation>(this IServiceCollection serviceCollection) where TService : class where TImplementation : class, TService"
+      ],
+      "summary": "Registers `TImplementation` as a singleton `TService`, one of several implementations, once per implementation type, as `TryAddEnumerable` does; throws `ArgumentException` when `TImplementation` is `TService`.",
+      "page": "/guides/write-a-library-registration/",
+      "api": [
+        "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).TryAddEnumerableSingleton<TService, TImplementation>() -> Microsoft.Extensions.DependencyInjection.IServiceCollection!",
+        "static NCode.Registration.ServiceCollectionExtensions.TryAddEnumerableSingleton<TService, TImplementation>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!"
+      ]
+    },
+    {
+      "id": "servicecollectionextensions-tryaddenumerablescoped",
+      "group": "services",
+      "type": "ServiceCollectionExtensions",
+      "member": "TryAddEnumerableScoped",
+      "signatures": [
+        "public static IServiceCollection TryAddEnumerableScoped<TService, TImplementation>(this IServiceCollection serviceCollection) where TService : class where TImplementation : class, TService"
+      ],
+      "summary": "Registers `TImplementation` as a scoped `TService`, one of several implementations, once per implementation type, as `TryAddEnumerable` does; throws `ArgumentException` when `TImplementation` is `TService`.",
+      "page": "/guides/write-a-library-registration/",
+      "api": [
+        "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).TryAddEnumerableScoped<TService, TImplementation>() -> Microsoft.Extensions.DependencyInjection.IServiceCollection!",
+        "static NCode.Registration.ServiceCollectionExtensions.TryAddEnumerableScoped<TService, TImplementation>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!"
+      ]
+    },
+    {
+      "id": "servicecollectionextensions-tryaddenumerabletransient",
+      "group": "services",
+      "type": "ServiceCollectionExtensions",
+      "member": "TryAddEnumerableTransient",
+      "signatures": [
+        "public static IServiceCollection TryAddEnumerableTransient<TService, TImplementation>(this IServiceCollection serviceCollection) where TService : class where TImplementation : class, TService"
+      ],
+      "summary": "Registers `TImplementation` as a transient `TService`, one of several implementations, once per implementation type, as `TryAddEnumerable` does; throws `ArgumentException` when `TImplementation` is `TService`.",
+      "page": "/guides/write-a-library-registration/",
+      "api": [
+        "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).TryAddEnumerableTransient<TService, TImplementation>() -> Microsoft.Extensions.DependencyInjection.IServiceCollection!",
+        "static NCode.Registration.ServiceCollectionExtensions.TryAddEnumerableTransient<TService, TImplementation>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!"
+      ]
+    },
+    {
+      "id": "servicecollectionextensions-tryaddenumerablekeyedsingleton",
+      "group": "services",
+      "type": "ServiceCollectionExtensions",
+      "member": "TryAddEnumerableKeyedSingleton",
+      "signatures": [
+        "public static IServiceCollection TryAddEnumerableKeyedSingleton<TService, TImplementation>(this IServiceCollection serviceCollection, object? serviceKey) where TService : class where TImplementation : class, TService"
+      ],
+      "summary": "Registers `TImplementation` as a singleton `TService` under `serviceKey`, once per key and implementation type; a `null` key registers unkeyed.",
+      "page": "/guides/write-a-library-registration/",
+      "api": [
+        "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).TryAddEnumerableKeyedSingleton<TService, TImplementation>(object? serviceKey) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!",
+        "static NCode.Registration.ServiceCollectionExtensions.TryAddEnumerableKeyedSingleton<TService, TImplementation>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection, object? serviceKey) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!"
+      ]
+    },
+    {
+      "id": "servicecollectionextensions-tryaddenumerablekeyedscoped",
+      "group": "services",
+      "type": "ServiceCollectionExtensions",
+      "member": "TryAddEnumerableKeyedScoped",
+      "signatures": [
+        "public static IServiceCollection TryAddEnumerableKeyedScoped<TService, TImplementation>(this IServiceCollection serviceCollection, object? serviceKey) where TService : class where TImplementation : class, TService"
+      ],
+      "summary": "Registers `TImplementation` as a scoped `TService` under `serviceKey`, once per key and implementation type; a `null` key registers unkeyed.",
+      "page": "/guides/write-a-library-registration/",
+      "api": [
+        "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).TryAddEnumerableKeyedScoped<TService, TImplementation>(object? serviceKey) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!",
+        "static NCode.Registration.ServiceCollectionExtensions.TryAddEnumerableKeyedScoped<TService, TImplementation>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection, object? serviceKey) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!"
+      ]
+    },
+    {
+      "id": "servicecollectionextensions-tryaddenumerablekeyedtransient",
+      "group": "services",
+      "type": "ServiceCollectionExtensions",
+      "member": "TryAddEnumerableKeyedTransient",
+      "signatures": [
+        "public static IServiceCollection TryAddEnumerableKeyedTransient<TService, TImplementation>(this IServiceCollection serviceCollection, object? serviceKey) where TService : class where TImplementation : class, TService"
+      ],
+      "summary": "Registers `TImplementation` as a transient `TService` under `serviceKey`, once per key and implementation type; a `null` key registers unkeyed.",
+      "page": "/guides/write-a-library-registration/",
+      "api": [
+        "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).TryAddEnumerableKeyedTransient<TService, TImplementation>(object? serviceKey) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!",
+        "static NCode.Registration.ServiceCollectionExtensions.TryAddEnumerableKeyedTransient<TService, TImplementation>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection, object? serviceKey) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!"
       ]
     },
     {
