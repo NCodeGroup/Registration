@@ -108,9 +108,9 @@ Each call to `NewBuilder<TMarker>()` registers the marker, so the second call th
   - *What happens:* a library's prerequisites no longer follow its package references.
   - *Write instead:* declare each marker in its own library's package.
 - **Registering the marker in a derived builder's constructor.**
-  - *You write* `services.AddRegistrationMarker<ReportingServer>();` in `ReportingServerBuilder`'s constructor.
+  - *You write* `services.AddRegistrationMarker<ReportingServer>();` in `ReportingServerBuilder`, in a member initializer or a constructor body.
   - *What happens:* it throws `InvalidOperationException`, because the base constructor registered the marker first.
-  - *Write instead:* nothing: `base(services)` registers it.
+  - *Write instead:* nothing: the `ServiceBuilder<ReportingServer>(services)` call in the class's base list registers it.
 - **Calling the default `NewBuilder` through a wrapper's own type.**
   - *You write* `daily.NewBuilder<ExportLibrary>()` with `daily` declared as `ReportGroupBuilder`.
   - *What happens:* it doesn't compile, because a class doesn't expose the default body of an interface member.

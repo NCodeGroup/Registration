@@ -55,6 +55,7 @@ public sealed class IServiceBuilderTests
         var serviceCollection = new ServiceCollection();
         var inner = new ServiceBuilder<InnerMarker>(serviceCollection);
         IServiceBuilder wrapper = new WrappingBuilder(inner);
+
         // Registers the NewMarker marker, which the assertions below read.
         _ = wrapper.NewBuilder<NewMarker>();
 
@@ -69,6 +70,7 @@ public sealed class IServiceBuilderTests
         var serviceCollection = new ServiceCollection();
         var inner = new ServiceBuilder<InnerMarker>(serviceCollection);
         IServiceBuilder wrapper = new WrappingBuilder(inner);
+
         // Registers the marker, so the second call finds it already registered.
         _ = wrapper.NewBuilder<NewMarker>();
 
