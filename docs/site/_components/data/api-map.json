@@ -39,7 +39,7 @@
         "IServiceCollection ServiceCollection { get; }",
         "IServiceBuilder<TNewMarker> NewBuilder<TNewMarker>() where TNewMarker : IRegistrationMarker<TNewMarker>, new()"
       ],
-      "summary": "A builder over a service collection. `ServiceCollection` is the collection a registration adds its services to; `NewBuilder<TNewMarker>()` registers the next library's marker and returns its builder.",
+      "summary": "A builder over a service collection. `ServiceCollection` is the collection a registration adds its services to; `NewBuilder<TNewMarker>()` registers the next library's marker and returns its builder, and has a default body, so a builder that wraps another implements only `ServiceCollection`.",
       "page": "/guides/require-another-library/",
       "api": [
         "NCode.Registration.IServiceBuilder",
@@ -67,12 +67,12 @@
       "type": "ServiceBuilder<TMarker>",
       "member": null,
       "signatures": [
-        "public sealed class ServiceBuilder<TMarker> : IServiceBuilder<TMarker> where TMarker : IRegistrationMarker<TMarker>, new()",
+        "public class ServiceBuilder<TMarker> : IServiceBuilder<TMarker> where TMarker : IRegistrationMarker<TMarker>, new()",
         "public ServiceBuilder(IServiceCollection serviceCollection)",
         "public IServiceCollection ServiceCollection { get; }",
         "public IServiceBuilder<TNewMarker> NewBuilder<TNewMarker>() where TNewMarker : IRegistrationMarker<TNewMarker>, new()"
       ],
-      "summary": "The builder's implementation. Its constructor registers the marker and throws `InvalidOperationException` when the marker is already registered.",
+      "summary": "The builder's implementation, which a composition root's builder derives from to add its own members. Its constructor registers the marker and throws `InvalidOperationException` when the marker is already registered.",
       "page": "/guides/write-a-library-registration/",
       "api": [
         "NCode.Registration.ServiceBuilder<TMarker>",
