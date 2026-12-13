@@ -79,7 +79,6 @@ internal class StrictOptionsChangeTokenSource<
     public void Dispose()
     {
         Registration.Dispose();
-        GC.SuppressFinalize(this);
     }
 
     /// <summary>
@@ -90,6 +89,8 @@ internal class StrictOptionsChangeTokenSource<
     {
         try
         {
+            // Created only to bind strictly and run every validator, which throw when the options don't bind or
+            // validate; the monitor creates its own options after the signal, so this instance is dropped.
             _ = OptionsFactory.Create(Name);
         }
         catch (Exception exception)
