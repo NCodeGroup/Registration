@@ -240,6 +240,8 @@ public sealed class ServiceCollectionExtensionsTests
 
     #region TryAddEnumerableSingleton, TryAddEnumerableScoped and TryAddEnumerableTransient Tests
 
+    // TryAddEnumerableOfLifetime stands in for the three members the region names.
+
     [Theory]
     [InlineData(ServiceLifetime.Singleton)]
     [InlineData(ServiceLifetime.Scoped)]
@@ -334,6 +336,8 @@ public sealed class ServiceCollectionExtensionsTests
     #endregion
 
     #region TryAddEnumerableKeyedSingleton, TryAddEnumerableKeyedScoped and TryAddEnumerableKeyedTransient Tests
+
+    // TryAddEnumerableKeyedOfLifetime stands in for the three members the region names.
 
     [Theory]
     [InlineData(ServiceLifetime.Singleton)]
