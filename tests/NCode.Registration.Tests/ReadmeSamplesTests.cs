@@ -11,7 +11,8 @@ namespace NCode.Registration.Tests;
 
 // `dotnet mdsnippets` copies each begin-snippet block into README.md and src/NCode.Registration/README.md
 // (ADR-1007). The QuickStart sample is in ReadmeSamples/QuickStart.cs, and the types the
-// SeveralImplementations sample registers are in ReadmeSamples/SeveralImplementations.cs.
+// SeveralImplementations sample registers are in ReadmeSamples/IGreeter.cs,
+// ReadmeSamples/PlainGreeter.cs and ReadmeSamples/LoudGreeter.cs.
 public sealed class ReadmeSamplesTests
 {
     private static IConfiguration CreateConfiguration(string key, string value) =>
