@@ -51,7 +51,7 @@ against its release candidate.**
    [#35](https://github.com/NCodeGroup/Registration/issues/35) that changes the public API is closed, and the release
    story ([#46](https://github.com/NCodeGroup/Registration/issues/46)) shows it: `./build/Update-PublicApi.ps1 -Release`
    leaves each `PublicAPI.Unshipped.txt` holding only `#nullable enable`.
-6. `pre-release: untracked` ends with the plan whose `Release:` line names v1.0.0: it moves the `## [Unreleased]`
+6. The pre-release period ends with the plan whose `Release:` line names v1.0.0: it moves the `## [Unreleased]`
    catalog and every `changelog.d/` entry into the `1.0.0` section, sets `version.json` to `1.0.0`, and records the
    release in a decision record that supersedes ADR-1000. The Landing key keeps `untracked`, as project-template
    ADR-0015 decision 6 says, and from the v1.0.0 tag every compatibility rule binds.
