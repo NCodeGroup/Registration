@@ -74,6 +74,59 @@ public sealed class ConsoleAuditSink : IAuditSink
     public string Name => "console";
 }
 
+// begin-snippet: SiteWriteCompositionRoot
+public readonly struct ReportingServer : IRegistrationMarker<ReportingServer>;
+
+public interface IReportingServerBuilder : IServiceBuilder<ReportingServer>
+{
+    IServiceBuilder<CacheLibrary> CacheBuilder { get; }
+}
+
+public sealed class ReportingServerBuilder
+    : ServiceBuilder<ReportingServer>,
+        IReportingServerBuilder
+{
+    public ReportingServerBuilder(IServiceCollection services)
+        : base(services)
+    {
+        // base(services) registered the ReportingServer marker
+        CacheBuilder = services.AddCacheLibrary();
+    }
+
+    public IServiceBuilder<CacheLibrary> CacheBuilder { get; }
+}
+
+public static class ReportingServerRegistration
+{
+    extension(IServiceCollection services)
+    {
+        public IReportingServerBuilder AddReportingServer() =>
+            new ReportingServerBuilder(services);
+    }
+}
+
+// end-snippet
+
+public sealed record Report(string Name);
+
+// begin-snippet: SiteWriteGroupBuilder
+public sealed class ReportGroupBuilder(IServiceBuilder inner, string groupName)
+    : IServiceBuilder
+{
+    public IServiceCollection ServiceCollection => inner.ServiceCollection;
+
+    public ReportGroupBuilder AddReport(string name)
+    {
+        var report = new Report(name);
+        ServiceCollection.AddKeyedSingleton(groupName, report);
+        return this;
+    }
+}
+
+// end-snippet
+
+public readonly struct ExportLibrary : IRegistrationMarker<ExportLibrary>;
+
 // The samples of docs/site/guides/write-a-library-registration.mdx. The site's build
 // includes each begin-snippet region in the page by its key (ADR-1007).
 public sealed class WriteALibraryRegistrationSamples
@@ -251,6 +304,54 @@ public sealed class WriteALibraryRegistrationSamples
         await using var provider = services.BuildServiceProvider(providerOptions);
         var names = provider.GetServices<IAuditSink>().Select(sink => sink.Name);
         Assert.Equal(["file", "console"], names);
+    }
+
+    #endregion
+
+    #region Derive A Composition Root Builder Samples
+
+    [Fact]
+    public void SiteWriteCompositionRootSample_Runs()
+    {
+        // begin-snippet: SiteWriteCompositionRootHost
+        var services = new ServiceCollection();
+
+        var server = services.AddReportingServer();
+        var cache = server.CacheBuilder; // extend the cache library through it
+        // end-snippet
+
+        var serverRegistered = services.IsRegistered<ReportingServer>();
+        var cacheRegistered = services.IsRegistered<CacheLibrary>();
+        Assert.True(serverRegistered);
+        Assert.True(cacheRegistered);
+        Assert.Same(services, cache.ServiceCollection);
+    }
+
+    [Fact]
+    public async Task SiteWriteGroupBuilderSample_Runs()
+    {
+        // begin-snippet: SiteWriteGroupBuilderHost
+        var services = new ServiceCollection();
+        var server = services.AddReportingServer();
+
+        var daily = new ReportGroupBuilder(server, "daily");
+        daily.AddReport("sales");
+
+        IServiceBuilder builder = daily; // NewBuilder is the interface's
+        var export = builder.NewBuilder<ExportLibrary>();
+        // end-snippet
+
+        var exportRegistered = services.IsRegistered<ExportLibrary>();
+        var providerOptions = new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true,
+        };
+        await using var provider = services.BuildServiceProvider(providerOptions);
+        var report = provider.GetRequiredKeyedService<Report>("daily");
+        Assert.True(exportRegistered);
+        Assert.Same(services, export.ServiceCollection);
+        Assert.Equal("sales", report.Name);
     }
 
     #endregion
