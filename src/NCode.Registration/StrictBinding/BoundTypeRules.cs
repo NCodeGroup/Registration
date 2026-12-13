@@ -48,6 +48,19 @@ internal static class BoundTypeRules
     ];
 
     /// <summary>
+    /// Gets the generic type definitions of the read-only collection interfaces, which the binder binds by creating a
+    /// collection of its own: it never adds to an instance it reaches through one.
+    /// </summary>
+    private static FrozenSet<Type> ReadOnlyInterfaceDefinitions { get; } =
+    [
+        typeof(IEnumerable<>),
+        typeof(IReadOnlyCollection<>),
+        typeof(IReadOnlyList<>),
+        typeof(IReadOnlySet<>),
+        typeof(IReadOnlyDictionary<,>),
+    ];
+
+    /// <summary>
     /// Finds the type that the binder binds each child key of a collection to.
     /// </summary>
     /// <param name="type">The type a configuration section binds to.</param>
@@ -66,20 +79,10 @@ internal static class BoundTypeRules
         if (type.IsInterface && type.IsConstructedGenericType)
         {
             var definition = type.GetGenericTypeDefinition();
-            if (definition == typeof(IReadOnlyDictionary<,>))
+            if (ReadOnlyInterfaceDefinitions.Contains(definition))
             {
-                elementType = type.GenericTypeArguments[1];
-                return true;
-            }
-
-            if (
-                definition == typeof(IEnumerable<>)
-                || definition == typeof(IReadOnlyCollection<>)
-                || definition == typeof(IReadOnlyList<>)
-                || definition == typeof(IReadOnlySet<>)
-            )
-            {
-                elementType = type.GenericTypeArguments[0];
+                var index = definition == typeof(IReadOnlyDictionary<,>) ? 1 : 0;
+                elementType = type.GenericTypeArguments[index];
                 return true;
             }
         }
@@ -121,11 +124,7 @@ internal static class BoundTypeRules
         }
 
         var definition = type.GetGenericTypeDefinition();
-        return definition != typeof(IEnumerable<>)
-            && definition != typeof(IReadOnlyCollection<>)
-            && definition != typeof(IReadOnlyList<>)
-            && definition != typeof(IReadOnlySet<>)
-            && definition != typeof(IReadOnlyDictionary<,>);
+        return !ReadOnlyInterfaceDefinitions.Contains(definition);
     }
 
     /// <summary>

@@ -19,6 +19,7 @@ public sealed class BoundTypeRulesTests
     [InlineData(typeof(IList<string>), typeof(string))]
     [InlineData(typeof(IEnumerable<string>), typeof(string))]
     [InlineData(typeof(IReadOnlyList<string>), typeof(string))]
+    [InlineData(typeof(IReadOnlyCollection<string>), typeof(string))]
     [InlineData(typeof(HashSet<string>), typeof(string))]
     [InlineData(typeof(IReadOnlySet<string>), typeof(string))]
     [InlineData(typeof(Dictionary<string, int>), typeof(int))]

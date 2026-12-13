@@ -57,6 +57,15 @@ public sealed class ConfigurationMemberMapTests
         Assert.Equal(new ConfigurationMember("Text", typeof(string), true), members["Text"]);
     }
 
+    [Fact]
+    public void Create_WhenConfigurationKeyNameIsBlank_KeysPropertyByItsName()
+    {
+        var members = ConfigurationMemberMap.Create(typeof(BlankKeyNameOptions), hasInstance: true);
+
+        var key = Assert.Single(members.Keys);
+        Assert.Equal("Title", key);
+    }
+
     #endregion
 
     private sealed class SampleOptions
@@ -76,6 +85,12 @@ public sealed class ConfigurationMemberMapTests
     }
 
     private sealed record PointRecord(int X, int Y);
+
+    private sealed class BlankKeyNameOptions
+    {
+        [ConfigurationKeyName(" ")]
+        public string Title { get; set; } = "";
+    }
 
     private sealed record LabelRecord
     {

@@ -25,7 +25,12 @@ internal static class ConfigurationMemberMap
     )
     {
         ParameterInfo[] parameters = hasInstance ? [] : GetConstructorParameters(type);
-        var members = new Dictionary<string, ConfigurationMember>(StringComparer.OrdinalIgnoreCase);
+        var properties = type.GetProperties(BindingFlags.Public | BindingFlags.Instance);
+        var capacity = parameters.Length + properties.Length;
+        var members = new Dictionary<string, ConfigurationMember>(
+            capacity,
+            StringComparer.OrdinalIgnoreCase
+        );
 
         foreach (var parameter in parameters)
         {
@@ -35,10 +40,11 @@ internal static class ConfigurationMemberMap
                 parameter.ParameterType,
                 HasSetter: true
             );
+            // A key two members share keeps the first one added, here and below, so a constructor parameter wins over
+            // a property with the same key.
             members.TryAdd(name, parameterMember);
         }
 
-        var properties = type.GetProperties(BindingFlags.Public | BindingFlags.Instance);
         foreach (var property in properties)
         {
             if (
@@ -61,6 +67,7 @@ internal static class ConfigurationMemberMap
                 property.PropertyType,
                 hasSetter
             );
+            // A property whose key an earlier member has is left out.
             members.TryAdd(key, propertyMember);
         }
 
