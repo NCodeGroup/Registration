@@ -6,7 +6,7 @@ using Xunit;
 
 namespace NCode.Registration.Tests;
 
-public sealed class ServiceCollectionExtensionsTests
+public sealed partial class ServiceCollectionExtensionsTests
 {
     #region IsRegistered Tests
 
