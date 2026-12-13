@@ -583,6 +583,18 @@ public sealed class ServiceCollectionExtensionsTests
     }
 
     [Fact]
+    public void AddStrictOptions_WhenNamedAndServiceCollectionIsNull_Throws()
+    {
+        var section = CreateOptionsConfiguration([]).GetSection("Strict");
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            ServiceCollectionExtensions.AddStrictOptions<StrictOptions>(null!, "orders", section)
+        );
+
+        Assert.Equal("serviceCollection", exception.ParamName);
+    }
+
+    [Fact]
     public void AddStrictOptions_WhenNameIsNull_Throws()
     {
         var serviceCollection = new ServiceCollection();
@@ -672,6 +684,45 @@ public sealed class ServiceCollectionExtensionsTests
         Assert.Equal(LogLevel.Error, record.Level);
         Assert.Equal("NCode.Registration.StrictOptions", record.Category);
         Assert.IsType<InvalidOperationException>(record.Exception);
+    }
+
+    [Fact]
+    public async Task AddStrictOptions_WhenTheReloadDoesNotBindWithoutLogging_KeepsThePreviousValues()
+    {
+        var configuration = CreateOptionsConfiguration(new() { ["Strict:Name"] = "acme" });
+        var section = configuration.GetSection("Strict");
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddStrictOptions<StrictOptions>(section);
+        await using var serviceProvider = BuildServiceProvider(serviceCollection);
+        var monitor = serviceProvider.GetRequiredService<IOptionsMonitor<StrictOptions>>();
+        var before = monitor.CurrentValue;
+        var loggerFactory = serviceProvider.GetService<ILoggerFactory>();
+        Assert.Null(loggerFactory);
+
+        configuration["Strict:Nmae"] = "contoso";
+        configuration.Reload();
+
+        var after = monitor.CurrentValue;
+        Assert.Same(before, after);
+    }
+
+    [Fact]
+    public async Task AddStrictOptions_WhenTheReloadFailsAValidator_KeepsThePreviousValues()
+    {
+        var configuration = CreateOptionsConfiguration(new() { ["Strict:Name"] = "acme" });
+        var section = configuration.GetSection("Strict");
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddStrictOptions<StrictOptions>(section);
+        serviceCollection.AddOptionsValidator<StrictOptions, StrictOptionsValidator>();
+        await using var serviceProvider = BuildServiceProvider(serviceCollection);
+        var monitor = serviceProvider.GetRequiredService<IOptionsMonitor<StrictOptions>>();
+        var before = monitor.CurrentValue;
+
+        configuration["Strict:Name"] = "";
+        configuration.Reload();
+
+        var after = monitor.CurrentValue;
+        Assert.Same(before, after);
     }
 
     [Fact]
