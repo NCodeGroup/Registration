@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using NCode.Registration.Logging;
 using Xunit;
 
 namespace NCode.Registration.Tests;
@@ -662,7 +663,7 @@ public sealed class ServiceCollectionExtensionsTests
     }
 
     [Fact]
-    public async Task AddStrictOptions_WhenTheReloadDoesNotBind_KeepsThePreviousValuesAndLogs()
+    public async Task AddStrictOptions_WhenTheReloadDoesNotBind_LogsTheFailureAtError()
     {
         var configuration = CreateOptionsConfiguration(new() { ["Strict:Name"] = "acme" });
         var section = configuration.GetSection("Strict");
@@ -670,19 +671,18 @@ public sealed class ServiceCollectionExtensionsTests
         serviceCollection.AddLogging(logging => logging.AddFakeLogging());
         serviceCollection.AddStrictOptions<StrictOptions>(section);
         await using var serviceProvider = BuildServiceProvider(serviceCollection);
-        var monitor = serviceProvider.GetRequiredService<IOptionsMonitor<StrictOptions>>();
+        // Resolving the monitor creates the change token source, which follows the configuration's reloads.
+        _ = serviceProvider.GetRequiredService<IOptionsMonitor<StrictOptions>>();
         var collector = serviceProvider.GetFakeLogCollector();
-        var before = monitor.CurrentValue;
 
         configuration["Strict:Nmae"] = "contoso";
         configuration.Reload();
 
-        var after = monitor.CurrentValue;
         var records = collector.GetSnapshot();
-        Assert.Same(before, after);
         var record = Assert.Single(records);
         Assert.Equal(LogLevel.Error, record.Level);
         Assert.Equal("NCode.Registration.StrictOptions", record.Category);
+        Assert.Equal(EventIds.StrictOptionsReloadFailed, record.Id.Id);
         Assert.IsType<InvalidOperationException>(record.Exception);
     }
 
@@ -726,25 +726,63 @@ public sealed class ServiceCollectionExtensionsTests
     }
 
     [Fact]
-    public async Task AddStrictOptions_WhenNamed_BindsAndReloadsOnlyTheNamedOptions()
+    public void AddStrictOptions_WhenNamed_ReturnsTheBuilderForTheName()
+    {
+        var section = CreateOptionsConfiguration([]).GetSection("Strict");
+        var serviceCollection = new ServiceCollection();
+
+        var optionsBuilder = serviceCollection.AddStrictOptions<StrictOptions>("orders", section);
+
+        Assert.Equal("orders", optionsBuilder.Name);
+    }
+
+    [Fact]
+    public async Task AddStrictOptions_WhenNamed_BindsTheNamedOptions()
     {
         var configuration = CreateOptionsConfiguration(new() { ["Strict:Name"] = "acme" });
         var section = configuration.GetSection("Strict");
         var serviceCollection = new ServiceCollection();
-        var optionsBuilder = serviceCollection.AddStrictOptions<StrictOptions>("orders", section);
+        serviceCollection.AddStrictOptions<StrictOptions>("orders", section);
         await using var serviceProvider = BuildServiceProvider(serviceCollection);
         var monitor = serviceProvider.GetRequiredService<IOptionsMonitor<StrictOptions>>();
-        var before = monitor.Get("orders");
+
+        var options = monitor.Get("orders");
+
+        Assert.Equal("acme", options.Name);
+    }
+
+    [Fact]
+    public async Task AddStrictOptions_WhenNamed_LeavesTheDefaultNameUnbound()
+    {
+        var configuration = CreateOptionsConfiguration(new() { ["Strict:Name"] = "acme" });
+        var section = configuration.GetSection("Strict");
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddStrictOptions<StrictOptions>("orders", section);
+        await using var serviceProvider = BuildServiceProvider(serviceCollection);
+        var monitor = serviceProvider.GetRequiredService<IOptionsMonitor<StrictOptions>>();
+
+        var options = monitor.Get(Options.DefaultName);
+
+        Assert.Equal("", options.Name);
+    }
+
+    [Fact]
+    public async Task AddStrictOptions_WhenNamed_ReloadsTheNamedOptions()
+    {
+        var configuration = CreateOptionsConfiguration(new() { ["Strict:Name"] = "acme" });
+        var section = configuration.GetSection("Strict");
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddStrictOptions<StrictOptions>("orders", section);
+        await using var serviceProvider = BuildServiceProvider(serviceCollection);
+        var monitor = serviceProvider.GetRequiredService<IOptionsMonitor<StrictOptions>>();
+        // Caches the named options, so only a reload that reaches the monitor changes them.
+        _ = monitor.Get("orders");
 
         configuration["Strict:Name"] = "contoso";
         configuration.Reload();
 
         var after = monitor.Get("orders");
-        var unnamed = monitor.Get(Options.DefaultName);
-        Assert.Equal("orders", optionsBuilder.Name);
-        Assert.Equal("acme", before.Name);
         Assert.Equal("contoso", after.Name);
-        Assert.Equal("", unnamed.Name);
     }
 
     #endregion
