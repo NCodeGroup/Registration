@@ -73,4 +73,45 @@ public sealed class ReadmeSamplesTests
     }
 
     #endregion
+
+    #region Several Implementations Tests
+
+    [Fact]
+    public async Task SeveralImplementations_WhenAnImplementationIsAddedTwice_ResolvesEachOnce()
+    {
+        var services = new ServiceCollection();
+
+        // begin-snippet: SeveralImplementations
+        services
+            .TryAddEnumerableSingleton<IGreeter, PlainGreeter>()
+            .TryAddEnumerableSingleton<IGreeter, LoudGreeter>()
+            .TryAddEnumerableSingleton<IGreeter, PlainGreeter>(); // already registered
+        // end-snippet
+
+        var providerOptions = new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true,
+        };
+        await using var provider = services.BuildServiceProvider(providerOptions);
+        var greetings = provider.GetServices<IGreeter>().Select(greeter => greeter.Greet("Hi"));
+        Assert.Equal(["Hi", "HI"], greetings);
+    }
+
+    #endregion
+
+    private interface IGreeter
+    {
+        string Greet(string greeting);
+    }
+
+    private sealed class PlainGreeter : IGreeter
+    {
+        public string Greet(string greeting) => greeting;
+    }
+
+    private sealed class LoudGreeter : IGreeter
+    {
+        public string Greet(string greeting) => greeting.ToUpperInvariant();
+    }
 }
