@@ -88,6 +88,31 @@ public static class ServiceCollectionExtensions
         }
 
         /// <summary>
+        /// Gets a <see cref="IServiceBuilder{TMarker}"/> over this <see cref="IServiceCollection"/> for a library that
+        /// is registered already, such as by another part of the composition root, without registering its marker.
+        /// </summary>
+        /// <typeparam name="TMarker">The type that discriminates the service builder.</typeparam>
+        /// <returns>The <see cref="IServiceBuilder{TMarker}"/> instance.</returns>
+        /// <exception cref="InvalidOperationException">
+        /// The <typeparamref name="TMarker"/> registration marker isn't registered.
+        /// </exception>
+        [PublicAPI]
+        public IServiceBuilder<TMarker> GetBuilder<TMarker>()
+            where TMarker : IRegistrationMarker<TMarker>, new()
+        {
+            ArgumentNullException.ThrowIfNull(serviceCollection);
+
+            if (!serviceCollection.IsRegistered<TMarker>())
+            {
+                throw new InvalidOperationException(
+                    $"Services for '{typeof(TMarker).FullName}' have not been registered."
+                );
+            }
+
+            return new ServiceBuilder<TMarker>(serviceCollection, registerMarker: false);
+        }
+
+        /// <summary>
         /// Registers a new registration marker with the specified type discriminator in the <see cref="IServiceCollection"/>.
         /// </summary>
         /// <typeparam name="TMarker">The type that discriminates the marker interface.</typeparam>

@@ -133,6 +133,92 @@ public sealed partial class ServiceCollectionExtensionsTests
 
     #endregion
 
+    #region GetBuilder Tests
+
+    [Fact]
+    public void GetBuilder_WhenServiceCollectionIsNull_Throws()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            ServiceCollectionExtensions.GetBuilder<SharedMarker>(null!)
+        );
+
+        Assert.Equal("serviceCollection", exception.ParamName);
+    }
+
+    [Fact]
+    public void GetBuilder_WhenTheMarkerIsRegistered_ReturnsABuilderOverTheCollection()
+    {
+        var serviceCollection = new ServiceCollection();
+        // Registers the marker the test asks for.
+        _ = serviceCollection.NewBuilder<SharedMarker>();
+
+        var builder = serviceCollection.GetBuilder<SharedMarker>();
+
+        Assert.Same(serviceCollection, builder.ServiceCollection);
+    }
+
+    [Fact]
+    public void GetBuilder_WhenTheMarkerIsRegistered_KeepsOneMarker()
+    {
+        var serviceCollection = new ServiceCollection();
+        // Registers the marker the test asks for.
+        _ = serviceCollection.NewBuilder<SharedMarker>();
+
+        // Only what the call does to the collection matters here, not the builder it returns.
+        _ = serviceCollection.GetBuilder<SharedMarker>();
+
+        Assert.Single(serviceCollection);
+    }
+
+    [Fact]
+    public void GetBuilder_WhenTheMarkerIsShared_ReturnsABuilderOverTheCollection()
+    {
+        var serviceCollection = new ServiceCollection();
+        // Registers the shared marker.
+        _ = serviceCollection.GetOrAddBuilder<SharedMarker>();
+
+        var builder = serviceCollection.GetBuilder<SharedMarker>();
+
+        Assert.Same(serviceCollection, builder.ServiceCollection);
+    }
+
+    [Fact]
+    public void GetBuilder_WhenTheMarkerIsAbsent_ThrowsNamingTheMarker()
+    {
+        const string expected =
+            "Services for 'NCode.Registration.Tests.ServiceCollectionExtensionsTests+AbsentMarker' have not been registered.";
+        var serviceCollection = new ServiceCollection();
+        // Registers a marker other than the one the test asks for.
+        _ = serviceCollection.NewBuilder<SharedMarker>();
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            serviceCollection.GetBuilder<AbsentMarker>()
+        );
+
+        Assert.Equal(expected, exception.Message);
+    }
+
+    [Fact]
+    public void GetBuilder_WhenTheMarkerIsRegisteredKeyed_Throws()
+    {
+        const string serviceKey = "key";
+        var serviceCollection = new ServiceCollection();
+        var marker = new SharedMarker();
+        // Registers the marker under a key only.
+        _ = serviceCollection.AddKeyedSingleton<IRegistrationMarker<SharedMarker>>(
+            serviceKey,
+            marker
+        );
+
+        Assert.Throws<InvalidOperationException>(() =>
+            serviceCollection.GetBuilder<SharedMarker>()
+        );
+    }
+
+    #endregion
+
+    private readonly struct AbsentMarker : IRegistrationMarker<AbsentMarker>;
+
     private readonly struct OtherMarker : IRegistrationMarker<OtherMarker>;
 
     private readonly struct OpenMarker<T> : IRegistrationMarker<OpenMarker<T>>;
