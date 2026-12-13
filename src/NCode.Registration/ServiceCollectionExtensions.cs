@@ -103,6 +103,44 @@ public static class ServiceCollectionExtensions
         }
 
         /// <summary>
+        /// Registers each of <paramref name="instances"/>, in order, as <c>TryAddEnumerableInstance</c> does: as a
+        /// singleton <typeparamref name="TService"/>, one of several of that service, unless the same instance is
+        /// already registered for it.
+        /// </summary>
+        /// <typeparam name="TService">The service type the instances are registered as.</typeparam>
+        /// <param name="instances">The instances to register.</param>
+        /// <returns>The <see cref="IServiceCollection"/> instance for chaining additional calls.</returns>
+        /// <exception cref="ArgumentException">
+        /// <paramref name="instances"/> holds a <c>null</c> element; no instance is registered.
+        /// </exception>
+        [PublicAPI]
+        public IServiceCollection TryAddEnumerableInstances<TService>(
+            IEnumerable<TService> instances
+        )
+            where TService : class
+        {
+            ArgumentNullException.ThrowIfNull(serviceCollection);
+            ArgumentNullException.ThrowIfNull(instances);
+
+            // Every element is checked before the first registers, so a null element leaves the collection as it was.
+            TService[] items = [.. instances];
+            if (Array.Exists(items, item => item is null))
+            {
+                throw new ArgumentException(
+                    "The sequence holds a null element; no instance was registered.",
+                    nameof(instances)
+                );
+            }
+
+            foreach (var item in items)
+            {
+                serviceCollection.TryAddEnumerableInstance(item);
+            }
+
+            return serviceCollection;
+        }
+
+        /// <summary>
         /// Registers <typeparamref name="TImplementation"/> as a singleton <typeparamref name="TService"/>, one of
         /// several implementations of that service, unless it is already registered for it, as
         /// <c>TryAddEnumerable</c> does with a <see cref="ServiceDescriptor"/> of that lifetime.

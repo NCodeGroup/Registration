@@ -166,6 +166,78 @@ public sealed class ServiceCollectionExtensionsTests
 
     #endregion
 
+    #region TryAddEnumerableInstances Tests
+
+    [Fact]
+    public async Task TryAddEnumerableInstances_WhenCalled_RegistersEachInstanceInOrder()
+    {
+        var serviceCollection = new ServiceCollection();
+        var first = new Sample("a");
+        var second = new Sample("b");
+        var options = new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true };
+
+        var result = serviceCollection.TryAddEnumerableInstances([first, second]);
+        await using var serviceProvider = serviceCollection.BuildServiceProvider(options);
+        var services = serviceProvider.GetServices<Sample>();
+
+        Assert.Same(serviceCollection, result);
+        Assert.Equal([first, second], services);
+    }
+
+    [Fact]
+    public void TryAddEnumerableInstances_WhenAnInstanceIsAlreadyRegistered_RegistersItOnce()
+    {
+        var serviceCollection = new ServiceCollection();
+        var first = new Sample("a");
+        var second = new Sample("b");
+        serviceCollection.TryAddEnumerableInstance(first);
+
+        serviceCollection.TryAddEnumerableInstances([first, second, second]);
+
+        Assert.Equal(2, serviceCollection.Count);
+        Assert.Same(second, serviceCollection[1].ImplementationInstance);
+    }
+
+    [Fact]
+    public void TryAddEnumerableInstances_WhenAnElementIsNull_ThrowsBeforeRegisteringAny()
+    {
+        var serviceCollection = new ServiceCollection();
+        var first = new Sample("a");
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            serviceCollection.TryAddEnumerableInstances<Sample>([first, null!])
+        );
+
+        Assert.Equal("instances", exception.ParamName);
+        Assert.Empty(serviceCollection);
+    }
+
+    [Fact]
+    public void TryAddEnumerableInstances_WhenServiceCollectionIsNull_Throws()
+    {
+        var instance = new Sample("a");
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            ServiceCollectionExtensions.TryAddEnumerableInstances(null!, [instance])
+        );
+
+        Assert.Equal("serviceCollection", exception.ParamName);
+    }
+
+    [Fact]
+    public void TryAddEnumerableInstances_WhenInstancesIsNull_Throws()
+    {
+        var serviceCollection = new ServiceCollection();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            serviceCollection.TryAddEnumerableInstances<Sample>(null!)
+        );
+
+        Assert.Equal("instances", exception.ParamName);
+    }
+
+    #endregion
+
     #region TryAddEnumerableSingleton, TryAddEnumerableScoped and TryAddEnumerableTransient Tests
 
     [Theory]
