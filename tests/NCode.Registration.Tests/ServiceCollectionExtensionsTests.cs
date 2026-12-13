@@ -20,6 +20,47 @@ public sealed class ServiceCollectionExtensionsTests
         Assert.Equal("serviceCollection", exception.ParamName);
     }
 
+    // AddSingleton<object> boxes the marker: the descriptor holds its instance under another service type.
+    [Fact]
+    public void IsRegistered_WhenAnotherServiceTypeHoldsTheMarkerInstance_ReturnsFalse()
+    {
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddSingleton<object>(new SharedMarker());
+
+        var isRegistered = serviceCollection.IsRegistered<SharedMarker>();
+
+        Assert.False(
+            isRegistered,
+            "IsRegistered counts another service type holding the marker instance"
+        );
+    }
+
+    [Fact]
+    public void IsRegistered_WhenTheMarkerIsRegisteredKeyed_ReturnsFalse()
+    {
+        const string serviceKey = "key";
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddKeyedSingleton<IRegistrationMarker<SharedMarker>>(
+            serviceKey,
+            new SharedMarker()
+        );
+
+        var isRegistered = serviceCollection.IsRegistered<SharedMarker>();
+
+        Assert.False(isRegistered, "IsRegistered counts a keyed registration marker");
+    }
+
+    [Fact]
+    public void IsRegistered_WhenTheMarkerIsRegistered_ReturnsTrue()
+    {
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddRegistrationMarker<SharedMarker>();
+
+        var isRegistered = serviceCollection.IsRegistered<SharedMarker>();
+
+        Assert.True(isRegistered, "IsRegistered misses a registered marker");
+    }
+
     #endregion
 
     #region AddRegistrationMarker Tests
