@@ -51,6 +51,38 @@ public static class StrictConfigurationBindingExtensions
             );
             throw new InvalidOperationException(message, binderException);
         }
+
+        /// <summary>
+        /// Fails when this section has a child whose key is not in <paramref name="allowedKeys"/>, so a section shared
+        /// by several options types can reject a key that none of them takes. Keys compare ignoring case.
+        /// </summary>
+        /// <param name="allowedKeys">The child keys that the options types bound from this section take.</param>
+        /// <exception cref="InvalidOperationException">
+        /// The section has a child that isn't allowed. The message lists each such child by its full configuration
+        /// path and never its value.
+        /// </exception>
+        public void ThrowOnUnknownChildren(IEnumerable<string> allowedKeys)
+        {
+            ArgumentNullException.ThrowIfNull(section);
+            ArgumentNullException.ThrowIfNull(allowedKeys);
+
+            var allowed = allowedKeys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var children = section.GetChildren();
+            var unknownPaths = children
+                .Where(child => !allowed.Contains(child.Key))
+                .Select(child => child.Path)
+                .ToList();
+            if (unknownPaths.Count == 0)
+            {
+                return;
+            }
+
+            var message = ConfigurationMismatchMessage.FormatUnknownChildren(
+                section.Path,
+                unknownPaths
+            );
+            throw new InvalidOperationException(message);
+        }
     }
 
     /// <summary>
