@@ -1,8 +1,10 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace NCode.Registration;
 
@@ -97,6 +99,216 @@ public static class ServiceCollectionExtensions
                 serviceCollection.AddSingleton(instance);
             }
 
+            return serviceCollection;
+        }
+
+        /// <summary>
+        /// Registers each of <paramref name="instances"/>, in order, as <c>TryAddEnumerableInstance</c> does: as a
+        /// singleton <typeparamref name="TService"/>, one of several of that service, unless the same instance is
+        /// already registered for it.
+        /// </summary>
+        /// <typeparam name="TService">The service type the instances are registered as.</typeparam>
+        /// <param name="instances">The instances to register.</param>
+        /// <returns>The <see cref="IServiceCollection"/> instance for chaining additional calls.</returns>
+        /// <exception cref="ArgumentException">
+        /// <paramref name="instances"/> holds a <c>null</c> element; no instance is registered.
+        /// </exception>
+        [PublicAPI]
+        public IServiceCollection TryAddEnumerableInstances<TService>(
+            IEnumerable<TService> instances
+        )
+            where TService : class
+        {
+            ArgumentNullException.ThrowIfNull(serviceCollection);
+            ArgumentNullException.ThrowIfNull(instances);
+
+            // Every element is checked before the first registers, so a null element leaves the collection as it was.
+            TService[] items = [.. instances];
+            if (Array.Exists(items, item => item is null))
+            {
+                throw new ArgumentException(
+                    "The sequence holds a null element; no instance was registered.",
+                    nameof(instances)
+                );
+            }
+
+            foreach (var item in items)
+            {
+                serviceCollection.TryAddEnumerableInstance(item);
+            }
+
+            return serviceCollection;
+        }
+
+        /// <summary>
+        /// Registers <typeparamref name="TImplementation"/> as a singleton <typeparamref name="TService"/>, one of
+        /// several implementations of that service, unless it is already registered for it, as
+        /// <c>TryAddEnumerable</c> does with a <see cref="ServiceDescriptor"/> of that lifetime.
+        /// </summary>
+        /// <typeparam name="TService">The service type the implementation is registered as.</typeparam>
+        /// <typeparam name="TImplementation">The implementation type.</typeparam>
+        /// <returns>The <see cref="IServiceCollection"/> instance for chaining additional calls.</returns>
+        /// <exception cref="ArgumentException">
+        /// <typeparamref name="TImplementation"/> is <typeparamref name="TService"/>.
+        /// </exception>
+        [PublicAPI]
+        public IServiceCollection TryAddEnumerableSingleton<
+            TService,
+            [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)]
+                TImplementation
+        >()
+            where TService : class
+            where TImplementation : class, TService
+        {
+            ArgumentNullException.ThrowIfNull(serviceCollection);
+
+            var descriptor = ServiceDescriptor.Singleton<TService, TImplementation>();
+            serviceCollection.TryAddEnumerable(descriptor);
+            return serviceCollection;
+        }
+
+        /// <summary>
+        /// Registers <typeparamref name="TImplementation"/> as a scoped <typeparamref name="TService"/>, one of
+        /// several implementations of that service, unless it is already registered for it, as
+        /// <c>TryAddEnumerable</c> does with a <see cref="ServiceDescriptor"/> of that lifetime.
+        /// </summary>
+        /// <typeparam name="TService">The service type the implementation is registered as.</typeparam>
+        /// <typeparam name="TImplementation">The implementation type.</typeparam>
+        /// <returns>The <see cref="IServiceCollection"/> instance for chaining additional calls.</returns>
+        /// <exception cref="ArgumentException">
+        /// <typeparamref name="TImplementation"/> is <typeparamref name="TService"/>.
+        /// </exception>
+        [PublicAPI]
+        public IServiceCollection TryAddEnumerableScoped<
+            TService,
+            [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)]
+                TImplementation
+        >()
+            where TService : class
+            where TImplementation : class, TService
+        {
+            ArgumentNullException.ThrowIfNull(serviceCollection);
+
+            var descriptor = ServiceDescriptor.Scoped<TService, TImplementation>();
+            serviceCollection.TryAddEnumerable(descriptor);
+            return serviceCollection;
+        }
+
+        /// <summary>
+        /// Registers <typeparamref name="TImplementation"/> as a transient <typeparamref name="TService"/>, one of
+        /// several implementations of that service, unless it is already registered for it, as
+        /// <c>TryAddEnumerable</c> does with a <see cref="ServiceDescriptor"/> of that lifetime.
+        /// </summary>
+        /// <typeparam name="TService">The service type the implementation is registered as.</typeparam>
+        /// <typeparam name="TImplementation">The implementation type.</typeparam>
+        /// <returns>The <see cref="IServiceCollection"/> instance for chaining additional calls.</returns>
+        /// <exception cref="ArgumentException">
+        /// <typeparamref name="TImplementation"/> is <typeparamref name="TService"/>.
+        /// </exception>
+        [PublicAPI]
+        public IServiceCollection TryAddEnumerableTransient<
+            TService,
+            [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)]
+                TImplementation
+        >()
+            where TService : class
+            where TImplementation : class, TService
+        {
+            ArgumentNullException.ThrowIfNull(serviceCollection);
+
+            var descriptor = ServiceDescriptor.Transient<TService, TImplementation>();
+            serviceCollection.TryAddEnumerable(descriptor);
+            return serviceCollection;
+        }
+
+        /// <summary>
+        /// Registers <typeparamref name="TImplementation"/> as a singleton <typeparamref name="TService"/> under
+        /// <paramref name="serviceKey"/>, one of several implementations of that service and key, unless it is
+        /// already registered for them, as <c>TryAddEnumerable</c> does with a <see cref="ServiceDescriptor"/> of that
+        /// lifetime. A <c>null</c> key registers it unkeyed.
+        /// </summary>
+        /// <typeparam name="TService">The service type the implementation is registered as.</typeparam>
+        /// <typeparam name="TImplementation">The implementation type.</typeparam>
+        /// <param name="serviceKey">The key the implementation is registered under, or <c>null</c> for none.</param>
+        /// <returns>The <see cref="IServiceCollection"/> instance for chaining additional calls.</returns>
+        /// <exception cref="ArgumentException">
+        /// <typeparamref name="TImplementation"/> is <typeparamref name="TService"/>.
+        /// </exception>
+        [PublicAPI]
+        public IServiceCollection TryAddEnumerableKeyedSingleton<
+            TService,
+            [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)]
+                TImplementation
+        >(object? serviceKey)
+            where TService : class
+            where TImplementation : class, TService
+        {
+            ArgumentNullException.ThrowIfNull(serviceCollection);
+
+            var descriptor = ServiceDescriptor.KeyedSingleton<TService, TImplementation>(
+                serviceKey
+            );
+            serviceCollection.TryAddEnumerable(descriptor);
+            return serviceCollection;
+        }
+
+        /// <summary>
+        /// Registers <typeparamref name="TImplementation"/> as a scoped <typeparamref name="TService"/> under
+        /// <paramref name="serviceKey"/>, one of several implementations of that service and key, unless it is
+        /// already registered for them, as <c>TryAddEnumerable</c> does with a <see cref="ServiceDescriptor"/> of that
+        /// lifetime. A <c>null</c> key registers it unkeyed.
+        /// </summary>
+        /// <typeparam name="TService">The service type the implementation is registered as.</typeparam>
+        /// <typeparam name="TImplementation">The implementation type.</typeparam>
+        /// <param name="serviceKey">The key the implementation is registered under, or <c>null</c> for none.</param>
+        /// <returns>The <see cref="IServiceCollection"/> instance for chaining additional calls.</returns>
+        /// <exception cref="ArgumentException">
+        /// <typeparamref name="TImplementation"/> is <typeparamref name="TService"/>.
+        /// </exception>
+        [PublicAPI]
+        public IServiceCollection TryAddEnumerableKeyedScoped<
+            TService,
+            [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)]
+                TImplementation
+        >(object? serviceKey)
+            where TService : class
+            where TImplementation : class, TService
+        {
+            ArgumentNullException.ThrowIfNull(serviceCollection);
+
+            var descriptor = ServiceDescriptor.KeyedScoped<TService, TImplementation>(serviceKey);
+            serviceCollection.TryAddEnumerable(descriptor);
+            return serviceCollection;
+        }
+
+        /// <summary>
+        /// Registers <typeparamref name="TImplementation"/> as a transient <typeparamref name="TService"/> under
+        /// <paramref name="serviceKey"/>, one of several implementations of that service and key, unless it is
+        /// already registered for them, as <c>TryAddEnumerable</c> does with a <see cref="ServiceDescriptor"/> of that
+        /// lifetime. A <c>null</c> key registers it unkeyed.
+        /// </summary>
+        /// <typeparam name="TService">The service type the implementation is registered as.</typeparam>
+        /// <typeparam name="TImplementation">The implementation type.</typeparam>
+        /// <param name="serviceKey">The key the implementation is registered under, or <c>null</c> for none.</param>
+        /// <returns>The <see cref="IServiceCollection"/> instance for chaining additional calls.</returns>
+        /// <exception cref="ArgumentException">
+        /// <typeparamref name="TImplementation"/> is <typeparamref name="TService"/>.
+        /// </exception>
+        [PublicAPI]
+        public IServiceCollection TryAddEnumerableKeyedTransient<
+            TService,
+            [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)]
+                TImplementation
+        >(object? serviceKey)
+            where TService : class
+            where TImplementation : class, TService
+        {
+            ArgumentNullException.ThrowIfNull(serviceCollection);
+
+            var descriptor = ServiceDescriptor.KeyedTransient<TService, TImplementation>(
+                serviceKey
+            );
+            serviceCollection.TryAddEnumerable(descriptor);
             return serviceCollection;
         }
 

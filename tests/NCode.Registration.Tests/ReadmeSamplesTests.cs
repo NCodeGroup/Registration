@@ -10,7 +10,9 @@ using Xunit;
 namespace NCode.Registration.Tests;
 
 // `dotnet mdsnippets` copies each begin-snippet block into README.md and src/NCode.Registration/README.md
-// (ADR-1007). The QuickStart sample is in ReadmeSamples/QuickStart.cs.
+// (ADR-1007). The QuickStart sample is in ReadmeSamples/QuickStart.cs, and the types the
+// SeveralImplementations sample registers are in ReadmeSamples/IGreeter.cs,
+// ReadmeSamples/PlainGreeter.cs and ReadmeSamples/LoudGreeter.cs.
 public sealed class ReadmeSamplesTests
 {
     private static IConfiguration CreateConfiguration(string key, string value) =>
@@ -74,6 +76,32 @@ public sealed class ReadmeSamplesTests
             exception.Message,
             StringComparison.Ordinal
         );
+    }
+
+    #endregion
+
+    #region Several Implementations Tests
+
+    [Fact]
+    public async Task SeveralImplementations_WhenAnImplementationIsAddedTwice_ResolvesEachOnce()
+    {
+        var services = new ServiceCollection();
+
+        // begin-snippet: SeveralImplementations
+        services
+            .TryAddEnumerableSingleton<IGreeter, PlainGreeter>()
+            .TryAddEnumerableSingleton<IGreeter, LoudGreeter>()
+            .TryAddEnumerableSingleton<IGreeter, PlainGreeter>(); // already registered
+        // end-snippet
+
+        var providerOptions = new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true,
+        };
+        await using var provider = services.BuildServiceProvider(providerOptions);
+        var greetings = provider.GetServices<IGreeter>().Select(greeter => greeter.Greet("Hi"));
+        Assert.Equal(["Hi", "HI"], greetings);
     }
 
     #endregion

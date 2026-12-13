@@ -1,11 +1,11 @@
 ---
 title: Write a library's registration
-description: Declare a library's marker, return its builder from Add…Library(), share one marker among several registrations and register several instances of one service.
+description: Declare a library's marker, return its builder from Add…Library(), share one marker among several registrations and register several implementations and instances of one service.
 ---
 
 import { Pitfalls } from '@ncodegroup/docs/components';
 
-A library that registers its services through NCode.Registration declares a marker and returns the marker's builder from its `Add…Library()`. This page shows the marker, the registration, how to check for a library, how several registrations share one marker, how to register several instances of one service, and what to watch for.
+A library that registers its services through NCode.Registration declares a marker and returns the marker's builder from its `Add…Library()`. This page shows the marker, the registration, how to check for a library, how several registrations share one marker, how to register several implementations and instances of one service, and what to watch for.
 
 ## Declare the marker
 
@@ -38,11 +38,28 @@ A capability registered once per name, such as each named store, calls its regis
 ```cs snippet=SiteWriteSharedMarkerHost
 ```
 
+## Register several implementations of one service
+
+`TryAddEnumerableSingleton<TService, TImplementation>()`, `TryAddEnumerableScoped<TService, TImplementation>()` and `TryAddEnumerableTransient<TService, TImplementation>()` register one more implementation of a service in one line, with its lifetime in the method's name. Each passes `TryAddEnumerable` the `ServiceDescriptor` of its lifetime, so a repeated call registers once and another implementation of the same service registers beside it. Each returns the collection, so the calls chain.
+
+```cs snippet=SiteWriteEnumerableImplementation
+```
+
+`TryAddEnumerableKeyedSingleton<TService, TImplementation>(serviceKey)`, `TryAddEnumerableKeyedScoped<TService, TImplementation>(serviceKey)` and `TryAddEnumerableKeyedTransient<TService, TImplementation>(serviceKey)` register under a key, once per key and implementation type. A `null` key registers unkeyed.
+
+```cs snippet=SiteWriteEnumerableKeyed
+```
+
 ## Register several instances of one service
 
 `TryAddEnumerableInstance<TService>(instance)` registers an instance as one of several singletons of `TService`, and skips an instance already registered for it. `TryAddEnumerable` keeps one registration per implementation type, so it would drop the second instance of the same type.
 
 ```cs snippet=SiteWriteEnumerableInstance
+```
+
+`TryAddEnumerableInstances<TService>(instances)` registers each instance of a sequence the same way, in order, such as a library's built-in algorithms. It throws `ArgumentException` before it registers any instance when an element is `null`.
+
+```cs snippet=SiteWriteEnumerableInstances
 ```
 
 ## Pitfalls
@@ -62,6 +79,10 @@ Each call to `NewBuilder<TMarker>()` registers the marker, so the second call th
   - *You write* `services.TryAddEnumerable(ServiceDescriptor.Singleton<IAuditSink>(console))` after the `file` sink.
   - *What happens:* the console sink is dropped, because both are `AuditSink`.
   - *Write instead:* `services.TryAddEnumerableInstance<IAuditSink>(console)`.
+- **Registering an implementation as its own service.**
+  - *You write* `services.TryAddEnumerableSingleton<FileAuditSink, FileAuditSink>()`.
+  - *What happens:* it throws `ArgumentException`, because `TryAddEnumerable` can't tell one implementation of a service from another when the implementation type is the service type.
+  - *Write instead:* `services.TryAddEnumerableSingleton<IAuditSink, FileAuditSink>()`, with the service the callers resolve.
 - **Putting the marker in a shared package.**
   - *You write* every library's marker in one package that all of them reference.
   - *What happens:* a library's prerequisites no longer follow its package references.

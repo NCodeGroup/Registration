@@ -99,9 +99,22 @@ A registration that needs a second library takes that library's builder as a par
 
 Several registrations of one capability, such as each named store, share one marker through `GetOrAddBuilder<TMarker>()`: the first call registers the marker, and every later call returns a builder over the same collection. `NewBuilder<TMarker>()` and `new ServiceBuilder<TMarker>(…)` throw `InvalidOperationException` when the marker is already registered, and `IsRegistered<TMarker>()` says whether it is.
 
-### Registering several instances of one service
+### Registering several implementations of one service
 
-`TryAddEnumerableInstance<TService>(instance)` registers an instance as one of several singletons of `TService` and skips an instance already registered, where `TryAddEnumerable` keeps only one registration per implementation type.
+`TryAddEnumerableSingleton<TService, TImplementation>()`, `TryAddEnumerableScoped<TService, TImplementation>()` and `TryAddEnumerableTransient<TService, TImplementation>()` register one more implementation of a service in one line, with its lifetime in the method's name, and return the collection. Each passes `TryAddEnumerable` the `ServiceDescriptor` of its lifetime, so a repeated call registers once and another implementation of the same service registers beside it:
+
+<!-- snippet: SeveralImplementations -->
+```cs
+services
+    .TryAddEnumerableSingleton<IGreeter, PlainGreeter>()
+    .TryAddEnumerableSingleton<IGreeter, LoudGreeter>()
+    .TryAddEnumerableSingleton<IGreeter, PlainGreeter>(); // already registered
+```
+<!-- endSnippet -->
+
+`TryAddEnumerableKeyedSingleton<TService, TImplementation>(serviceKey)`, `TryAddEnumerableKeyedScoped<TService, TImplementation>(serviceKey)` and `TryAddEnumerableKeyedTransient<TService, TImplementation>(serviceKey)` do the same under a key, and a `null` key registers unkeyed.
+
+`TryAddEnumerableInstance<TService>(instance)` registers an instance as one of several singletons of `TService` and skips an instance already registered, where `TryAddEnumerable` keeps only one registration per implementation type. `TryAddEnumerableInstances<TService>(instances)` registers each instance of a sequence that way, in order, and throws `ArgumentException` before it registers any when an element is `null`.
 
 ### Binding configuration strictly
 

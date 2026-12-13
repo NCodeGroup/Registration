@@ -4,20 +4,23 @@
 #requires -version 7
 <#
 .SYNOPSIS
-    Checks the API map against PublicAPI.Shipped.txt: every shipped line is in exactly one entry of the map, and every
-    line the map lists is shipped.
+    Checks the API map against the public API files: every public API line is in exactly one entry of the map, and
+    every line the map lists is public.
 .DESCRIPTION
     The API map on /reference/api-map/ is the data in docs/site/_components/data/api-map.json, which the toolchain's
     ApiMap component renders. Each of its entries lists in `api` the lines of
-    src/NCode.Registration/PublicAPI.Shipped.txt it covers.
-    The shipped lines are those the file holds, without their trailing white space, leaving out empty lines and lines
-    that start with #. Lines are compared as ordinal strings.
+    src/NCode.Registration/PublicAPI.Shipped.txt and src/NCode.Registration/PublicAPI.Unshipped.txt it covers, so a
+    member has its entry from the change that adds it, before a release moves its line into PublicAPI.Shipped.txt.
+    The public API lines are the lines of PublicAPI.Shipped.txt, leaving out each one a *REMOVED* line of
+    PublicAPI.Unshipped.txt names, then the other lines of PublicAPI.Unshipped.txt. Each file's lines are read
+    without their trailing white space, leaving out empty lines and lines that start with #. Lines are compared as
+    ordinal strings.
 
-    Reports, in this order: the map file is missing, which stops the check; each shipped line no entry lists, in file
-    order; each line an entry lists that is not shipped, in entry order; each line listed more than once, in the order
-    it is first listed, with the id of each entry that lists it. Prints nothing when none holds; otherwise prints
-    'API map: FAILED.' and each problem, and exits 1. build/gate.ps1 runs it, after build/Test-AssertApiMap.ps1, which
-    tests it.
+    Reports, in this order: the map file or PublicAPI.Unshipped.txt is missing, or PublicAPI.Shipped.txt holds no
+    line, each of which stops the check; each public API line no entry lists, in that order; each line an entry lists
+    that is not public, in entry order; each line listed more than once, in the order it is first listed, with the id
+    of each entry that lists it. Prints nothing when none holds; otherwise prints 'API map: FAILED.' and each problem,
+    and exits 1. build/gate.ps1 runs it, after build/Test-AssertApiMap.ps1, which tests it.
 .PARAMETER Root
     The repository root; build/Test-AssertApiMap.ps1 points it at a fixture folder.
 #>
@@ -26,25 +29,43 @@ param([string]$Root = (Split-Path -Parent $PSScriptRoot))
 $ErrorActionPreference = 'Stop'
 Push-Location -LiteralPath $Root
 try {
-    $shippedPaths = @('src/NCode.Registration/PublicAPI.Shipped.txt')
+    $shippedPath = 'src/NCode.Registration/PublicAPI.Shipped.txt'
+    $unshippedPath = 'src/NCode.Registration/PublicAPI.Unshipped.txt'
     $mapPath = 'docs/site/_components/data/api-map.json'
-    if (-not (Test-Path -LiteralPath $mapPath -PathType Leaf)) {
-        'API map: FAILED.'
-        "API map: $mapPath does not exist"
-        exit 1
-    }
-    $shipped = [Collections.Generic.List[string]]::new()
-    foreach ($shippedPath in $shippedPaths) {
-        foreach ($line in [IO.File]::ReadLines([IO.Path]::Combine($PWD.Path, $shippedPath))) {
-            $text = $line.TrimEnd()
-            if ($text.Length -and -not $text.StartsWith('#', [StringComparison]::Ordinal)) { $shipped.Add($text) }
+    $removedPrefix = '*REMOVED*'
+    foreach ($path in $mapPath, $unshippedPath) {
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+            'API map: FAILED.'
+            "API map: $path does not exist"
+            exit 1
         }
     }
+    # A file's lines without their trailing white space, leaving out empty lines and lines that start with #.
+    function Read-ApiLine([string]$Path) {
+        foreach ($line in [IO.File]::ReadLines([IO.Path]::Combine($PWD.Path, $Path))) {
+            $text = $line.TrimEnd()
+            if ($text.Length -and -not $text.StartsWith('#', [StringComparison]::Ordinal)) { $text }
+        }
+    }
+    $shipped = @(Read-ApiLine $shippedPath)
     # A misread file yields no lines, and a map checked against nothing would pass.
     if ($shipped.Count -eq 0) {
         'API map: FAILED.'
-        "API map: $($shippedPaths[0]) holds no shipped line"
+        "API map: $shippedPath holds no shipped line"
         exit 1
+    }
+    $unshipped = @(Read-ApiLine $unshippedPath)
+    # A *REMOVED* line of PublicAPI.Unshipped.txt takes its shipped line out of the public API; every other line adds one.
+    $removed = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    $public = [Collections.Generic.List[string]]::new()
+    foreach ($text in $unshipped) {
+        if ($text.StartsWith($removedPrefix, [StringComparison]::Ordinal)) { [void]$removed.Add($text.Substring($removedPrefix.Length)) }
+    }
+    foreach ($text in $shipped) {
+        if (-not $removed.Contains($text)) { $public.Add($text) }
+    }
+    foreach ($text in $unshipped) {
+        if (-not $text.StartsWith($removedPrefix, [StringComparison]::Ordinal)) { $public.Add($text) }
     }
     $map = Get-Content -LiteralPath $mapPath -Raw | ConvertFrom-Json -AsHashtable
     # The map's lines in entry order, and the ids of the entries that list each one, in the order it is first listed.
@@ -62,10 +83,10 @@ try {
             $ids[$line].Add($entry['id'])
         }
     }
-    $shippedSet = [Collections.Generic.HashSet[string]]::new($shipped, [StringComparer]::Ordinal)
+    $publicSet = [Collections.Generic.HashSet[string]]::new($public, [StringComparer]::Ordinal)
     $problems = @(
-        $shipped | Where-Object { -not $ids.ContainsKey($_) } | ForEach-Object { "API map: no entry for '$_'" }
-        $listings | Where-Object { -not $shippedSet.Contains($_.Line) } | ForEach-Object { "API map: '$($_.Line)' (entry $($_.Id)) is not in PublicAPI.Shipped.txt" }
+        $public | Where-Object { -not $ids.ContainsKey($_) } | ForEach-Object { "API map: no entry for '$_'" }
+        $listings | Where-Object { -not $publicSet.Contains($_.Line) } | ForEach-Object { "API map: '$($_.Line)' (entry $($_.Id)) is not in PublicAPI.Shipped.txt or PublicAPI.Unshipped.txt" }
         $first | Where-Object { $ids[$_].Count -gt 1 } | ForEach-Object { "API map: '$_' is listed $($ids[$_].Count) times: $($ids[$_] -join ', ')" }
     )
     if ($problems) { 'API map: FAILED.'; $problems; exit 1 }
