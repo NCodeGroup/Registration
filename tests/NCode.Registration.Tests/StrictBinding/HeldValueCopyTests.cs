@@ -37,12 +37,25 @@ public sealed class HeldValueCopyTests
         Assert.Equal("h", endpoint.Host);
     }
 
-    [Theory]
-    [InlineData("Sample:Shape:Radius")]
-    [InlineData("Sample:Missing:Radius")]
-    public void Create_WhenKeyBindsUnderAPropertyTheCopyHoldsApart_ReturnsTheCopy(string key)
+    [Fact]
+    public void Create_WhenKeyBindsUnderAnObjectTheCopysInitializerCreates_ReturnsTheCopy()
     {
-        var section = CreateSection(new Dictionary<string, string?> { [key] = "2" });
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:Shape:Radius"] = "2" }
+        );
+        var held = new EndpointRecord("h");
+
+        var copy = HeldValueCopy.Create(section, held);
+
+        Assert.IsType<EndpointRecord>(copy);
+    }
+
+    [Fact]
+    public void Create_WhenKeyBindsUnderAPropertyThatHoldsNoObject_ReturnsTheCopy()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:Missing:Radius"] = "2" }
+        );
         var held = new EndpointRecord("h");
 
         var copy = HeldValueCopy.Create(section, held);
@@ -125,6 +138,28 @@ public sealed class HeldValueCopyTests
         var section = CreateSection(new Dictionary<string, string?> { ["Sample:Port"] = "5" });
         // An instance whose constructor, which always throws, never ran.
         var held = RuntimeHelpers.GetUninitializedObject(typeof(ThrowingOptions));
+
+        var copy = HeldValueCopy.Create(section, held);
+
+        Assert.Null(copy);
+    }
+
+    [Fact]
+    public void Create_WhenPropertyOfParameterHasNoPublicGetter_ReturnsNull()
+    {
+        var section = CreateSection(new Dictionary<string, string?> { ["Sample:Port"] = "5" });
+        var held = new WriteOnlyEndpoint(1);
+
+        var copy = HeldValueCopy.Create(section, held);
+
+        Assert.Null(copy);
+    }
+
+    [Fact]
+    public void Create_WhenParameterNamesAnIndexer_ReturnsNull()
+    {
+        var section = CreateSection(new Dictionary<string, string?> { ["Sample:Port"] = "5" });
+        var held = new IndexedEndpoint(1);
 
         var copy = HeldValueCopy.Create(section, held);
 
@@ -221,6 +256,42 @@ public sealed class HeldValueCopyTests
     /// <param name="Host">The host, which the configuration key hostname names.</param>
     private sealed record KeyedEndpoint([property: ConfigurationKeyName("hostname")] string Host)
     {
+        /// <summary>
+        /// Gets or sets the port.
+        /// </summary>
+        public int Port { get; set; }
+    }
+
+    /// <summary>
+    /// An endpoint whose constructor's parameter names a property with no public getter.
+    /// </summary>
+    /// <param name="size">The size, which the property sets.</param>
+    private sealed class WriteOnlyEndpoint(int size)
+    {
+        /// <summary>
+        /// Sets the size; its getter is private.
+        /// </summary>
+        public int Size { private get; set; } = size;
+
+        /// <summary>
+        /// Gets or sets the port.
+        /// </summary>
+        public int Port { get; set; }
+    }
+
+    /// <summary>
+    /// An endpoint whose constructor's parameter is named as its indexer, which has no property of its own.
+    /// </summary>
+    /// <param name="item">The item, which the indexer adds to an index.</param>
+    private sealed class IndexedEndpoint(int item)
+    {
+        /// <summary>
+        /// Gets the item added to an index.
+        /// </summary>
+        /// <param name="index">The index to add the item to.</param>
+        /// <returns>The sum.</returns>
+        public int this[int index] => item + index;
+
         /// <summary>
         /// Gets or sets the port.
         /// </summary>
