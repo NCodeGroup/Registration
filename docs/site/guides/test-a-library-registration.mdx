@@ -1,0 +1,71 @@
+---
+title: Test a library's registration
+description: Build a validated provider from a library's registration, stand in for a prerequisite with its builder, check the markers and check strictly bound options as a host starts.
+---
+
+import { Pitfalls } from '@ncodegroup/docs/components';
+
+A test of a library's registration registers the library in a `ServiceCollection`, builds a provider that checks every registration, and resolves what the library adds. This page shows how to build that provider, how to stand in for a prerequisite without registering it, how to check the library's markers, how to check its options as a host does when it starts, and what to watch for. The samples test the audit library of [Require another library](/guides/require-another-library/), which needs the clock library.
+
+## Build a validated provider
+
+Build the provider with `ValidateOnBuild` and `ValidateScopes`, so a service whose dependency no registration adds, or a singleton that takes a scoped service, fails as the provider builds instead of when a host first resolves it:
+
+```cs snippet=SiteTestValidatedProvider
+```
+
+## Stand in for a prerequisite
+
+The audit library's registration extends `IServiceBuilder<ClockLibrary>`, so a test needs the clock library's builder. `new ServiceBuilder<TMarker>(services)` registers the prerequisite's marker and returns its builder, without any of the prerequisite's services, so the test registers only the services the library under test resolves, such as a clock that always gives the same time:
+
+```cs snippet=SiteTestFixedTime
+```
+
+```cs snippet=SiteTestStandIn
+```
+
+The constructor throws `InvalidOperationException` when the marker is already registered. When the test registers the prerequisite itself, keep the builder its `Add…Library()` returns, or get it back with `services.GetBuilder<TMarker>()`.
+
+## Check the registration
+
+`IsRegistered<TMarker>()` says whether the library's marker is registered, and `GetRegistrationMarkers()` lists every marker the collection registers, in the order they were registered:
+
+```cs snippet=SiteTestRegistered
+```
+
+Code that only asks whether a library is registered, such as a host that checks `provider.IsRegistered<TMarker>()` as it starts, needs only the marker. `AddRegistrationMarker<TMarker>()` registers it without a builder and without any of the library's services, and throws `InvalidOperationException` when it is already registered:
+
+```cs snippet=SiteTestMarkerOnly
+```
+
+## Test strictly bound options
+
+`AddStrictOptions` calls `ValidateOnStart()`, so a host binds and validates the options as it starts. A test does the same without a host: `IStartupValidator.Validate()` binds and validates every option registered with `ValidateOnStart()`, and throws the exception that stops a host:
+
+```cs snippet=SiteTestOptionsOnStart
+```
+
+The exception's message lists each key that doesn't match by its full path, one line each, such as `- 'Queue:Capcity': no property of QueueOptions takes this key`, and [Bind configuration strictly](/guides/bind-configuration-strictly/#what-each-reason-means) lists every reason.
+
+## Pitfalls
+
+<Pitfalls>
+
+- **Building the provider without validation.**
+  - *You write* `services.BuildServiceProvider()` in a test that resolves one of the library's services.
+  - *What happens:* a service whose dependency no registration adds fails only when something resolves it, so a test that resolves another service passes.
+  - *Write instead:* `services.BuildServiceProvider(providerOptions)` with `ValidateOnBuild` and `ValidateScopes` set.
+- **Standing in for a prerequisite that is already registered.**
+  - *You write* `services.AddClockLibrary();` and then `new ServiceBuilder<ClockLibrary>(services)`.
+  - *What happens:* the constructor throws `InvalidOperationException`, because `AddClockLibrary()` registered the marker.
+  - *Write instead:* the builder `AddClockLibrary()` returns, or `services.GetBuilder<ClockLibrary>()`.
+- **Resolving the library's services without validating its options.**
+  - *You write* a test that builds the provider and resolves only the library's services.
+  - *What happens:* the options bind only when something reads them, so a key no property takes goes unnoticed.
+  - *Write instead:* `startupValidator.Validate()`, with the `IStartupValidator` the provider resolves, as a host does when it starts.
+- **Asserting the binder's message or an inner exception.**
+  - *You write* `Assert.NotNull(exception.InnerException)`, or a check for the configuration binder's own message.
+  - *What happens:* the exception that lists the keys has no inner exception, and its message is `BindStrictly`'s own list of key paths and reasons, so the test fails.
+  - *Write instead:* a check for the key's line, such as `- 'Queue:Capcity': no property of QueueOptions takes this key`.
+
+</Pitfalls>

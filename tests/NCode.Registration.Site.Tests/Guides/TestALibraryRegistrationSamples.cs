@@ -1,0 +1,134 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using NCode.Registration;
+using Xunit;
+
+namespace SiteSamples.Guides;
+
+// begin-snippet: SiteTestFixedTime
+public sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => now;
+}
+
+// end-snippet
+
+// The samples of docs/site/guides/test-a-library-registration.mdx. The site's build
+// includes each begin-snippet region in the page by its key (ADR-1007).
+public sealed class TestALibraryRegistrationSamples
+{
+    #region Build A Validated Provider Samples
+
+    [Fact]
+    public async Task SiteTestValidatedProviderSample_Runs()
+    {
+        // begin-snippet: SiteTestValidatedProvider
+        var services = new ServiceCollection();
+        services.AddClockLibrary().AddAuditLibrary();
+
+        var providerOptions = new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true,
+        };
+        await using var provider = services.BuildServiceProvider(providerOptions);
+        var audit = provider.GetRequiredService<AuditLog>();
+        // end-snippet
+
+        Assert.NotNull(audit);
+    }
+
+    #endregion
+
+    #region Stand In For A Prerequisite Samples
+
+    [Fact]
+    public async Task SiteTestStandInSample_Runs()
+    {
+        // begin-snippet: SiteTestStandIn
+        var services = new ServiceCollection();
+        var stamp = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var time = new FixedTimeProvider(stamp);
+        services.AddSingleton<TimeProvider>(time);
+        var clock = new ServiceBuilder<ClockLibrary>(services); // registers only the marker
+
+        clock.AddAuditLibrary();
+        // end-snippet
+
+        await using var provider = services.BuildServiceProvider();
+        var audit = provider.GetRequiredService<AuditLog>();
+        Assert.Equal(stamp, audit.Stamp());
+    }
+
+    #endregion
+
+    #region Check The Registration Samples
+
+    [Fact]
+    public void SiteTestRegisteredSample_Runs()
+    {
+        // begin-snippet: SiteTestRegistered
+        var services = new ServiceCollection();
+        services.AddClockLibrary().AddAuditLibrary();
+
+        var registered = services.IsRegistered<AuditLibrary>(); // true
+        var markers = services.GetRegistrationMarkers(); // ClockLibrary, AuditLibrary
+        // end-snippet
+
+        Assert.True(registered);
+        Assert.Equal([typeof(ClockLibrary), typeof(AuditLibrary)], markers);
+    }
+
+    [Fact]
+    public async Task SiteTestMarkerOnlySample_Runs()
+    {
+        // begin-snippet: SiteTestMarkerOnly
+        var services = new ServiceCollection();
+        services.AddRegistrationMarker<MailLibrary>();
+
+        await using var provider = services.BuildServiceProvider();
+        var hasMail = provider.IsRegistered<MailLibrary>(); // true
+        // end-snippet
+
+        Assert.True(hasMail);
+    }
+
+    #endregion
+
+    #region Test Strictly Bound Options Samples
+
+    [Fact]
+    public void SiteTestOptionsOnStartSample_Runs()
+    {
+        var exception = Assert.Throws<InvalidOperationException>(Sample);
+
+        Assert.Contains(
+            "- 'Queue:Capcity': no property of QueueOptions takes this key",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+
+        static void Sample()
+        {
+            // begin-snippet: SiteTestOptionsOnStart
+            var data = new Dictionary<string, string?> { ["Queue:Capcity"] = "500" };
+            var configuration = new ConfigurationBuilder()
+                .AddInMemoryCollection(data)
+                .Build();
+            var queueSection = configuration.GetSection("Queue");
+            var services = new ServiceCollection();
+            services.AddStrictOptions<QueueOptions>(queueSection);
+
+            using var provider = services.BuildServiceProvider();
+            var startupValidator = provider.GetRequiredService<IStartupValidator>();
+            startupValidator.Validate(); // throws InvalidOperationException
+            // end-snippet
+        }
+    }
+
+    #endregion
+}

@@ -23,7 +23,8 @@
         { "slug": "guides/write-a-library-registration", "label": "Write a registration" },
         { "slug": "guides/require-another-library", "label": "Require another library" },
         { "slug": "guides/bind-configuration-strictly", "label": "Bind strictly" },
-        { "slug": "guides/register-strict-options", "label": "Register options" }
+        { "slug": "guides/register-strict-options", "label": "Register options" },
+        { "slug": "guides/test-a-library-registration", "label": "Test a registration" }
       ]
     },
     { "label": "Reference", "items": ["reference/api-map"] }
