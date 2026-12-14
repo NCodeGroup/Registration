@@ -341,6 +341,39 @@
       ]
     },
     {
+      "id": "servicecollectionextensions-addstrictoptions",
+      "group": "services",
+      "type": "ServiceCollectionExtensions",
+      "member": "AddStrictOptions",
+      "signatures": [
+        "public static OptionsBuilder<TOptions> AddStrictOptions<TOptions>(this IServiceCollection serviceCollection, IConfigurationSection section) where TOptions : class",
+        "public static OptionsBuilder<TOptions> AddStrictOptions<TOptions>(this IServiceCollection serviceCollection, string name, IConfigurationSection section) where TOptions : class"
+      ],
+      "summary": "Adds the options, under the default name or `name`, bound with `BindStrictly`, validated as the host starts and reloaded only once they bind and validate, and returns their `OptionsBuilder<TOptions>`.",
+      "page": "/guides/register-strict-options/",
+      "api": [
+        "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).AddStrictOptions<TOptions>(Microsoft.Extensions.Configuration.IConfigurationSection! section) -> Microsoft.Extensions.Options.OptionsBuilder<TOptions!>!",
+        "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).AddStrictOptions<TOptions>(string! name, Microsoft.Extensions.Configuration.IConfigurationSection! section) -> Microsoft.Extensions.Options.OptionsBuilder<TOptions!>!",
+        "static NCode.Registration.ServiceCollectionExtensions.AddStrictOptions<TOptions>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection, Microsoft.Extensions.Configuration.IConfigurationSection! section) -> Microsoft.Extensions.Options.OptionsBuilder<TOptions!>!",
+        "static NCode.Registration.ServiceCollectionExtensions.AddStrictOptions<TOptions>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection, string! name, Microsoft.Extensions.Configuration.IConfigurationSection! section) -> Microsoft.Extensions.Options.OptionsBuilder<TOptions!>!"
+      ]
+    },
+    {
+      "id": "servicecollectionextensions-addoptionsvalidator",
+      "group": "services",
+      "type": "ServiceCollectionExtensions",
+      "member": "AddOptionsValidator",
+      "signatures": [
+        "public static IServiceCollection AddOptionsValidator<TOptions, TValidator>(this IServiceCollection serviceCollection) where TOptions : class where TValidator : class, IValidateOptions<TOptions>"
+      ],
+      "summary": "Registers `TValidator` as a singleton `IValidateOptions<TOptions>`, once however often it is called, as `TryAddEnumerableSingleton` does.",
+      "page": "/guides/register-strict-options/",
+      "api": [
+        "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).AddOptionsValidator<TOptions, TValidator>() -> Microsoft.Extensions.DependencyInjection.IServiceCollection!",
+        "static NCode.Registration.ServiceCollectionExtensions.AddOptionsValidator<TOptions, TValidator>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!"
+      ]
+    },
+    {
       "id": "strictconfigurationbindingextensions",
       "group": "configuration",
       "type": "StrictConfigurationBindingExtensions",
@@ -348,7 +381,7 @@
       "signatures": [
         "public static class StrictConfigurationBindingExtensions"
       ],
-      "summary": "A C# 14 `extension` block on `IConfigurationSection`, compiled to an ordinary static extension method.",
+      "summary": "A C# 14 `extension` block on `IConfigurationSection`, compiled to ordinary static extension methods.",
       "page": "/guides/bind-configuration-strictly/",
       "api": [
         "NCode.Registration.StrictConfigurationBindingExtensions",
@@ -368,6 +401,21 @@
       "api": [
         "NCode.Registration.StrictConfigurationBindingExtensions.extension(Microsoft.Extensions.Configuration.IConfigurationSection!).BindStrictly(object! instance) -> void",
         "static NCode.Registration.StrictConfigurationBindingExtensions.BindStrictly(this Microsoft.Extensions.Configuration.IConfigurationSection! section, object! instance) -> void"
+      ]
+    },
+    {
+      "id": "strictconfigurationbindingextensions-throwonunknownchildren",
+      "group": "configuration",
+      "type": "StrictConfigurationBindingExtensions",
+      "member": "ThrowOnUnknownChildren",
+      "signatures": [
+        "public static void ThrowOnUnknownChildren(this IConfigurationSection section, IEnumerable<string> allowedKeys)"
+      ],
+      "summary": "Compares the section's direct children with `allowedKeys`, ignoring case, and throws one `InvalidOperationException` that lists every other child by its full path, for a section whose children several options types read.",
+      "page": "/guides/register-strict-options/",
+      "api": [
+        "NCode.Registration.StrictConfigurationBindingExtensions.extension(Microsoft.Extensions.Configuration.IConfigurationSection!).ThrowOnUnknownChildren(System.Collections.Generic.IEnumerable<string!>! allowedKeys) -> void",
+        "static NCode.Registration.StrictConfigurationBindingExtensions.ThrowOnUnknownChildren(this Microsoft.Extensions.Configuration.IConfigurationSection! section, System.Collections.Generic.IEnumerable<string!>! allowedKeys) -> void"
       ]
     }
   ]

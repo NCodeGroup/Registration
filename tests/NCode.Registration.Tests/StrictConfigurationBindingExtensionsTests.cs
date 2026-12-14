@@ -372,6 +372,78 @@ public sealed class StrictConfigurationBindingExtensionsTests
 
     #endregion
 
+    #region ThrowOnUnknownChildren Tests
+
+    [Fact]
+    public void ThrowOnUnknownChildren_WhenSectionIsNull_Throws()
+    {
+        string[] allowedKeys = ["Mail"];
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            StrictConfigurationBindingExtensions.ThrowOnUnknownChildren(null!, allowedKeys)
+        );
+
+        Assert.Equal("section", exception.ParamName);
+    }
+
+    [Fact]
+    public void ThrowOnUnknownChildren_WhenAllowedKeysIsNull_Throws()
+    {
+        var section = CreateSection([]);
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            section.ThrowOnUnknownChildren(null!)
+        );
+
+        Assert.Equal("allowedKeys", exception.ParamName);
+    }
+
+    [Fact]
+    public void ThrowOnUnknownChildren_WhenEveryChildIsAllowed_DoesNotThrow()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?>
+            {
+                ["Sample:Mail:Host"] = "smtp.example.com",
+                ["Sample:queue:Size"] = "3",
+            }
+        );
+        string[] allowedKeys = ["Mail", "Queue"];
+
+        var exception = Record.Exception(() => section.ThrowOnUnknownChildren(allowedKeys));
+
+        Assert.Null(exception);
+    }
+
+    [Fact]
+    public void ThrowOnUnknownChildren_WhenChildrenAreNotAllowed_ListsEachByItsFullPath()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?>
+            {
+                ["Sample:Mail:Host"] = "smtp.example.com",
+                ["Sample:Qeue:Size"] = "3",
+                ["Sample:Extra"] = "secret",
+            }
+        );
+        string[] allowedKeys = ["Mail", "Queue"];
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.ThrowOnUnknownChildren(allowedKeys)
+        );
+
+        string[] expectedLines =
+        [
+            "The configuration section 'Sample' has keys that no options type takes:",
+            "- 'Sample:Extra'",
+            "- 'Sample:Qeue'",
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
+    }
+
+    #endregion
+
     private static IConfigurationSection CreateSection(Dictionary<string, string?> data)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(data).Build();

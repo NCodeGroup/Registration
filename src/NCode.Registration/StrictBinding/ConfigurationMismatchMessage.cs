@@ -35,6 +35,23 @@ internal static class ConfigurationMismatchMessage
     }
 
     /// <summary>
+    /// Formats a header that names the section, then one line per key path that no options type takes, ordered by path.
+    /// </summary>
+    /// <param name="sectionPath">The configuration path of the section that was checked.</param>
+    /// <param name="keyPaths">The configuration paths of the unknown keys, in any order.</param>
+    /// <returns>The message, one line per key path after the header, which never includes a configuration value.</returns>
+    public static string FormatUnknownChildren(string sectionPath, IEnumerable<string> keyPaths)
+    {
+        var header =
+            $"The configuration section '{sectionPath}' has keys that no options type takes:";
+
+        var orderedPaths = keyPaths.Order(StringComparer.OrdinalIgnoreCase);
+        var lines = orderedPaths.Select(path => $"- '{path}'");
+        var allLines = lines.Prepend(header);
+        return string.Join(Environment.NewLine, allLines);
+    }
+
+    /// <summary>
     /// Names a type without its namespace, with generic arguments in angle brackets and a nullable value type with
     /// <c>?</c>, such as <c>List&lt;String&gt;</c> or <c>Int32?</c>.
     /// </summary>

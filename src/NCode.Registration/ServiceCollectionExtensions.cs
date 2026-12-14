@@ -3,8 +3,14 @@
 
 using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using NCode.Registration.Logging;
+using NCode.Registration.StrictBinding;
 
 namespace NCode.Registration;
 
@@ -422,5 +428,108 @@ public static class ServiceCollectionExtensions
 
             return serviceCollection.NewBuilder<TMarker>();
         }
+
+        /// <summary>
+        /// Adds the <typeparamref name="TOptions"/> options under the default name, bound to
+        /// <paramref name="section"/> as <c>BindStrictly</c> binds them and validated as the host starts. A reload
+        /// reaches <see cref="IOptionsMonitor{TOptions}"/> only once the options bind and validate; otherwise it is
+        /// logged at Error and the monitor keeps its previous options.
+        /// </summary>
+        /// <typeparam name="TOptions">The type of the options.</typeparam>
+        /// <param name="section">The configuration section to bind the options to.</param>
+        /// <returns>The <see cref="OptionsBuilder{TOptions}"/> to add more configuration or validation.</returns>
+        [PublicAPI]
+        [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
+        [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
+        public OptionsBuilder<TOptions> AddStrictOptions<
+            [DynamicallyAccessedMembers(
+                DynamicallyAccessedMemberTypes.PublicParameterlessConstructor
+            )]
+                TOptions
+        >(IConfigurationSection section)
+            where TOptions : class
+        {
+            ArgumentNullException.ThrowIfNull(serviceCollection);
+
+            return serviceCollection.AddStrictOptions<TOptions>(Options.DefaultName, section);
+        }
+
+        /// <summary>
+        /// Adds the <typeparamref name="TOptions"/> options under <paramref name="name"/>, bound, validated and
+        /// reloaded as the overload without a name does.
+        /// </summary>
+        /// <typeparam name="TOptions">The type of the options.</typeparam>
+        /// <param name="name">The name of the options.</param>
+        /// <param name="section">The configuration section to bind the options to.</param>
+        /// <returns>The <see cref="OptionsBuilder{TOptions}"/> to add more configuration or validation.</returns>
+        [PublicAPI]
+        [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
+        [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
+        public OptionsBuilder<TOptions> AddStrictOptions<
+            [DynamicallyAccessedMembers(
+                DynamicallyAccessedMemberTypes.PublicParameterlessConstructor
+            )]
+                TOptions
+        >(string name, IConfigurationSection section)
+            where TOptions : class
+        {
+            ArgumentNullException.ThrowIfNull(serviceCollection);
+            ArgumentNullException.ThrowIfNull(name);
+            ArgumentNullException.ThrowIfNull(section);
+
+            var optionsBuilder = serviceCollection.AddOptions<TOptions>(name);
+            optionsBuilder.Configure(options => section.BindStrictly(options));
+            optionsBuilder.ValidateOnStart();
+            serviceCollection.AddSingleton<IOptionsChangeTokenSource<TOptions>>(serviceProvider =>
+                CreateChangeTokenSource<TOptions>(serviceProvider, name, section)
+            );
+            return optionsBuilder;
+        }
+
+        /// <summary>
+        /// Registers <typeparamref name="TValidator"/> as a singleton <see cref="IValidateOptions{TOptions}"/>, one
+        /// of several validators of the <typeparamref name="TOptions"/> options, unless it is already registered for
+        /// them, as <c>TryAddEnumerableSingleton</c> does.
+        /// </summary>
+        /// <typeparam name="TOptions">The type of the options the validator validates.</typeparam>
+        /// <typeparam name="TValidator">The validator type.</typeparam>
+        /// <returns>The <see cref="IServiceCollection"/> instance for chaining additional calls.</returns>
+        [PublicAPI]
+        public IServiceCollection AddOptionsValidator<
+            TOptions,
+            [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)]
+                TValidator
+        >()
+            where TOptions : class
+            where TValidator : class, IValidateOptions<TOptions>
+        {
+            ArgumentNullException.ThrowIfNull(serviceCollection);
+
+            return serviceCollection.TryAddEnumerableSingleton<
+                IValidateOptions<TOptions>,
+                TValidator
+            >();
+        }
+    }
+
+    /// <summary>
+    /// Creates the change token source of strictly bound options from the services that the container holds.
+    /// </summary>
+    /// <typeparam name="TOptions">The type of the options.</typeparam>
+    /// <param name="serviceProvider">The container to resolve the options factory and the logger from.</param>
+    /// <param name="name">The name of the options.</param>
+    /// <param name="section">The configuration section whose reloads the source follows.</param>
+    /// <returns>The new change token source.</returns>
+    private static StrictOptionsChangeTokenSource<TOptions> CreateChangeTokenSource<
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
+            TOptions
+    >(IServiceProvider serviceProvider, string name, IConfigurationSection section)
+        where TOptions : class
+    {
+        var optionsFactory = serviceProvider.GetRequiredService<IOptionsFactory<TOptions>>();
+        var loggerFactory = serviceProvider.GetService<ILoggerFactory>()
+            ?? NullLoggerFactory.Instance;
+        var logger = loggerFactory.CreateLogger(Log.StrictOptionsCategory);
+        return new StrictOptionsChangeTokenSource<TOptions>(name, section, optionsFactory, logger);
     }
 }

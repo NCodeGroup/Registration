@@ -35,6 +35,28 @@ public sealed class ConfigurationMismatchMessageTests
 
     #endregion
 
+    #region FormatUnknownChildren Tests
+
+    [Fact]
+    public void FormatUnknownChildren_WhenPathsAreUnordered_ListsThemByPathIgnoringCase()
+    {
+        string[] keyPaths = ["Identity:b", "Identity:C", "Identity:A"];
+
+        var message = ConfigurationMismatchMessage.FormatUnknownChildren("Identity", keyPaths);
+
+        string[] expectedLines =
+        [
+            "The configuration section 'Identity' has keys that no options type takes:",
+            "- 'Identity:A'",
+            "- 'Identity:b'",
+            "- 'Identity:C'",
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, message);
+    }
+
+    #endregion
+
     #region TypeName Tests
 
     [Theory]

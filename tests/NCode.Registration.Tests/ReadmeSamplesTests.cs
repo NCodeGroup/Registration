@@ -130,4 +130,38 @@ public sealed class ReadmeSamplesTests
     }
 
     #endregion
+
+    #region Strict Options Tests
+
+    [Fact]
+    public async Task StrictOptions_WhenTheSectionsMatch_BindsTheGreetingAndRegistersTheValidator()
+    {
+        var services = new ServiceCollection();
+        var configuration = CreateConfiguration("App:Greeting:Greeting", "Hi");
+
+        // begin-snippet: StrictOptions
+        var appSection = configuration.GetSection("App");
+        appSection.ThrowOnUnknownChildren(["Greeting", "Clock"]);
+
+        var greetingSection = appSection.GetSection("Greeting");
+        services.AddStrictOptions<GreetingOptions>(greetingSection);
+        services.AddOptionsValidator<GreetingOptions, GreetingOptionsValidator>();
+        // end-snippet
+
+        var providerOptions = new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true,
+        };
+        await using var provider = services.BuildServiceProvider(providerOptions);
+        var startupValidator = provider.GetRequiredService<IStartupValidator>();
+        startupValidator.Validate();
+        var options = provider.GetRequiredService<IOptions<GreetingOptions>>();
+        var validators = provider.GetServices<IValidateOptions<GreetingOptions>>();
+        var validator = Assert.Single(validators);
+        Assert.Equal("Hi", options.Value.Greeting);
+        Assert.IsType<GreetingOptionsValidator>(validator);
+    }
+
+    #endregion
 }
