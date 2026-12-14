@@ -26,12 +26,12 @@ suppresses no trim or AOT warning
 ## Design Rules
 
 - Decisions the design rests on are recorded in [decisions/](decisions/README.md).
-- v1.0.0 freezes the public API that ADR-1009 to ADR-1014 decide, once NCode.Jose, NCode.Secrets and NCode.Identity
-  build and pass their tests against its release candidate
+- The public API is stable from v1.0.0, the package's first stable release: it is the API ADR-1009 to ADR-1014
+  decide, frozen once NCode.Jose, NCode.Secrets and NCode.Identity build against its release candidate
   ([ADR-1015](decisions/1015-v1-0-0-freezes-the-api-these-records-decide-once-jose-secrets-and-identity-build-against-its-candidate.md),
-  [#45](https://github.com/NCodeGroup/Registration/issues/45),
-  [#46](https://github.com/NCodeGroup/Registration/issues/46)); [api-compatibility.md](api-compatibility.md) says how
-  the API evolves.
+  [ADR-1024](decisions/1024-v1-0-0-is-the-first-stable-release-and-every-compatibility-rule-binds-from-its-tag.md),
+  [#45](https://github.com/NCodeGroup/Registration/issues/45)), and [api-compatibility.md](api-compatibility.md)
+  says how it evolves.
 - Warnings are errors ([ADR-0100](decisions/project-template/0100-warnings-are-errors-in-every-project.md)), and
   disallowed APIs are banned at build time
   ([ADR-0102](decisions/project-template/0102-disallowed-apis-are-banned-at-build-time.md)).
