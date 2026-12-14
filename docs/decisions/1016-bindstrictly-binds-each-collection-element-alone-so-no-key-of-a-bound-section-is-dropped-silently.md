@@ -1,6 +1,6 @@
 # 1016. BindStrictly binds each collection element alone, so no key of a bound section is dropped silently
 
-- **Status:** Accepted (amended by 1018)
+- **Status:** Accepted (amended by 1018 and 1021)
 - **Date:** 2026-12-14
 - **Deciders:** NCode Group
 - **Amends:** 1013

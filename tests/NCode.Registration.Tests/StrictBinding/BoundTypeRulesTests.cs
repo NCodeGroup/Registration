@@ -275,7 +275,7 @@ public sealed class BoundTypeRulesTests
 
     #endregion
 
-    #region CanConvertKey Tests
+    #region TryConvertKey Tests
 
     [Theory]
     [InlineData(typeof(Dictionary<int, string>), "42")]
@@ -284,11 +284,11 @@ public sealed class BoundTypeRulesTests
     [InlineData(typeof(Dictionary<DayOfWeek, string>), "3")]
     [InlineData(typeof(Dictionary<string, int>), "anything")]
     [InlineData(typeof(List<string>), "anything")]
-    public void CanConvertKey_WhenBinderTakesTheKey_ReturnsTrue(Type type, string key)
+    public void TryConvertKey_WhenBinderTakesTheKey_ReturnsTrue(Type type, string key)
     {
-        var canConvert = BoundTypeRules.CanConvertKey(type, key);
+        var converts = BoundTypeRules.TryConvertKey(type, key, out _);
 
-        Assert.True(canConvert);
+        Assert.True(converts);
     }
 
     [Theory]
@@ -299,11 +299,93 @@ public sealed class BoundTypeRulesTests
     [InlineData(typeof(IReadOnlyDictionary<long, string>), "many")]
     [InlineData(typeof(Dictionary<DayOfWeek, string>), "someday")]
     [InlineData(typeof(Dictionary<Guid, int>), "6f9619ff-8b86-d011-b42d-00c04fc964ff")]
-    public void CanConvertKey_WhenBinderDropsTheKey_ReturnsFalse(Type type, string key)
+    public void TryConvertKey_WhenBinderDropsTheKey_ReturnsFalse(Type type, string key)
     {
-        var canConvert = BoundTypeRules.CanConvertKey(type, key);
+        var converts = BoundTypeRules.TryConvertKey(type, key, out _);
 
-        Assert.False(canConvert);
+        Assert.False(converts);
+    }
+
+    [Theory]
+    [InlineData(typeof(Dictionary<string, int>), "Name", "Name")]
+    [InlineData(typeof(Dictionary<DayOfWeek, string>), "monday", DayOfWeek.Monday)]
+    [InlineData(typeof(Dictionary<DayOfWeek, string>), "3", DayOfWeek.Wednesday)]
+    [InlineData(typeof(Dictionary<int, string>), "42", 42)]
+    [InlineData(typeof(IReadOnlyDictionary<long, string>), "42", 42L)]
+    public void TryConvertKey_WhenBinderTakesADictionaryKey_ReturnsTheKeyItLooksUp(
+        Type type,
+        string key,
+        object expected
+    )
+    {
+        // Only the key is asserted here; the tests above assert the result.
+        _ = BoundTypeRules.TryConvertKey(type, key, out var convertedKey);
+
+        Assert.Equal(expected, convertedKey);
+    }
+
+    [Theory]
+    [InlineData(typeof(List<string>), "anything")]
+    [InlineData(typeof(Dictionary<int, string>), "many")]
+    public void TryConvertKey_WhenTypeIsNotADictionaryOrKeyIsDropped_ReturnsNoKey(
+        Type type,
+        string key
+    )
+    {
+        // Only the key is asserted here; the tests above assert the result.
+        _ = BoundTypeRules.TryConvertKey(type, key, out var convertedKey);
+
+        Assert.Null(convertedKey);
+    }
+
+    #endregion
+
+    #region FindDictionaryInterface Tests
+
+    [Theory]
+    [InlineData(typeof(Dictionary<string, int>))]
+    [InlineData(typeof(IDictionary<string, int>))]
+    [InlineData(typeof(ImmutableDictionary<string, int>))]
+    public void FindDictionaryInterface_WhenTypeIsADictionary_ReturnsTheInterface(Type type)
+    {
+        var found = BoundTypeRules.FindDictionaryInterface(type);
+
+        Assert.Equal(typeof(IDictionary<string, int>), found);
+    }
+
+    [Theory]
+    [InlineData(typeof(IReadOnlyDictionary<string, int>))]
+    [InlineData(typeof(List<int>))]
+    public void FindDictionaryInterface_WhenTypeDoesNotImplementIt_ReturnsNull(Type type)
+    {
+        var found = BoundTypeRules.FindDictionaryInterface(type);
+
+        Assert.Null(found);
+    }
+
+    #endregion
+
+    #region IsReadOnlyDictionaryInterface Tests
+
+    [Fact]
+    public void IsReadOnlyDictionaryInterface_WhenTypeIsTheInterface_ReturnsTrue()
+    {
+        var isReadOnly = BoundTypeRules.IsReadOnlyDictionaryInterface(
+            typeof(IReadOnlyDictionary<string, int>)
+        );
+
+        Assert.True(isReadOnly);
+    }
+
+    [Theory]
+    [InlineData(typeof(Dictionary<string, int>))]
+    [InlineData(typeof(IDictionary<string, int>))]
+    [InlineData(typeof(ReadOnlyDictionary<string, int>))]
+    public void IsReadOnlyDictionaryInterface_WhenTypeIsAnotherType_ReturnsFalse(Type type)
+    {
+        var isReadOnly = BoundTypeRules.IsReadOnlyDictionaryInterface(type);
+
+        Assert.False(isReadOnly);
     }
 
     #endregion

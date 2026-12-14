@@ -17,7 +17,7 @@ namespace NCode.Registration.StrictBinding;
 /// </param>
 /// <param name="findHoldsValue">Finds whether the property holds a value, or null when the finder can't tell.</param>
 /// <param name="findInstance">Finds the object the child keys bind onto, or null when none or unknown.</param>
-// See ADR-1018 decisions 3, 5 and 6, and ADR-1020 decisions 1, 2, 4 and 5.
+// See ADR-1018 decisions 3, 5 and 6, ADR-1020 decisions 1, 2, 4 and 5, and ADR-1021 decisions 2 and 4.
 internal class BindingTarget(
     bool isReadOnly,
     Func<bool?> findHoldsValue,
@@ -49,6 +49,22 @@ internal class BindingTarget(
         );
 
     /// <summary>
+    /// Creates the target of a key whose value a dictionary already holds, which the binder binds onto, calling no
+    /// constructor, and can assign through the dictionary's indexer.
+    /// </summary>
+    /// <param name="value">The value the dictionary holds under the key.</param>
+    /// <returns>The target, which holds the value.</returns>
+    // See ADR-1021 decision 2.
+    public static BindingTarget Entry(object value) =>
+        new(isReadOnly: false, static () => true, () => value);
+
+    /// <summary>
+    /// Gets whether the binder can assign the section's object: <see langword="false" /> for the bound instance and for
+    /// the value of a property with no setter.
+    /// </summary>
+    public bool CanAssign => !IsReadOnly;
+
+    /// <summary>
     /// Gets whether the binder binds onto an instance that exists before the bind, so it never calls a constructor:
     /// the instance bound, the value of a property with no setter, or a value that a property with a setter holds.
     /// </summary>
@@ -66,6 +82,13 @@ internal class BindingTarget(
     /// finder can't tell.
     /// </summary>
     public object? Instance => InstanceSource.Value;
+
+    /// <summary>
+    /// Gets the name of the property whose value the target is, for the reason of a key that the binder drops because
+    /// the property has no setter; null for the bound instance, an element, a constructor parameter and a value a
+    /// dictionary holds.
+    /// </summary>
+    public string? MemberName { get; init; }
 
     /// <summary>
     /// Gets whether the binder can't assign the section's object, so it binds only onto one that exists.
@@ -103,7 +126,10 @@ internal class BindingTarget(
             isReadOnly: !member.HasSetter,
             () => HoldsPropertyValue(held),
             () => FindPropertyInstance(member, section, held)
-        );
+        )
+        {
+            MemberName = member.Name,
+        };
     }
 
     /// <summary>

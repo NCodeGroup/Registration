@@ -1,6 +1,6 @@
 # 1020. BindStrictly compares the keys under an object a property holds with that object's own properties
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1021)
 - **Date:** 2026-12-14
 - **Deciders:** NCode Group
 - **Amends:** 1018 and 1019

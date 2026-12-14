@@ -24,6 +24,16 @@ public sealed class BindingTargetTests
         Assert.Same(instance, target.Instance);
     }
 
+    [Fact]
+    public void Existing_WhenCalled_ReturnsATargetThatCannotBeAssigned()
+    {
+        var instance = new HolderOptions();
+
+        var target = BindingTarget.Existing(instance);
+
+        Assert.False(target.CanAssign);
+    }
+
     #endregion
 
     #region Created Tests
@@ -49,6 +59,42 @@ public sealed class BindingTargetTests
 
         var wrapper = Assert.IsType<RecordWrapper>(target.Instance);
         Assert.Equal(2, wrapper.Count);
+    }
+
+    #endregion
+
+    #region Entry Tests
+
+    [Fact]
+    public void Entry_WhenCalled_ReturnsATargetThatHoldsTheValue()
+    {
+        var value = new GuardedOptions();
+
+        var target = BindingTarget.Entry(value);
+
+        Assert.True(target.HasInstance);
+        Assert.True(target.HoldsValue);
+        Assert.Same(value, target.Instance);
+    }
+
+    [Fact]
+    public void Entry_WhenCalled_ReturnsATargetThatCanBeAssigned()
+    {
+        var value = new GuardedOptions();
+
+        var target = BindingTarget.Entry(value);
+
+        Assert.True(target.CanAssign);
+    }
+
+    [Fact]
+    public void Entry_WhenCalled_ReturnsATargetThatNamesNoProperty()
+    {
+        var value = new GuardedOptions();
+
+        var target = BindingTarget.Entry(value);
+
+        Assert.Null(target.MemberName);
     }
 
     #endregion
@@ -121,6 +167,42 @@ public sealed class BindingTargetTests
         Assert.True(memberTarget.HasInstance);
         Assert.False(memberTarget.HoldsValue);
         Assert.Null(memberTarget.Instance);
+    }
+
+    [Fact]
+    public void ForMember_WhenPropertyHasNoSetter_ReturnsATargetThatCannotBeAssigned()
+    {
+        var target = BindingTarget.Existing(new HolderOptions());
+        var member = GetMember(typeof(HolderOptions), nameof(HolderOptions.Absent));
+        var section = CreateSection([]);
+
+        var memberTarget = target.ForMember(member, section);
+
+        Assert.False(memberTarget.CanAssign);
+    }
+
+    [Fact]
+    public void ForMember_WhenMemberIsAProperty_ReturnsATargetThatNamesIt()
+    {
+        var target = BindingTarget.Existing(new HolderOptions());
+        var member = GetMember(typeof(HolderOptions), nameof(HolderOptions.Held));
+        var section = CreateSection([]);
+
+        var memberTarget = target.ForMember(member, section);
+
+        Assert.Equal(nameof(HolderOptions.Held), memberTarget.MemberName);
+    }
+
+    [Fact]
+    public void ForMember_WhenMemberIsAConstructorParameter_ReturnsATargetThatNamesNoProperty()
+    {
+        var target = BindingTarget.Existing(new HolderOptions());
+        var member = new ConfigurationMember("guarded", typeof(GuardedOptions), true, null);
+        var section = CreateSection([]);
+
+        var memberTarget = target.ForMember(member, section);
+
+        Assert.Null(memberTarget.MemberName);
     }
 
     [Fact]

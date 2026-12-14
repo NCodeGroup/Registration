@@ -9,9 +9,10 @@ namespace NCode.Registration.StrictBinding;
 /// <summary>
 /// Finds every key of a configuration section, at any depth, that a bound type can't take as the configuration binder
 /// binds it. It binds each element of a collection alone, to find an element that the binder leaves out, and the
-/// section of a property whose value the binder creates, to find a type the binder can't create.
+/// section of a property whose value the binder creates, to find a type the binder can't create, and reads the value
+/// a dictionary holds under each key, as the binder does, to compare the keys under it with that value's own type.
 /// </summary>
-// See ADR-1013, ADR-1016, ADR-1018, ADR-1019 and ADR-1020.
+// See ADR-1013, ADR-1016, ADR-1018, ADR-1019, ADR-1020 and ADR-1021.
 internal class ConfigurationMismatchFinder
 {
     /// <summary>
@@ -30,22 +31,41 @@ internal class ConfigurationMismatchFinder
         var finder = new ConfigurationMismatchFinder();
         var boundType = instance.GetType();
         var target = BindingTarget.Existing(instance);
-        finder.FindInSection(section, boundType, target, canAssign: false);
+        finder.FindInSection(section, boundType, target);
         return finder.Mismatches ?? (IReadOnlyList<ConfigurationMismatch>)[];
     }
 
     /// <summary>
     /// Says whether the binder can fill the object that a property with no setter already holds: it binds the keys of
-    /// a value type onto a copy that it discards, since it can't assign the copy to the property.
+    /// a value type onto a copy that it discards, since it can't assign the copy to the property, and copies a
+    /// read-only collection interface, of which it keeps only the values a read-only dictionary holds.
     /// </summary>
     /// <param name="type">The type of the property.</param>
     /// <returns><see langword="true" /> when the binder binds child keys into the held object.</returns>
-    // See ADR-1020 decision 3.
+    // See ADR-1020 decision 3 and ADR-1021 decision 4.
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     private static bool CanFillInPlace(Type type) =>
         !type.IsValueType
         && !BoundTypeRules.IsBoundFromValue(type)
-        && BoundTypeRules.CanAddInPlace(type);
+        && (
+            BoundTypeRules.CanAddInPlace(type) || BoundTypeRules.IsReadOnlyDictionaryInterface(type)
+        );
+
+    /// <summary>
+    /// Says whether the binder keeps the value a dictionary holds under a key, binding onto it without assigning it
+    /// through the indexer: a held value that isn't a value type, of a value type it doesn't copy or convert to.
+    /// </summary>
+    /// <param name="section">The configuration section of the dictionary's key.</param>
+    /// <param name="valueType">The dictionary's value type.</param>
+    /// <param name="entry">The value the dictionary holds under the key; null when it holds none.</param>
+    /// <returns><see langword="true" /> when the binder keeps the held value.</returns>
+    // See ADR-1021 decision 4.
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
+    private static bool KeepsEntry(IConfigurationSection section, Type valueType, object? entry) =>
+        entry is not null
+        && !entry.GetType().IsValueType
+        && BoundTypeRules.CanAddInPlace(valueType)
+        && (section.Value is null || !BoundTypeRules.IsBoundFromValue(valueType));
 
     /// <summary>
     /// Gets the reason for a key that the bound type takes no value or child keys for.
@@ -115,35 +135,41 @@ internal class ConfigurationMismatchFinder
     }
 
     /// <summary>
-    /// Finds the type of a collection that the binder adds a section's child keys to and can't add to: the collection
-    /// that the section's property, or the bound instance, holds, unless the binder assigns a copy of it, as it does
-    /// for an array or a read-only collection interface when it can assign one.
+    /// Finds the reason for a key whose value the binder can't keep in its collection: a declared immutable, frozen or
+    /// read-only collection, a held one that can't be added to, or a dictionary copy that no setter takes.
     /// </summary>
-    /// <param name="type">The collection type the section binds to, as its property or the bound instance has it.</param>
-    /// <param name="target">The object the binder binds the section's child keys onto.</param>
-    /// <param name="canAssign">Whether the binder can assign the section's value.</param>
-    /// <returns>
-    /// The held collection's type when its <c>ICollection&lt;T&gt;.IsReadOnly</c> is <see langword="true" />;
-    /// <see langword="null" /> when the binder can add the keys, or when the property holds no collection or the finder
-    /// can't tell.
-    /// </returns>
-    // See ADR-1019 decisions 2 and 3.
+    /// <param name="collection">The collection the keys bind into.</param>
+    /// <returns>The reason; <see langword="null" /> when the binder keeps every value it binds for a key.</returns>
+    /// <exception cref="System.Reflection.TargetInvocationException">
+    /// The collection's <c>IsReadOnly</c> threw.
+    /// </exception>
+    // See ADR-1016 decision 3, ADR-1019 decisions 2 and 3, and ADR-1021 decision 4.
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
-    private static Type? FindReadOnlyHeldType(Type type, BindingTarget target, bool canAssign)
+    private static string? FindLostReason(CollectionTarget collection)
     {
-        if (canAssign && !BoundTypeRules.CanAddInPlace(type))
+        var type = collection.Type;
+        if (BoundTypeRules.IsFixedCollection(type))
         {
-            // The binder adds the keys to a copy of the held collection, which it assigns.
-            return null;
+            var typeName = ConfigurationMismatchMessage.TypeName(type);
+            return UnknownKeyReason(typeName);
         }
 
-        var held = target.HoldsValue == true ? target.Instance : null;
-        if (held is null || !BoundTypeRules.IsReadOnlyCollection(type, held))
+        var readOnlyType = collection.FindReadOnlyType();
+        if (readOnlyType is not null)
         {
-            return null;
+            // The held collection's Add, or its indexer, throws.
+            var readOnlyTypeName = ConfigurationMismatchMessage.TypeName(readOnlyType);
+            return HeldCollectionReason(readOnlyTypeName);
         }
 
-        return held.GetType();
+        var target = collection.Target;
+        if (collection.IsCopied && !target.CanAssign && target.MemberName is { } memberName)
+        {
+            // A property with no setter can't take the copy the binder binds the keys into.
+            return NoSetterReason(memberName);
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -175,19 +201,12 @@ internal class ConfigurationMismatchFinder
     /// </summary>
     /// <param name="section">The configuration section to compare.</param>
     /// <param name="type">The type the section binds to, as its property, parameter or collection declares it.</param>
-    /// <param name="target">The object the binder binds the section's child keys onto.</param>
-    /// <param name="canAssign">
-    /// Whether the binder can assign the section's value: <see langword="false" /> for the bound instance and for a
-    /// property with no setter.
+    /// <param name="target">
+    /// The object the binder binds the section's child keys onto, which says whether the binder can assign it.
     /// </param>
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
-    private void FindInSection(
-        IConfigurationSection section,
-        Type type,
-        BindingTarget target,
-        bool canAssign
-    )
+    private void FindInSection(IConfigurationSection section, Type type, BindingTarget target)
     {
         if (type == typeof(IConfigurationSection))
         {
@@ -222,8 +241,8 @@ internal class ConfigurationMismatchFinder
         if (BoundTypeRules.TryGetElementType(type, out var elementType))
         {
             // The binder binds a collection by the section's own type, whatever the object its property holds.
-            var readOnlyHeldType = FindReadOnlyHeldType(type, target, canAssign);
-            FindInElements(children, type, elementType, readOnlyHeldType);
+            var collection = new CollectionTarget(type, elementType, target);
+            FindInElements(children, collection);
             return;
         }
 
@@ -244,68 +263,111 @@ internal class ConfigurationMismatchFinder
     }
 
     /// <summary>
-    /// Compares child keys with the collection type they bind into, compares the value and child keys of each key
-    /// the collection takes with its element type, and binds each such element that holds no mismatch alone, to
-    /// find one the binder leaves out.
+    /// Compares child keys with the collection they bind into: a key with the value a dictionary holds under it, and
+    /// otherwise with the element type, as an element the binder creates.
     /// </summary>
     /// <param name="children">The child keys to compare.</param>
-    /// <param name="type">The collection type the keys bind into.</param>
-    /// <param name="elementType">The collection's element type, or a dictionary's value type.</param>
-    /// <param name="readOnlyHeldType">
-    /// The type of the held collection that the binder adds the keys to and can't add to; <see langword="null" /> when
-    /// it can add them.
-    /// </param>
+    /// <param name="collection">The collection the keys bind into.</param>
+    // See ADR-1021 decisions 1 to 4.
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
-    private void FindInElements(
-        List<IConfigurationSection> children,
-        Type type,
-        Type elementType,
-        Type? readOnlyHeldType
-    )
+    private void FindInElements(List<IConfigurationSection> children, CollectionTarget collection)
     {
-        var takesNoKey =
-            BoundTypeRules.IsFixedCollection(type) || BoundTypeRules.IsUnboundSet(type);
-        var typeName = ConfigurationMismatchMessage.TypeName(type);
-        string? heldReason = null;
-        if (readOnlyHeldType is not null)
-        {
-            var heldTypeName = ConfigurationMismatchMessage.TypeName(readOnlyHeldType);
-            heldReason = HeldCollectionReason(heldTypeName);
-        }
-
+        var type = collection.Type;
+        var elementType = collection.ElementType;
+        var isUnboundSet = BoundTypeRules.IsUnboundSet(type);
+        var lostReason = FindLostReason(collection);
         foreach (var child in children)
         {
-            if (takesNoKey || !BoundTypeRules.CanConvertKey(type, child.Key))
+            if (isUnboundSet || !BoundTypeRules.TryConvertKey(type, child.Key, out var key))
             {
                 // The binder drops a key it can't add to the collection, with its value and child keys.
+                var typeName = ConfigurationMismatchMessage.TypeName(type);
                 var reason = UnknownKeyReason(typeName);
                 AddMismatch(child.Path, reason);
                 continue;
             }
 
-            if (heldReason is not null)
+            var entry = key is null ? null : collection.FindEntry(key);
+            if (lostReason is not null && !KeepsEntry(child, elementType, entry))
             {
-                // The held collection's Add throws, so the binder drops the key with its value and child keys.
-                AddMismatch(child.Path, heldReason);
+                // The binder drops the key, with its value and child keys, since it can't keep its value.
+                AddMismatch(child.Path, lostReason);
                 continue;
             }
 
-            var countBefore = MismatchCount;
-            var elementTarget = BindingTarget.Created(elementType, child);
-            FindInSection(child, elementType, elementTarget, canAssign: true);
-            if (MismatchCount != countBefore)
+            if (entry is null)
             {
-                // Binding an element that holds a mismatch raises that mismatch again, so it isn't bound alone.
-                continue;
+                FindInElement(child, elementType);
             }
+            else
+            {
+                FindInEntry(child, elementType, entry);
+            }
+        }
+    }
 
-            if (ConfigurationElementProbe.IsLeftOut(child, elementType))
-            {
-                var elementTypeName = ConfigurationMismatchMessage.TypeName(elementType);
-                var reason = CannotCreateReason(elementTypeName);
-                AddMismatch(child.Path, reason);
-            }
+    /// <summary>
+    /// Compares a key whose value the binder creates with the element type, and binds the element alone when it holds
+    /// no mismatch, to find one the binder leaves out.
+    /// </summary>
+    /// <param name="section">The configuration section of the element's key.</param>
+    /// <param name="elementType">The collection's element type, or a dictionary's value type.</param>
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
+    [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
+    private void FindInElement(IConfigurationSection section, Type elementType)
+    {
+        var countBefore = MismatchCount;
+        var target = BindingTarget.Created(elementType, section);
+        FindInSection(section, elementType, target);
+        if (MismatchCount != countBefore)
+        {
+            // Binding an element that holds a mismatch raises that mismatch again, so it isn't bound alone.
+            return;
+        }
+
+        if (ConfigurationElementProbe.IsLeftOut(section, elementType))
+        {
+            var elementTypeName = ConfigurationMismatchMessage.TypeName(elementType);
+            var reason = CannotCreateReason(elementTypeName);
+            AddMismatch(section.Path, reason);
+        }
+    }
+
+    /// <summary>
+    /// Compares a key that a dictionary holds a value under with that value's own type, which the binder binds onto
+    /// without a constructor, and binds the key onto a copy to raise a setter's exception, which the binder drops.
+    /// </summary>
+    /// <param name="section">The configuration section of the dictionary's key.</param>
+    /// <param name="valueType">The dictionary's value type.</param>
+    /// <param name="entry">The value the dictionary holds under the key.</param>
+    // See ADR-1021 decisions 2 and 5.
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
+    [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
+    private void FindInEntry(IConfigurationSection section, Type valueType, object entry)
+    {
+        var countBefore = MismatchCount;
+        var target = BindingTarget.Entry(entry);
+        FindInSection(section, valueType, target);
+        if (MismatchCount != countBefore)
+        {
+            // Binding a value that holds a mismatch raises that mismatch again, so it isn't bound alone.
+            return;
+        }
+
+        var entryType = entry.GetType();
+        if (
+            BoundTypeRules.IsBoundFromValue(entryType)
+            || BoundTypeRules.TryGetElementType(entryType, out _)
+        )
+        {
+            // The binder converts such a value, or binds its elements, which the finder checked.
+            return;
+        }
+
+        if (section.GetChildren().Any())
+        {
+            ConfigurationElementProbe.RaiseForEntry(section, entryType);
         }
     }
 
@@ -369,7 +431,7 @@ internal class ConfigurationMismatchFinder
     )
     {
         var countBefore = MismatchCount;
-        FindInSection(section, member.MemberType, target, canAssign: true);
+        FindInSection(section, member.MemberType, target);
         if (MismatchCount != countBefore)
         {
             // Binding a member that holds a mismatch raises that mismatch again, so it isn't bound alone.
@@ -420,6 +482,6 @@ internal class ConfigurationMismatchFinder
         }
 
         // The binder fills the object that a property with no setter already holds.
-        FindInSection(section, member.MemberType, target, canAssign: false);
+        FindInSection(section, member.MemberType, target);
     }
 }
