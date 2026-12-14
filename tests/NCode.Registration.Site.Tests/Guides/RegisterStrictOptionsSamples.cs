@@ -53,6 +53,41 @@ public sealed class RegisterStrictOptionsSamples
 
     #endregion
 
+    #region Named Options Samples
+
+    [Fact]
+    public async Task SiteStrictNamedSample_Runs()
+    {
+        var data = new Dictionary<string, string?>
+        {
+            ["Queues:Orders:Capacity"] = "500",
+            ["Queues:Audit:Capacity"] = "50",
+        };
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(data)
+            .Build();
+
+        // begin-snippet: SiteStrictNamed
+        var services = new ServiceCollection();
+        var ordersSection = configuration.GetSection("Queues:Orders");
+        var auditSection = configuration.GetSection("Queues:Audit");
+
+        services.AddStrictOptions<QueueOptions>("orders", ordersSection);
+        services.AddStrictOptions<QueueOptions>("audit", auditSection);
+        // end-snippet
+
+        await using var provider = BuildProvider(services);
+        var startupValidator = provider.GetRequiredService<IStartupValidator>();
+        startupValidator.Validate();
+        var monitor = provider.GetRequiredService<IOptionsMonitor<QueueOptions>>();
+        var orders = monitor.Get("orders");
+        var audit = monitor.Get("audit");
+        Assert.Equal(500, orders.Capacity);
+        Assert.Equal(50, audit.Capacity);
+    }
+
+    #endregion
+
     #region Take A Reload Samples
 
     [Fact]
