@@ -283,16 +283,22 @@ internal static class BoundTypeRules
     }
 
     /// <summary>
-    /// Gets whether the binder converts a child key of a collection type to the key type of the dictionary it binds
-    /// the type as: it drops a key that doesn't convert to an enum or integer key type, and every key of a dictionary
-    /// keyed by any other type but a string.
+    /// Converts a child key of a collection type to the key that the binder looks up in the dictionary it binds the
+    /// type as: it drops a key that doesn't convert to an enum or integer key type, and every key of a dictionary keyed
+    /// by any other type but a string.
     /// </summary>
     /// <param name="type">A type the binder binds as a collection.</param>
     /// <param name="key">The child key.</param>
+    /// <param name="convertedKey">
+    /// The dictionary key: the child key itself for a string key, the enum value it names ignoring case, or the integer
+    /// it converts to; <see langword="null" /> when the binder doesn't bind the type as a dictionary or drops the key.
+    /// </param>
     /// <returns>Whether the binder adds the child key to the collection.</returns>
+    // See ADR-1021 decision 1.
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
-    public static bool CanConvertKey(Type type, string key)
+    public static bool TryConvertKey(Type type, string key, out object? convertedKey)
     {
+        convertedKey = null;
         var keyType = FindDictionaryKeyType(type);
         if (keyType is null)
         {
@@ -301,18 +307,24 @@ internal static class BoundTypeRules
 
         if (keyType.IsEnum)
         {
-            return Enum.TryParse(keyType, key, ignoreCase: true, out _);
+            return Enum.TryParse(keyType, key, ignoreCase: true, out convertedKey);
         }
 
         if (!IntegerKeyTypes.Contains(keyType))
         {
             // A string key needs no conversion, and the binder drops every key of a dictionary keyed by another type.
-            return keyType == typeof(string);
+            if (keyType != typeof(string))
+            {
+                return false;
+            }
+
+            convertedKey = key;
+            return true;
         }
 
         try
         {
-            Convert.ChangeType(key, keyType, CultureInfo.CurrentCulture);
+            convertedKey = Convert.ChangeType(key, keyType, CultureInfo.CurrentCulture);
             return true;
         }
         // The binder converts an integer key with Convert.ChangeType in the current culture and drops the key on any
@@ -322,6 +334,29 @@ internal static class BoundTypeRules
             return false;
         }
     }
+
+    /// <summary>
+    /// Finds the <c>IDictionary&lt;TKey, TValue&gt;</c> that a type is, or implements, through which the binder reads
+    /// the value a dictionary it binds in place holds under a key, with <c>TryGetValue</c>.
+    /// </summary>
+    /// <param name="type">A type the binder binds as a collection.</param>
+    /// <returns>The constructed interface, or null when the type doesn't implement it.</returns>
+    // See ADR-1021 decision 1.
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
+    public static Type? FindDictionaryInterface(Type type) =>
+        FindGenericInterface(type, typeof(IDictionary<,>));
+
+    /// <summary>
+    /// Gets whether a type is <c>IReadOnlyDictionary&lt;TKey, TValue&gt;</c>, whose held dictionary the binder copies,
+    /// with or without a setter, binding each key onto the value the copy holds under it.
+    /// </summary>
+    /// <param name="type">The type of a property, an element or a dictionary's value.</param>
+    /// <returns>Whether the type is a read-only dictionary interface.</returns>
+    // See ADR-1021 decision 4.
+    public static bool IsReadOnlyDictionaryInterface(Type type) =>
+        type.IsInterface
+        && type.IsConstructedGenericType
+        && type.GetGenericTypeDefinition() == typeof(IReadOnlyDictionary<,>);
 
     /// <summary>
     /// Finds a constructed generic interface that a type is, or implements.
@@ -367,16 +402,12 @@ internal static class BoundTypeRules
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     private static Type? FindDictionaryKeyType(Type type)
     {
-        if (
-            type.IsInterface
-            && type.IsConstructedGenericType
-            && type.GetGenericTypeDefinition() == typeof(IReadOnlyDictionary<,>)
-        )
+        if (IsReadOnlyDictionaryInterface(type))
         {
             return type.GenericTypeArguments[0];
         }
 
-        var dictionary = FindGenericInterface(type, typeof(IDictionary<,>));
+        var dictionary = FindDictionaryInterface(type);
         return dictionary?.GenericTypeArguments[0];
     }
 }

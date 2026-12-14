@@ -276,7 +276,7 @@ internal class ConfigurationMismatchFinder
 
         foreach (var child in children)
         {
-            if (takesNoKey || !BoundTypeRules.CanConvertKey(type, child.Key))
+            if (takesNoKey || !BoundTypeRules.TryConvertKey(type, child.Key, out _))
             {
                 // The binder drops a key it can't add to the collection, with its value and child keys.
                 var reason = UnknownKeyReason(typeName);
