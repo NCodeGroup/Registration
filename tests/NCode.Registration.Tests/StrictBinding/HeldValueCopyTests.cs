@@ -75,6 +75,17 @@ public sealed class HeldValueCopyTests
     }
 
     [Fact]
+    public void Create_WhenTypeHasNoPublicConstructor_ReturnsNull()
+    {
+        var section = CreateSection(new Dictionary<string, string?> { ["Sample:Port"] = "5" });
+        var held = HiddenEndpoint.Create();
+
+        var copy = HeldValueCopy.Create(section, held);
+
+        Assert.Null(copy);
+    }
+
+    [Fact]
     public void Create_WhenParameterNamesNoProperty_ReturnsNull()
     {
         var section = CreateSection(new Dictionary<string, string?> { ["Sample:Port"] = "5" });
@@ -154,6 +165,25 @@ public sealed class HeldValueCopyTests
         /// Gets or sets the port.
         /// </summary>
         public int Port { get; set; }
+    }
+
+    /// <summary>
+    /// An endpoint with no public constructor, which the binder can't create.
+    /// </summary>
+    private sealed class HiddenEndpoint
+    {
+        private HiddenEndpoint() { }
+
+        /// <summary>
+        /// Gets or sets the port.
+        /// </summary>
+        public int Port { get; set; }
+
+        /// <summary>
+        /// Creates an endpoint.
+        /// </summary>
+        /// <returns>The endpoint.</returns>
+        public static HiddenEndpoint Create() => new();
     }
 
     /// <summary>

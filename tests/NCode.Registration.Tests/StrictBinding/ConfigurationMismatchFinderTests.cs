@@ -1238,6 +1238,18 @@ public sealed class ConfigurationMismatchFinderTests
         Assert.Equal(expected, mismatch);
     }
 
+    [Fact]
+    public void Find_WhenHeldValueThatCannotBeCopiedHoldsNoChildKeys_ReturnsNone()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Shapes:a"] = "" };
+        var section = CreateSection(data);
+        var options = new HiddenEntryOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        Assert.Empty(mismatches);
+    }
+
     #endregion
 
     private static IConfigurationSection CreateSection(Dictionary<string, string?> data)
@@ -1418,6 +1430,24 @@ public sealed class ConfigurationMismatchFinderTests
         private HiddenShape() { }
 
         public int Radius { get; set; }
+
+        /// <summary>
+        /// Creates a shape, which only this class can do, since its constructor is private.
+        /// </summary>
+        /// <returns>The shape.</returns>
+        public static HiddenShape Create() => new();
+    }
+
+    /// <summary>
+    /// Options whose dictionary holds a <see cref="HiddenShape" />, which has no public constructor to copy it with.
+    /// </summary>
+    private sealed class HiddenEntryOptions
+    {
+        /// <summary>
+        /// Gets or sets the shapes, a dictionary that holds a shape under the key a.
+        /// </summary>
+        public Dictionary<string, HiddenShape> Shapes { get; set; } =
+            new() { ["a"] = HiddenShape.Create() };
     }
 
     private sealed class DerivedShape : ShapeBase
