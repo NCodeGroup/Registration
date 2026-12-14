@@ -970,6 +970,19 @@ public sealed class StrictConfigurationBindingExtensionsTests
     }
 
     [Fact]
+    public void BindStrictly_WhenKeyBindsUnderAnArrayAParameterOfAValueTakes_BindsItOntoANewArray()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Hosted:a:Hosts:0"] = "k" };
+        var section = CreateSection(data);
+        var options = new EndpointOptions();
+
+        section.BindStrictly(options);
+
+        var hosts = options.Hosted["a"].Hosts;
+        Assert.Equal(["z", "k"], hosts);
+    }
+
+    [Fact]
     public void BindStrictly_WhenPropertyWithNoSetterOfTypeObjectHoldsAnObject_BindsOntoIt()
     {
         var data = new Dictionary<string, string?> { ["Sample:Value:Radius"] = "2" };

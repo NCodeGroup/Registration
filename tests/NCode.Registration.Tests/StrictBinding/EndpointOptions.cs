@@ -4,8 +4,9 @@
 namespace NCode.Registration.Tests.StrictBinding;
 
 /// <summary>
-/// Options whose dictionaries hold an <see cref="EndpointRecord" /> and a <see cref="LinkRecord" />, which the
-/// configuration binder binds onto without calling their constructors, at depth and in a list.
+/// Options whose dictionaries hold an <see cref="EndpointRecord" />, a <see cref="LinkRecord" /> and a
+/// <see cref="HostedRecord" />, which the configuration binder binds onto without calling their constructors, at depth
+/// and in a list.
 /// </summary>
 internal sealed class EndpointOptions
 {
@@ -19,6 +20,12 @@ internal sealed class EndpointOptions
     /// </summary>
     public Dictionary<string, LinkRecord> Links { get; set; } =
         new() { ["a"] = new("h", new GuardedOptions()) };
+
+    /// <summary>
+    /// Gets or sets the hosted endpoints, a dictionary that holds one with an array of hosts under the key a.
+    /// </summary>
+    public Dictionary<string, HostedRecord> Hosted { get; set; } =
+        new() { ["a"] = new("h", ["z"]) };
 
     /// <summary>
     /// Gets or sets the nested options, which the binder creates when a key names one of their properties.

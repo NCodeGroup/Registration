@@ -310,6 +310,17 @@ public sealed class HeldValueCopyTests
         Assert.Null(copy);
     }
 
+    [Fact]
+    public void Create_WhenKeyBindsUnderAnArrayAParameterTakes_ReturnsACopy()
+    {
+        var section = CreateSection(new Dictionary<string, string?> { ["Sample:Hosts:0"] = "k" });
+        var held = new HostedRecord("h", ["z"]);
+
+        var copy = HeldValueCopy.Create(section, held);
+
+        Assert.IsType<HostedRecord>(copy);
+    }
+
     #endregion
 
     private static IConfigurationSection CreateSection(Dictionary<string, string?> data)

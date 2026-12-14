@@ -24,6 +24,8 @@ structs whose setters throw for some values, at depth and in an element, shows:
   the held `Guard` itself, so a copy passed that `Guard` shares it, while one passed a copy of it holds its own;
 - the binder reads the getter of a held value's property whose key has child keys, and of one with a public setter
   whose key has no value, to set back what it returns, and no other getter;
+- a key under an array that a property with a setter holds, such as `Map:a:Hosts:0` for
+  `["a"] = new Hosted("h", ["z"])`, binds onto a new array that the binder assigns, so the held array never changes;
 - a copy whose property holds the held value's own object, such as a static one, passes a key bound under it on.
 
 ## Decision
@@ -48,7 +50,8 @@ that property holds. Without such a copy, the value's key is the mismatch
    dropped, and no copy is made.
 2. A copy whose property, named by a key with child keys, holds the very object the held value's property holds isn't
    used, from the constructor's keys or not, since binding the key would change the held value before the bind; a
-   property that holds no object in both shares none.
+   property that holds no object in both shares none, and an array is never shared, since the binder binds its keys
+   onto a new array that it assigns.
 3. The finder binds the keys onto the copy with `ConfigurationBinder.Bind`, as ADR-1021 decision 5 says: every
    exception but the binder's refusal to create an object inside the copy propagates, so a setter's exception
    propagates as for a property (ADR-1016 decision 4), and no bind quotes a value (ADR-1017).

@@ -177,7 +177,8 @@ internal static class HeldValueCopy
 
     /// <summary>
     /// Says whether a copy holds, in a property that a key with child keys names, the very object the held value's
-    /// property holds, so binding the key onto the copy would change the held value.
+    /// property holds, so binding the key onto the copy would change the held value; an array never counts, since the
+    /// binder binds its keys onto a new array that it assigns.
     /// </summary>
     /// <param name="section">The configuration section of the dictionary's key.</param>
     /// <param name="held">The value the dictionary holds.</param>
@@ -200,6 +201,12 @@ internal static class HeldValueCopy
             }
 
             var heldValue = member.Property?.GetValue(held);
+            if (heldValue is Array)
+            {
+                // The binder binds an array's keys onto a new array that it assigns, so the held one never changes.
+                continue;
+            }
+
             var copyValue = member.Property?.GetValue(copy);
             if (heldValue is not null && ReferenceEquals(heldValue, copyValue))
             {

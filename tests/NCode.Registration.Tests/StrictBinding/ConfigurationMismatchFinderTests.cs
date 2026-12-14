@@ -1300,6 +1300,18 @@ public sealed class ConfigurationMismatchFinderTests
         Assert.Empty(mismatches);
     }
 
+    [Fact]
+    public void Find_WhenKeyBindsUnderAnArrayAParameterOfAValueTakes_ReturnsNone()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Hosted:a:Hosts:0"] = "k" };
+        var section = CreateSection(data);
+        var options = new EndpointOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        Assert.Empty(mismatches);
+    }
+
     #endregion
 
     private static IConfigurationSection CreateSection(Dictionary<string, string?> data)
