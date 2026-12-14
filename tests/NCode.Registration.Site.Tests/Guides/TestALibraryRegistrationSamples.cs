@@ -39,7 +39,8 @@ public sealed class TestALibraryRegistrationSamples
         var audit = provider.GetRequiredService<AuditLog>();
         // end-snippet
 
-        Assert.NotNull(audit);
+        var stamped = audit.Stamp();
+        Assert.NotEqual(default, stamped);
     }
 
     #endregion
@@ -61,7 +62,8 @@ public sealed class TestALibraryRegistrationSamples
 
         await using var provider = services.BuildServiceProvider();
         var audit = provider.GetRequiredService<AuditLog>();
-        Assert.Equal(stamp, audit.Stamp());
+        var actual = audit.Stamp();
+        Assert.Equal(stamp, actual);
     }
 
     #endregion
