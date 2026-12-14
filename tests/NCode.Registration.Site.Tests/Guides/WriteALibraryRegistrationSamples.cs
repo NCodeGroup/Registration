@@ -13,16 +13,6 @@ public readonly struct CacheLibrary : IRegistrationMarker<CacheLibrary>;
 
 // end-snippet
 
-public interface ICache
-{
-    string? Find(string key);
-}
-
-public sealed class InMemoryCache : ICache
-{
-    public string? Find(string key) => null;
-}
-
 // begin-snippet: SiteWriteRegistration
 public static class CacheLibraryRegistration
 {
@@ -37,8 +27,6 @@ public static class CacheLibraryRegistration
 }
 
 // end-snippet
-
-public sealed record Store(string Name);
 
 // begin-snippet: SiteWriteSharedMarker
 public readonly struct StoreLibrary : IRegistrationMarker<StoreLibrary>;
@@ -56,23 +44,6 @@ public static class StoreLibraryRegistration
 }
 
 // end-snippet
-
-public interface IAuditSink
-{
-    string Name { get; }
-}
-
-public sealed record AuditSink(string Name) : IAuditSink;
-
-public sealed class FileAuditSink : IAuditSink
-{
-    public string Name => "file";
-}
-
-public sealed class ConsoleAuditSink : IAuditSink
-{
-    public string Name => "console";
-}
 
 // begin-snippet: SiteWriteCompositionRoot
 public readonly struct ReportingServer : IRegistrationMarker<ReportingServer>;
@@ -102,8 +73,6 @@ public static class ReportingServerRegistration
 
 // end-snippet
 
-public sealed record Report(string Name);
-
 // begin-snippet: SiteWriteGroupBuilder
 public sealed class ReportGroupBuilder(IServiceBuilder inner, string groupName)
     : IServiceBuilder
@@ -119,8 +88,6 @@ public sealed class ReportGroupBuilder(IServiceBuilder inner, string groupName)
 }
 
 // end-snippet
-
-public readonly struct ExportLibrary : IRegistrationMarker<ExportLibrary>;
 
 // The samples of docs/site/guides/write-a-library-registration.mdx. The site's build
 // includes each begin-snippet region in the page by its key (ADR-1007).

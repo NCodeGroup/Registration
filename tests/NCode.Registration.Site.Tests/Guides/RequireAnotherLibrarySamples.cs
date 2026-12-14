@@ -25,11 +25,6 @@ public static class ClockLibraryRegistration
 
 // end-snippet
 
-public sealed class AuditLog(TimeProvider clock)
-{
-    public DateTimeOffset Stamp() => clock.GetUtcNow();
-}
-
 // begin-snippet: SiteRequireExtend
 public readonly struct AuditLibrary : IRegistrationMarker<AuditLibrary>;
 
@@ -46,22 +41,6 @@ public static class AuditLibraryRegistration
 }
 
 // end-snippet
-
-public readonly struct MailLibrary : IRegistrationMarker<MailLibrary>;
-
-public static class MailLibraryRegistration
-{
-    extension(IServiceCollection services)
-    {
-        public IServiceBuilder<MailLibrary> AddMailLibrary() =>
-            services.NewBuilder<MailLibrary>();
-    }
-}
-
-public sealed class ReportSender(AuditLog audit)
-{
-    public DateTimeOffset Send() => audit.Stamp();
-}
 
 // begin-snippet: SiteRequireTwo
 public readonly struct ReportLibrary : IRegistrationMarker<ReportLibrary>;
