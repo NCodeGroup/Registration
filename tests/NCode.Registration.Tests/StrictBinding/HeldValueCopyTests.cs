@@ -268,6 +268,19 @@ public sealed class HeldValueCopyTests
     }
 
     [Fact]
+    public void Create_WhenGetterOfAParameterWithAPrivateSetterThrows_ReturnsNull()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:IsOpen"] = "false" }
+        );
+        var held = new PrivateSetEndpoint("h", new CircleShape());
+
+        var copy = HeldValueCopy.Create(section, held);
+
+        Assert.Null(copy);
+    }
+
+    [Fact]
     public void Create_WhenGetterOfAParameterWhoseKeyHasChildKeysThrows_ThrowsTargetInvocationExceptionAroundIt()
     {
         var section = CreateSection(
@@ -483,6 +496,35 @@ public sealed class HeldValueCopyTests
         /// <exception cref="InvalidOperationException">The endpoint is closed.</exception>
         public CircleShape Shape =>
             IsOpen ? shape : throw new InvalidOperationException("The endpoint is closed.");
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the endpoint is open, which it isn't until set.
+        /// </summary>
+        public bool IsOpen { get; set; }
+    }
+
+    /// <summary>
+    /// An endpoint whose shape getter throws while the endpoint is closed, and whose setter is private, which the
+    /// binder treats as no setter.
+    /// </summary>
+    /// <param name="host">The host.</param>
+    /// <param name="shape">The shape, which the getter returns only while the endpoint is open.</param>
+    private sealed class PrivateSetEndpoint(string host, CircleShape shape)
+    {
+        /// <summary>
+        /// Gets the host.
+        /// </summary>
+        public string Host { get; } = host;
+
+        /// <summary>
+        /// Gets the shape, which only the constructor sets.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">The shape is read while the endpoint is closed.</exception>
+        public CircleShape Shape
+        {
+            get => IsOpen ? field : throw new InvalidOperationException("The endpoint is closed.");
+            private set;
+        } = shape;
 
         /// <summary>
         /// Gets or sets a value indicating whether the endpoint is open, which it isn't until set.
