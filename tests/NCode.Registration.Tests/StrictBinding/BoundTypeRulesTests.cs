@@ -200,6 +200,53 @@ public sealed class BoundTypeRulesTests
 
     #endregion
 
+    #region IsReadOnlyCollection Tests
+
+    [Fact]
+    public void IsReadOnlyCollection_WhenArrayIsHeldAsAList_ReturnsTrue()
+    {
+        int[] numbers = [1];
+
+        var isReadOnly = BoundTypeRules.IsReadOnlyCollection(typeof(IList<int>), numbers);
+
+        Assert.True(isReadOnly);
+    }
+
+    [Fact]
+    public void IsReadOnlyCollection_WhenReadOnlyDictionaryIsHeldAsADictionary_ReturnsTrue()
+    {
+        var lookup = ReadOnlyDictionary<string, int>.Empty;
+
+        var isReadOnly = BoundTypeRules.IsReadOnlyCollection(
+            typeof(IDictionary<string, int>),
+            lookup
+        );
+
+        Assert.True(isReadOnly);
+    }
+
+    [Fact]
+    public void IsReadOnlyCollection_WhenListIsHeldAsAList_ReturnsFalse()
+    {
+        List<int> numbers = [1];
+
+        var isReadOnly = BoundTypeRules.IsReadOnlyCollection(typeof(IList<int>), numbers);
+
+        Assert.False(isReadOnly);
+    }
+
+    [Fact]
+    public void IsReadOnlyCollection_WhenTypeIsNoCollection_ReturnsFalse()
+    {
+        var value = new object();
+
+        var isReadOnly = BoundTypeRules.IsReadOnlyCollection(typeof(object), value);
+
+        Assert.False(isReadOnly);
+    }
+
+    #endregion
+
     #region IsUnboundSet Tests
 
     [Theory]
