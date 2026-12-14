@@ -149,9 +149,4 @@ public sealed class ConfigurationElementProbeTests
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(data).Build();
         return configuration.GetSection("Sample:Items:0");
     }
-
-    private struct ShapeStruct
-    {
-        public IShape? Shape { get; set; }
-    }
 }
