@@ -26,7 +26,7 @@ public sealed class ConfigurationMismatchFinderTests
             }
         );
 
-        var mismatches = ConfigurationMismatchFinder.Find(section, typeof(SampleOptions));
+        var mismatches = ConfigurationMismatchFinder.Find(section, new SampleOptions());
 
         Assert.Empty(mismatches);
     }
@@ -36,7 +36,7 @@ public sealed class ConfigurationMismatchFinderTests
     {
         var section = CreateSection([]);
 
-        var mismatches = ConfigurationMismatchFinder.Find(section, typeof(SampleOptions));
+        var mismatches = ConfigurationMismatchFinder.Find(section, new SampleOptions());
 
         Assert.Empty(mismatches);
     }
@@ -57,7 +57,7 @@ public sealed class ConfigurationMismatchFinderTests
             }
         );
 
-        var mismatches = ConfigurationMismatchFinder.Find(section, typeof(SampleOptions));
+        var mismatches = ConfigurationMismatchFinder.Find(section, new SampleOptions());
 
         ConfigurationMismatch[] expected =
         [
@@ -87,7 +87,7 @@ public sealed class ConfigurationMismatchFinderTests
             }
         );
 
-        var mismatches = ConfigurationMismatchFinder.Find(section, typeof(ReadOnlyOptions));
+        var mismatches = ConfigurationMismatchFinder.Find(section, new ReadOnlyOptions());
 
         ConfigurationMismatch[] expected =
         [
@@ -111,7 +111,7 @@ public sealed class ConfigurationMismatchFinderTests
             }
         );
 
-        var mismatches = ConfigurationMismatchFinder.Find(section, typeof(CollectionOptions));
+        var mismatches = ConfigurationMismatchFinder.Find(section, new CollectionOptions());
 
         ConfigurationMismatch[] expected =
         [
@@ -136,7 +136,7 @@ public sealed class ConfigurationMismatchFinderTests
             }
         );
 
-        var mismatches = ConfigurationMismatchFinder.Find(section, typeof(CollectionOptions));
+        var mismatches = ConfigurationMismatchFinder.Find(section, new CollectionOptions());
 
         ConfigurationMismatch[] expected =
         [
@@ -162,7 +162,7 @@ public sealed class ConfigurationMismatchFinderTests
             }
         );
 
-        var mismatches = ConfigurationMismatchFinder.Find(section, typeof(UnboundOptions));
+        var mismatches = ConfigurationMismatchFinder.Find(section, new UnboundOptions());
 
         ConfigurationMismatch[] expected =
         [
@@ -184,7 +184,7 @@ public sealed class ConfigurationMismatchFinderTests
             new Dictionary<string, string?> { ["Sample:Shapes:0:Radius"] = "2" }
         );
 
-        var mismatches = ConfigurationMismatchFinder.Find(section, typeof(ShapeOptions));
+        var mismatches = ConfigurationMismatchFinder.Find(section, new ShapeOptions());
 
         var mismatch = Assert.Single(mismatches);
         Assert.Equal(
@@ -203,7 +203,7 @@ public sealed class ConfigurationMismatchFinderTests
             new Dictionary<string, string?> { ["Sample:Shapes:0:Bad"] = "1" }
         );
 
-        var mismatches = ConfigurationMismatchFinder.Find(section, typeof(ShapeOptions));
+        var mismatches = ConfigurationMismatchFinder.Find(section, new ShapeOptions());
 
         var mismatch = Assert.Single(mismatches);
         Assert.Equal(
@@ -220,7 +220,7 @@ public sealed class ConfigurationMismatchFinderTests
     {
         var section = CreateSection(new Dictionary<string, string?> { ["Sample:Counts:0"] = "" });
 
-        var mismatches = ConfigurationMismatchFinder.Find(section, typeof(CountOptions));
+        var mismatches = ConfigurationMismatchFinder.Find(section, new CountOptions());
 
         var mismatch = Assert.Single(mismatches);
         Assert.Equal(

@@ -17,17 +17,19 @@ internal class ConfigurationMismatchFinder
     /// Finds every mismatch of a section with the type of an instance that already exists.
     /// </summary>
     /// <param name="section">The configuration section to compare.</param>
-    /// <param name="boundType">The type of the instance the section binds to.</param>
+    /// <param name="instance">The instance the section binds onto.</param>
     /// <returns>The mismatches, in the order they were found.</returns>
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
     public static IReadOnlyList<ConfigurationMismatch> Find(
         IConfigurationSection section,
-        Type boundType
+        object instance
     )
     {
         var finder = new ConfigurationMismatchFinder();
-        finder.FindInSection(section, boundType, hasInstance: true);
+        var boundType = instance.GetType();
+        var target = BindingTarget.Existing(instance);
+        finder.FindInSection(section, boundType, target);
         return finder.Mismatches ?? (IReadOnlyList<ConfigurationMismatch>)[];
     }
 
@@ -83,10 +85,10 @@ internal class ConfigurationMismatchFinder
     /// </summary>
     /// <param name="section">The configuration section to compare.</param>
     /// <param name="type">The type the section binds to.</param>
-    /// <param name="hasInstance">Whether the binder binds onto an instance that already exists.</param>
+    /// <param name="target">The object the binder binds the section's child keys onto.</param>
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
-    private void FindInSection(IConfigurationSection section, Type type, bool hasInstance)
+    private void FindInSection(IConfigurationSection section, Type type, BindingTarget target)
     {
         if (type == typeof(IConfigurationSection))
         {
@@ -136,7 +138,7 @@ internal class ConfigurationMismatchFinder
             return;
         }
 
-        FindInMembers(children, type, hasInstance);
+        FindInMembers(children, type, target);
     }
 
     /// <summary>
@@ -165,7 +167,8 @@ internal class ConfigurationMismatchFinder
             }
 
             var countBefore = MismatchCount;
-            FindInSection(child, elementType, hasInstance: false);
+            var elementTarget = BindingTarget.Created(elementType);
+            FindInSection(child, elementType, elementTarget);
             if (MismatchCount != countBefore)
             {
                 // Binding an element that holds a mismatch raises that mismatch again, so it isn't bound alone.
@@ -186,13 +189,17 @@ internal class ConfigurationMismatchFinder
     /// </summary>
     /// <param name="children">The child keys to compare.</param>
     /// <param name="type">The type the keys bind to.</param>
-    /// <param name="hasInstance">Whether the binder binds onto an instance that already exists.</param>
+    /// <param name="target">The object the binder binds the keys onto.</param>
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
-    private void FindInMembers(List<IConfigurationSection> children, Type type, bool hasInstance)
+    private void FindInMembers(
+        List<IConfigurationSection> children,
+        Type type,
+        BindingTarget target
+    )
     {
         var memberType = Nullable.GetUnderlyingType(type) ?? type;
-        var members = ConfigurationMemberMap.Create(memberType, hasInstance);
+        var members = ConfigurationMemberMap.Create(memberType, target.HasInstance);
         var typeName = ConfigurationMismatchMessage.TypeName(type);
         foreach (var child in children)
         {
@@ -203,14 +210,15 @@ internal class ConfigurationMismatchFinder
                 continue;
             }
 
+            var memberTarget = target.ForMember(member);
             if (member.HasSetter)
             {
-                FindInSection(child, member.MemberType, hasInstance: false);
+                FindInSection(child, member.MemberType, memberTarget);
             }
             else if (child.Value is null && CanFillInPlace(member.MemberType))
             {
                 // The binder fills the object that a property with no setter already holds.
-                FindInSection(child, member.MemberType, hasInstance: true);
+                FindInSection(child, member.MemberType, memberTarget);
             }
             else if (child.Value is not null || child.GetChildren().Any())
             {

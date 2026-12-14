@@ -51,7 +51,7 @@ public static class StrictConfigurationBindingExtensions
             ArgumentNullException.ThrowIfNull(instance);
 
             var instanceType = instance.GetType();
-            var mismatches = ConfigurationMismatchFinder.Find(section, instanceType);
+            var mismatches = ConfigurationMismatchFinder.Find(section, instance);
             if (mismatches.Count == 0)
             {
                 section.Bind(instance);
