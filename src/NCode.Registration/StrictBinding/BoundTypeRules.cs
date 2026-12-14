@@ -212,8 +212,32 @@ internal static class BoundTypeRules
     }
 
     /// <summary>
+    /// Gets whether the binder drops every child key of a set interface, <c>ISet&lt;T&gt;</c> or
+    /// <c>IReadOnlySet&lt;T&gt;</c>, because it binds such a set only of strings or enums.
+    /// </summary>
+    /// <param name="type">A type the binder binds as a collection.</param>
+    /// <returns>Whether the binder adds no child key to the set.</returns>
+    public static bool IsUnboundSet(Type type)
+    {
+        if (!type.IsInterface || !type.IsConstructedGenericType)
+        {
+            return false;
+        }
+
+        var definition = type.GetGenericTypeDefinition();
+        if (definition != typeof(ISet<>) && definition != typeof(IReadOnlySet<>))
+        {
+            return false;
+        }
+
+        var elementType = type.GenericTypeArguments[0];
+        return elementType != typeof(string) && !elementType.IsEnum;
+    }
+
+    /// <summary>
     /// Gets whether the binder converts a child key of a collection type to the key type of the dictionary it binds
-    /// the type as: it drops a key that doesn't convert to an enum or integer key type.
+    /// the type as: it drops a key that doesn't convert to an enum or integer key type, and every key of a dictionary
+    /// keyed by any other type but a string.
     /// </summary>
     /// <param name="type">A type the binder binds as a collection.</param>
     /// <param name="key">The child key.</param>
@@ -234,8 +258,8 @@ internal static class BoundTypeRules
 
         if (!IntegerKeyTypes.Contains(keyType))
         {
-            // A string key needs no conversion, and the binder binds no dictionary keyed by another type.
-            return true;
+            // A string key needs no conversion, and the binder drops every key of a dictionary keyed by another type.
+            return keyType == typeof(string);
         }
 
         try

@@ -169,6 +169,34 @@ public sealed class BoundTypeRulesTests
 
     #endregion
 
+    #region IsUnboundSet Tests
+
+    [Theory]
+    [InlineData(typeof(ISet<int>))]
+    [InlineData(typeof(ISet<Guid>))]
+    [InlineData(typeof(IReadOnlySet<int>))]
+    public void IsUnboundSet_WhenSetInterfaceHoldsNeitherStringsNorEnums_ReturnsTrue(Type type)
+    {
+        var isUnbound = BoundTypeRules.IsUnboundSet(type);
+
+        Assert.True(isUnbound);
+    }
+
+    [Theory]
+    [InlineData(typeof(ISet<string>))]
+    [InlineData(typeof(IReadOnlySet<DayOfWeek>))]
+    [InlineData(typeof(HashSet<int>))]
+    [InlineData(typeof(List<int>))]
+    [InlineData(typeof(int))]
+    public void IsUnboundSet_WhenBinderBindsTheSetOrTypeIsNoSetInterface_ReturnsFalse(Type type)
+    {
+        var isUnbound = BoundTypeRules.IsUnboundSet(type);
+
+        Assert.False(isUnbound);
+    }
+
+    #endregion
+
     #region CanConvertKey Tests
 
     [Theory]
@@ -177,7 +205,6 @@ public sealed class BoundTypeRulesTests
     [InlineData(typeof(Dictionary<DayOfWeek, string>), "monday")]
     [InlineData(typeof(Dictionary<DayOfWeek, string>), "3")]
     [InlineData(typeof(Dictionary<string, int>), "anything")]
-    [InlineData(typeof(Dictionary<Guid, int>), "anything")]
     [InlineData(typeof(List<string>), "anything")]
     public void CanConvertKey_WhenBinderTakesTheKey_ReturnsTrue(Type type, string key)
     {
@@ -193,6 +220,7 @@ public sealed class BoundTypeRulesTests
     [InlineData(typeof(IDictionary<uint, string>), "-1")]
     [InlineData(typeof(IReadOnlyDictionary<long, string>), "many")]
     [InlineData(typeof(Dictionary<DayOfWeek, string>), "someday")]
+    [InlineData(typeof(Dictionary<Guid, int>), "6f9619ff-8b86-d011-b42d-00c04fc964ff")]
     public void CanConvertKey_WhenBinderDropsTheKey_ReturnsFalse(Type type, string key)
     {
         var canConvert = BoundTypeRules.CanConvertKey(type, key);
