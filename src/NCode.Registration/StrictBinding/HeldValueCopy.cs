@@ -62,11 +62,11 @@ internal static class HeldValueCopy
 
         var constructor = constructors[0];
         var parameters = constructor.GetParameters();
-        var members = ConfigurationMemberMap.Create(type, hasInstance: true);
+        var properties = type.GetProperties(BindingFlags.Public | BindingFlags.Instance);
         var arguments = new object?[parameters.Length];
         for (var index = 0; index < parameters.Length; index++)
         {
-            var property = FindParameterProperty(members, parameters[index]);
+            var property = FindParameterProperty(properties, parameters[index]);
             if (property is null)
             {
                 // The held value's properties don't say what the constructor took.
@@ -89,27 +89,30 @@ internal static class HeldValueCopy
     }
 
     /// <summary>
-    /// Finds the property of the held value's type that the binder matches a constructor parameter to: the one its
-    /// name keys, ignoring case, when the parameter's type takes the property's type.
+    /// Finds the property of the held value's type that a constructor parameter takes: the one whose name matches the
+    /// parameter's, ignoring case, whatever key its <see cref="ConfigurationKeyNameAttribute" /> gives it, when the
+    /// parameter's type takes the property's type.
     /// </summary>
-    /// <param name="members">The members of the held value's type, by the configuration key of each.</param>
+    /// <param name="properties">The public instance properties of the held value's type.</param>
     /// <param name="parameter">The constructor's parameter.</param>
     /// <returns>The property; <see langword="null" /> when there is none.</returns>
     private static PropertyInfo? FindParameterProperty(
-        IReadOnlyDictionary<string, ConfigurationMember> members,
+        PropertyInfo[] properties,
         ParameterInfo parameter
     )
     {
         var name = parameter.Name ?? string.Empty;
-        if (
-            !members.TryGetValue(name, out var member)
-            || !parameter.ParameterType.IsAssignableFrom(member.MemberType)
-        )
+        var property = properties.FirstOrDefault(candidate =>
+            candidate.GetMethod is { IsPublic: true }
+            && candidate.GetIndexParameters().Length == 0
+            && string.Equals(candidate.Name, name, StringComparison.OrdinalIgnoreCase)
+        );
+        if (property is null || !parameter.ParameterType.IsAssignableFrom(property.PropertyType))
         {
             return null;
         }
 
-        return member.Property;
+        return property;
     }
 
     /// <summary>

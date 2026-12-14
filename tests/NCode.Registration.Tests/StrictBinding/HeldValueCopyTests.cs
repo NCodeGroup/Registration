@@ -97,6 +97,18 @@ public sealed class HeldValueCopyTests
     }
 
     [Fact]
+    public void Create_WhenPropertyOfParameterIsKeyedByAnotherName_ReturnsACopyFromTheHeldValue()
+    {
+        var section = CreateSection(new Dictionary<string, string?> { ["Sample:Port"] = "5" });
+        var held = new KeyedEndpoint("h");
+
+        var copy = HeldValueCopy.Create(section, held);
+
+        var endpoint = Assert.IsType<KeyedEndpoint>(copy);
+        Assert.Equal("h", endpoint.Host);
+    }
+
+    [Fact]
     public void Create_WhenConstructorThrows_ReturnsNull()
     {
         var section = CreateSection(new Dictionary<string, string?> { ["Sample:Port"] = "5" });
@@ -171,5 +183,17 @@ public sealed class HeldValueCopyTests
         /// Gets the size, which only the constructor sets.
         /// </summary>
         public long Size { get; } = size;
+    }
+
+    /// <summary>
+    /// An endpoint whose host property is keyed by another name than its constructor's parameter.
+    /// </summary>
+    /// <param name="Host">The host, which the configuration key hostname names.</param>
+    private sealed record KeyedEndpoint([property: ConfigurationKeyName("hostname")] string Host)
+    {
+        /// <summary>
+        /// Gets or sets the port.
+        /// </summary>
+        public int Port { get; set; }
     }
 }
