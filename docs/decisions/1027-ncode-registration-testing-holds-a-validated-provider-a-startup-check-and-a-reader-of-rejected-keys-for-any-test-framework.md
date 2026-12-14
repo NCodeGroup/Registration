@@ -47,8 +47,8 @@ strict binding rejects, references no test framework, and adds no member to `NCo
    stand-in for a prerequisite beyond `new ServiceBuilder<TMarker>(services)` and `GetOrAddBuilder<TMarker>()`, no
    check of the markers beyond `IsRegistered<TMarker>()` and `GetRegistrationMarkers()`, and no host.
 3. It references no test framework: each member returns a value or throws the exception the provider, the validator or
-   the member throws, which xUnit, NUnit, MSTest and TUnit each report as a failed test. Its own tests run on xUnit
-   v3, as the repository's other tests do.
+   the member throws, which xUnit, NUnit, MSTest and TUnit each report as a failed test. Its own tests run on the
+   test framework `Directory.Packages.props` pins, as the repository's other tests do.
 4. The package:
    - is the project `src/NCode.Registration.Testing/`, which targets the framework `NCode.Registration` targets;
    - depends on `NCode.Registration` at its own version, and on Microsoft.Extensions.DependencyInjection and
@@ -80,7 +80,7 @@ strict binding rejects, references no test framework, and adds no member to `NCo
 - `GetRejectedKeys()` reads the lines every 1.x release keeps; a major release that changes them changes the reader
   in the same release.
 - `Directory.Build.props` gives every packable project `NCode.Registration`'s package validation baseline; the
-  testing package's project sets none until nuget.org lists its first version.
+  testing package's project sets none until nuget.org lists a version of it.
 - Smell: a member that names a test framework's type, or a member `NCode.Registration` or the dependency injection and
   options packages already give a test.
 

@@ -86,7 +86,7 @@ references `NCode.Registration`. `NCode.Registration` doesn't depend on it, and 
 3. The package:
    - is the project `src/NCode.Registration.Analyzers/`, which targets netstandard2.0 (RS1041) and references only
      Microsoft.CodeAnalysis.CSharp, with `PrivateAssets="all"`, at the version `Directory.Packages.props` pins, no newer
-     than the compiler of the current LTS's SDK (RS1038);
+     than the compiler of the SDK `global.json` selects (RS1038);
    - holds its assembly under `analyzers/dotnet/cs/` and none under `lib/`, is marked as a development dependency, and
      depends on no package;
    - takes the version `version.json` gives every project, so each release that `publish.yml` publishes
@@ -123,7 +123,7 @@ references `NCode.Registration`. `NCode.Registration` doesn't depend on it, and 
   release of the analyzer; the release's notes name each rule it adds.
 - A smell a record or a guide adds later gets a rule only through a record that amends this one.
 - `Directory.Build.props` gives every packable project `NCode.Registration`'s package validation baseline; the
-  analyzer's project sets none until nuget.org lists its first version.
+  analyzer's project sets none until nuget.org lists a version of it.
 - Smell: a rule that reports in a project that doesn't reference `NCode.Registration`, or one ID for two rules.
 
 ## References
