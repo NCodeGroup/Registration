@@ -26,6 +26,7 @@ For an agent working for someone without write access to this repository. First 
 
 Run from the repository root in PowerShell 7.6 or later.
 
+- SDK: when the SDK `global.json` selects isn't installed, as after a Dependabot bump of it, `dotnet build` and `dotnet test` fail with "A compatible .NET SDK was not found". `./build/Install-Dotnet.ps1` installs it, with the test runtimes, beside the .NET that runs `dotnet`. Where .NET is installed system-wide and the shell has no administrator rights, install it into a folder of the user's profile and put that folder first in the same command, and in each later command that runs `dotnet`, since a new shell starts without it: `./build/Install-Dotnet.ps1 -InstallDir $HOME/.dotnet; $env:DOTNET_ROOT = "$HOME/.dotnet"; $env:PATH = "$HOME/.dotnet$([IO.Path]::PathSeparator)$env:PATH"`.
 - Build: `dotnet build`
 - Test: `dotnet test`
 - Models: planning and re-planning run on Opus and every other stage on Sonnet, so start a coordinating command, such as `/run-issues`, on Sonnet (ADR-0097 in `docs/decisions/project-template/`).
