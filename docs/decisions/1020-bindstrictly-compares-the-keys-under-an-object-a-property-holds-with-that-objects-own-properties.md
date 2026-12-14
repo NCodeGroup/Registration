@@ -3,14 +3,15 @@
 - **Status:** Accepted
 - **Date:** 2026-12-14
 - **Deciders:** NCode Group
-- **Amends:** 1018
+- **Amends:** 1018 and 1019
 
 ## Context
 
 `BindStrictly` lists every key of a section that the bound type can't take, by its full key path, in one exception, so
 that no key is dropped silently (ADR-1013, ADR-1016), and none of its exceptions holds a configuration value (ADR-1017);
 its mismatch finder reads the value a property holds before the bind and compares the keys under a held value with the
-value's own type (ADR-1018). The References link all four. An experiment on 2026-12-14, with the binder version
+value's own type (ADR-1018), and lists each key under a collection that a property holds and that can't be added to
+(ADR-1019). The References link all five. An experiment on 2026-12-14, with the binder version
 `Directory.Packages.props` pins and `ErrorOnUnknownConfiguration` unset, shows:
 
 - a property that holds an object when the binder reaches it is bound onto, whether it has a setter, an `init` accessor,
@@ -21,6 +22,9 @@ value's own type (ADR-1018). The References link all four. An experiment on 2026
 - the same holds at any depth: for an object that another property holds, for a property of an element of a list, and
   for a property of an object the binder creates through its constructor, which holds what that constructor and the
   property's initializer give it before the binder binds its keys;
+- the binder adds each key under a collection that such a property holds to that collection, as ADR-1019 records for
+  every held collection, so a key under an array that an `IList<T>` property of a record bound through its constructor
+  holds from its initializer is dropped, and nothing is raised;
 - a property with a setter that holds no value is created through its type's constructor from the keys that name its
   parameters, so those keys bind, and the binder refuses to create a type whose constructor has a parameter with no
   property of that name;
@@ -82,6 +86,12 @@ properties hold.**
    mismatch at its own path with its own type by ADR-1018 decision 1. ADR-1018 decision 8's object that the finder can't
    create is one decision 5 names, and ADR-1018 decision 7 covers decision 4's bind, which raises nothing. ADR-1018's
    other decisions hold.
+8. ADR-1019 decision 6 holds only for the objects decision 5 names and for a value that a dictionary already holds,
+   which decision 6 keeps: the finder reads what a property holds inside an object it creates by decision 4, so a key
+   under a collection that such a property holds and that can't be added to is the mismatch
+   `the held <type name> can't be added to` at its full key path by ADR-1019 decision 3, such as `Point:Tags:0` for a
+   `record Point(int X)` whose `IList<int> Tags` property holds an array from its initializer, at any depth, in an
+   element and in a parameter of a constructor. ADR-1019's other decisions hold.
 
 ## Options considered
 
@@ -103,14 +113,22 @@ properties hold.**
   `Size` only its constructor sets, and the child keys of a struct property with no setter, by full key path, with every
   other mismatch; a property inside an object bound through its constructor, whose type the binder can't create, is
   listed at its own path.
+- One start lists each key under a collection that can't be added to and that a property holds inside an object bound
+  through its constructor, such as `Point:Tags:0` in decision 8, as `the held Int32[] can't be added to`. ADR-1019's
+  consequence that such a collection drops a key without a report holds only inside a value that a dictionary already
+  holds; inside an object that decision 5 names, the cause that the object's own check reports stops the bind until it
+  is fixed.
 - A key meant for a constructor parameter of an object that a property holds binds only through a property with a setter
   or an `init` accessor; for the binder to call the constructor, declare the property without an initializer.
 - Before the bind, the finder creates an object bound through its constructor from its constructor's keys, so that
   constructor runs once more with those values, as an element's does (ADR-1016); an exception it throws there is
   dropped, and the object's own check raises it.
 - Known gap: a key that the binder drops under a value a dictionary already holds, such as one that names a constructor
-  parameter whose property is get-only, isn't reported, since decision 6 keeps ADR-1016 decision 7; a later record
-  decides how the finder reads a dictionary's entries ([#74](https://github.com/NCodeGroup/Registration/issues/74)).
+  parameter whose property is get-only, or one under a collection that value holds and that can't be added to, is
+  reported only where a value the binder creates would drop it too, since decision 6 keeps ADR-1016 decision 7; later
+  records decide how the finder reads a dictionary's entries
+  ([#72](https://github.com/NCodeGroup/Registration/issues/72),
+  [#74](https://github.com/NCodeGroup/Registration/issues/74)).
 - Smell: a property with an initializer, of a type whose constructor sets a get-only property, configured with a key
   meant for that constructor parameter.
 
@@ -123,6 +141,8 @@ properties hold.**
 - [ADR-1013](1013-bindstrictly-reports-every-mismatch-at-once-by-full-key-path-and-a-failed-reload-keeps-the-previous-options.md),
   [ADR-1016](1016-bindstrictly-binds-each-collection-element-alone-so-no-key-of-a-bound-section-is-dropped-silently.md),
   [ADR-1017](1017-no-exception-that-strict-binding-throws-holds-a-configuration-value-so-each-is-safe-to-log-whole.md),
-  [ADR-1018](1018-bindstrictly-reports-a-property-whose-type-the-binder-cant-create-by-its-key-path-as-it-reports-an-element.md).
+  [ADR-1018](1018-bindstrictly-reports-a-property-whose-type-the-binder-cant-create-by-its-key-path-as-it-reports-an-element.md),
+  [ADR-1019](1019-bindstrictly-reports-each-key-under-a-held-collection-that-cant-be-added-to.md).
 - `docs/site/guides/bind-configuration-strictly.mdx`.
-- [#69](https://github.com/NCodeGroup/Registration/issues/69).
+- [#69](https://github.com/NCodeGroup/Registration/issues/69),
+  [#71](https://github.com/NCodeGroup/Registration/issues/71).
