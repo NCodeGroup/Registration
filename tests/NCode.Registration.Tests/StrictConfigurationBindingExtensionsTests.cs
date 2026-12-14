@@ -956,6 +956,19 @@ public sealed class StrictConfigurationBindingExtensionsTests
     }
 
     [Fact]
+    public void BindStrictly_WhenKeyOfATypeConvertedFromAStringHasAValue_ConvertsIt()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Held"] = "3" };
+        var section = CreateSection(data);
+        var options = new HeldObjectOptions();
+
+        section.BindStrictly(options);
+
+        var size = options.Held.Size;
+        Assert.Equal(3, size);
+    }
+
+    [Fact]
     public void BindStrictly_WhenKeyHasAValueAndChildKeys_ListsTheKey()
     {
         var data = new Dictionary<string, string?>
