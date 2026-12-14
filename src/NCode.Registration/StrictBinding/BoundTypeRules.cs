@@ -8,6 +8,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Reflection;
 
 namespace NCode.Registration.StrictBinding;
 
@@ -107,10 +108,11 @@ internal static class BoundTypeRules
     }
 
     /// <summary>
-    /// Gets whether the binder binds child keys into an instance that a property with no setter already holds: it adds
-    /// to neither an array nor an instance it reaches through a read-only collection interface.
+    /// Gets whether the binder binds child keys into the instance that a property or the bound instance holds, rather
+    /// than into a copy that it assigns: it adds to neither an array nor an instance it reaches through a read-only
+    /// collection interface, and binds no key into one that it can't assign.
     /// </summary>
-    /// <param name="type">The type of the property with no setter.</param>
+    /// <param name="type">The type of the property, or of the bound instance.</param>
     /// <returns>Whether the binder fills the instance the property holds.</returns>
     public static bool CanAddInPlace(Type type)
     {
@@ -232,6 +234,29 @@ internal static class BoundTypeRules
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Gets whether a collection that the binder adds child keys to in place throws on each add, so the binder drops
+    /// every key: its <c>ICollection&lt;T&gt;.IsReadOnly</c> is true, as for an array, a read-only wrapper, and an
+    /// immutable or frozen collection.
+    /// </summary>
+    /// <param name="type">
+    /// The collection type the binder binds the collection as, which is or implements <c>ICollection&lt;T&gt;</c>.
+    /// </param>
+    /// <param name="collection">The collection held, an instance of <paramref name="type" />.</param>
+    /// <returns>Whether the binder adds no child key to the collection.</returns>
+    /// <exception cref="TargetInvocationException">The collection's <c>IsReadOnly</c> threw.</exception>
+    // See ADR-1019 decision 3.
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
+    public static bool IsReadOnlyCollection(Type type, object collection)
+    {
+        var collectionInterface = FindGenericInterface(type, typeof(ICollection<>));
+        var isReadOnlyProperty = collectionInterface?.GetProperty(
+            nameof(ICollection<object>.IsReadOnly)
+        );
+        var isReadOnly = isReadOnlyProperty?.GetValue(collection);
+        return isReadOnly is true;
     }
 
     /// <summary>

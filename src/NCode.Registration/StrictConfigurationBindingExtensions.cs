@@ -26,8 +26,10 @@ public static class StrictConfigurationBindingExtensions
         /// type can't take, each named by its full configuration path, so that no key is dropped silently. Each
         /// element of a list, array, set or dictionary is bound alone first, since the binder leaves out an element
         /// that it can't bind, and so is each property that holds no value and whose type the binder can refuse to
-        /// create. The keys under an object that a property holds bind to that object's own properties, since the
-        /// binder never calls its constructor. An absent section binds nothing.
+        /// create. A list, set or dictionary is bound as its property's type, and a key under one that a property
+        /// holds and that can't be added to, such as an array that an <c>IList&lt;T&gt;</c> property holds, is
+        /// reported, since the binder drops it. The keys under any other object that a property holds bind to that
+        /// object's own properties, since the binder never calls its constructor. An absent section binds nothing.
         /// </summary>
         /// <param name="instance">The object to bind the section onto.</param>
         /// <exception cref="InvalidOperationException">

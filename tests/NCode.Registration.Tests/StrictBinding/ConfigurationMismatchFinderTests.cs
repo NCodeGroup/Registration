@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Immutable;
+using System.Reflection;
 using Microsoft.Extensions.Configuration;
 using NCode.Registration.StrictBinding;
 using Xunit;
@@ -175,6 +176,146 @@ public sealed class ConfigurationMismatchFinderTests
         ];
         var ordered = mismatches.OrderBy(mismatch => mismatch.Path, StringComparer.Ordinal);
         Assert.Equal(expected, ordered);
+    }
+
+    [Theory]
+    [InlineData("Sample:Numbers:0", "Int32[]")]
+    [InlineData("Sample:Fixed:0", "Int32[]")]
+    [InlineData("Sample:Counts:0", "ReadOnlyCollection<Int32>")]
+    [InlineData("Sample:Immutable:0", "ImmutableArray<Int32>")]
+    [InlineData("Sample:Wrapped:0", "Collection<Int32>")]
+    [InlineData("Sample:Tags:0", "ReadOnlySet<String>")]
+    [InlineData("Sample:Ports:web", "ReadOnlyDictionary<String, Int32>")]
+    public void Find_WhenPropertyHoldsACollectionThatCannotBeAddedTo_ReturnsTheKey(
+        string key,
+        string heldTypeName
+    )
+    {
+        var data = new Dictionary<string, string?> { [key] = "1" };
+        var section = CreateSection(data);
+        var options = new HeldCollectionOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        var expected = new ConfigurationMismatch(key, $"the held {heldTypeName} can't be added to");
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(expected, mismatch);
+    }
+
+    [Theory]
+    [InlineData("Sample:Nested:Numbers:0")]
+    [InlineData("Sample:Items:0:Numbers:0")]
+    public void Find_WhenPropertyAtDepthHoldsACollectionThatCannotBeAddedTo_ReturnsTheKey(
+        string key
+    )
+    {
+        var data = new Dictionary<string, string?> { [key] = "1" };
+        var section = CreateSection(data);
+        var holder = new HeldCollectionHolder();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, holder);
+
+        var expected = new ConfigurationMismatch(key, "the held Int32[] can't be added to");
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(expected, mismatch);
+    }
+
+    [Theory]
+    [InlineData("Sample:Added:0")]
+    [InlineData("Sample:Missing:0")]
+    [InlineData("Sample:Copied:0")]
+    [InlineData("Sample:Labels:0")]
+    [InlineData("Sample:Limits:web")]
+    public void Find_WhenPropertyHoldsACollectionTheBinderCanAddTo_ReturnsNone(string key)
+    {
+        var data = new Dictionary<string, string?> { [key] = "1" };
+        var section = CreateSection(data);
+        var options = new HeldCollectionOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        Assert.Empty(mismatches);
+    }
+
+    [Theory]
+    [InlineData("Sample:Nested:Added:0")]
+    [InlineData("Sample:Items:0:Added:0")]
+    public void Find_WhenPropertyAtDepthHoldsACollectionTheBinderCanAddTo_ReturnsNone(string key)
+    {
+        var data = new Dictionary<string, string?> { [key] = "1" };
+        var section = CreateSection(data);
+        var holder = new HeldCollectionHolder();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, holder);
+
+        Assert.Empty(mismatches);
+    }
+
+    [Fact]
+    public void Find_WhenSetOfIntegersHoldsASet_ReturnsTheKey()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Codes:0"] = "1" };
+        var section = CreateSection(data);
+        var options = new HeldCollectionOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        var expected = new ConfigurationMismatch(
+            "Sample:Codes:0",
+            "no property of ISet<Int32> takes this key"
+        );
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(expected, mismatch);
+    }
+
+    [Fact]
+    public void Find_WhenObjectPropertyHoldsAList_ReturnsTheKey()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Boxed:0"] = "1" };
+        var section = CreateSection(data);
+        var options = new HeldCollectionOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        var expected = new ConfigurationMismatch(
+            "Sample:Boxed:0",
+            "no property of List<Int32> takes this key"
+        );
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(expected, mismatch);
+    }
+
+    [Fact]
+    public void Find_WhenBoundInstanceIsAnArray_ReturnsEachKey()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:0"] = "1", ["Sample:1"] = "2" };
+        var section = CreateSection(data);
+        int[] numbers = [1];
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, numbers);
+
+        ConfigurationMismatch[] expected =
+        [
+            new("Sample:0", "the held Int32[] can't be added to"),
+            new("Sample:1", "the held Int32[] can't be added to"),
+        ];
+        var ordered = mismatches.OrderBy(mismatch => mismatch.Path, StringComparer.Ordinal);
+        Assert.Equal(expected, ordered);
+    }
+
+    [Fact]
+    public void Find_WhenHeldCollectionIsReadOnlyThrows_PropagatesInsideATargetInvocationException()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Items:0"] = "1" };
+        var section = CreateSection(data);
+        var options = new ThrowingHeldCollectionOptions();
+
+        var exception = Assert.Throws<TargetInvocationException>(() =>
+            ConfigurationMismatchFinder.Find(section, options)
+        );
+
+        var inner = Assert.IsType<NotSupportedException>(exception.InnerException);
+        Assert.Equal("The collection fails.", inner.Message);
     }
 
     [Fact]
@@ -538,9 +679,49 @@ public sealed class ConfigurationMismatchFinderTests
         public Dictionary<DayOfWeek, NestedOptions> Days { get; set; } = [];
     }
 
+    /// <summary>
+    /// A list whose <c>ICollection&lt;int&gt;.IsReadOnly</c> throws, as a collection of the caller's can.
+    /// </summary>
+    private sealed class ThrowingCollection : List<int>, ICollection<int>
+    {
+        /// <summary>
+        /// Gets whether the collection is read-only, which always throws.
+        /// </summary>
+        bool ICollection<int>.IsReadOnly =>
+            throw new NotSupportedException("The collection fails.");
+    }
+
+    /// <summary>
+    /// Options whose list property holds a <see cref="ThrowingCollection" />, which the configuration binder adds to.
+    /// </summary>
+    private sealed class ThrowingHeldCollectionOptions
+    {
+        /// <summary>
+        /// Gets or sets the items, a list whose read-only state can't be read.
+        /// </summary>
+        public IList<int> Items { get; set; } = new ThrowingCollection { 1 };
+    }
+
     private sealed class NestedOptions
     {
         public int Count { get; set; }
+    }
+
+    /// <summary>
+    /// Options that hold <see cref="HeldCollectionOptions" /> at depth: in a property that holds a value, and as the
+    /// elements of a list, which the configuration binder creates with their initializers.
+    /// </summary>
+    private sealed class HeldCollectionHolder
+    {
+        /// <summary>
+        /// Gets or sets the nested options, which hold a value from the initializer.
+        /// </summary>
+        public HeldCollectionOptions Nested { get; set; } = new();
+
+        /// <summary>
+        /// Gets or sets the options in a list, each created by the binder.
+        /// </summary>
+        public List<HeldCollectionOptions> Items { get; set; } = [];
     }
 
     private sealed class UnboundOptions
