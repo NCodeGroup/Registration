@@ -440,6 +440,113 @@ public sealed class StrictConfigurationBindingExtensionsTests
         Assert.Equal(2, entry.Value.Weight);
     }
 
+    [Theory]
+    [InlineData(
+        "Sample:Shapes:0:Radius",
+        "2",
+        "- 'Sample:Shapes:0': IShape can't be created from configuration"
+    )]
+    [InlineData(
+        "Sample:Shapes:0",
+        "",
+        "- 'Sample:Shapes:0': IShape can't be created from configuration"
+    )]
+    [InlineData(
+        "Sample:AbstractShapes:0:Radius",
+        "2",
+        "- 'Sample:AbstractShapes:0': ShapeBase can't be created from configuration"
+    )]
+    [InlineData(
+        "Sample:ShapeSet:0:Radius",
+        "2",
+        "- 'Sample:ShapeSet:0': IShape can't be created from configuration"
+    )]
+    [InlineData(
+        "Sample:ShapeLookup:first:Radius",
+        "2",
+        "- 'Sample:ShapeLookup:first': IShape can't be created from configuration"
+    )]
+    [InlineData(
+        "Sample:Points:0:X",
+        "2",
+        "- 'Sample:Points:0': PointRecord can't be created from configuration"
+    )]
+    [InlineData(
+        "Sample:Groups:0:Shapes:0:Radius",
+        "2",
+        "- 'Sample:Groups:0:Shapes:0': IShape can't be created from configuration"
+    )]
+    public void BindStrictly_WhenElementTypeCannotBeCreated_ListsOnlyThatElement(
+        string key,
+        string value,
+        string expectedLine
+    )
+    {
+        var section = CreateSection(new Dictionary<string, string?> { [key] = value });
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(new SampleOptions())
+        );
+
+        string[] expectedLines =
+        [
+            "The configuration section 'Sample' does not match SampleOptions:",
+            expectedLine,
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenElementCannotBeCreatedBesideAnUnknownKey_ListsBothInPathOrder()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?>
+            {
+                ["Sample:Shapes:0:Radius"] = "2",
+                ["Sample:Nmae"] = "acme",
+            }
+        );
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(new SampleOptions())
+        );
+
+        string[] expectedLines =
+        [
+            "The configuration section 'Sample' does not match SampleOptions:",
+            "- 'Sample:Nmae': no property of SampleOptions takes this key",
+            "- 'Sample:Shapes:0': IShape can't be created from configuration",
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenKeysAreForASetOrDictionaryTheBinderDoesNotBind_ListsEachKey()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?>
+            {
+                ["Sample:Codes:0"] = "1",
+                ["Sample:ByGuid:6f9619ff-8b86-d011-b42d-00c04fc964ff"] = "2",
+            }
+        );
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(new SampleOptions())
+        );
+
+        string[] expectedLines =
+        [
+            "The configuration section 'Sample' does not match SampleOptions:",
+            "- 'Sample:ByGuid:6f9619ff-8b86-d011-b42d-00c04fc964ff': no property of Dictionary<Guid, Int32> takes this key",
+            "- 'Sample:Codes:0': no property of ISet<Int32> takes this key",
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
+    }
+
     #endregion
 
     #region ThrowOnUnknownChildren Tests
