@@ -10,10 +10,9 @@
 `BindStrictly` reports every mismatch of a section in one `InvalidOperationException` whose message names each key by
 its full path and never its value, since a value can be a secret
 ([ADR-1013](1013-bindstrictly-reports-every-mismatch-at-once-by-full-key-path-and-a-failed-reload-keeps-the-previous-options.md)
-decision 2). ADR-1013 decision 3 makes the binder's own exception its inner exception, which `BindStrictly` takes by
-binding the section once more with `BinderOptions.ErrorOnUnknownConfiguration` set. An exception's `ToString()` holds
-the messages of its inner exceptions, and a host writes it when it fails to start, as the package's log of a reload
-that doesn't bind does. An experiment on 2026-12-14, with the binder version `Directory.Packages.props` pins, shows:
+decision 2). The binder's own exceptions can quote a value, and an exception's `ToString()` holds the messages of its
+inner exceptions; a host writes it when it fails to start, as the package's log of a reload that doesn't bind does. An
+experiment on 2026-12-14, with the binder version `Directory.Packages.props` pins, shows:
 
 - the binder's exception for a value that its property's type can't be converted from quotes the value, whether
   `ErrorOnUnknownConfiguration` is set or not, such as
@@ -23,8 +22,9 @@ that doesn't bind does. An experiment on 2026-12-14, with the binder version `Di
   such as `Failed to convert configuration value 'secret-value' at 'S:Nested' to type 'Inner'.`, and for a list
   element it raises that exception inside one of its own; with the option unset, it binds nothing for such a value
   and raises nothing;
-- so the `ToString()` of the mismatch exception for either value holds the value, in a host's log of a failed start
-  and in the package's log of a failed reload, while its message doesn't;
+- so a mismatch exception that carried the binder's exception as its inner exception would put the value in its
+  `ToString()`, in a host's log of a failed start and in the package's log of a failed reload, while its message
+  wouldn't;
 - the binder's refusal to create a type, such as
   `Cannot create instance of type 'IShape' because it is either abstract or an interface.`, or a type bound through
   its constructor whose keys miss a parameter, and its exception for a parameterless constructor that throws,

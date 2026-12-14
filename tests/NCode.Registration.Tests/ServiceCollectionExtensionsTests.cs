@@ -724,6 +724,8 @@ public sealed partial class ServiceCollectionExtensionsTests
 
         var records = collector.GetSnapshot();
         var record = Assert.Single(records);
+        Assert.Equal(LogLevel.Error, record.Level);
+        Assert.Equal(EventIds.StrictOptionsReloadFailed, record.Id.Id);
         var exception = Assert.IsType<InvalidOperationException>(record.Exception);
         var text = exception.ToString();
         Assert.DoesNotContain("secret-port", text, StringComparison.Ordinal);
