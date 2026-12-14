@@ -12,7 +12,8 @@ namespace NCode.Registration.StrictBinding;
 /// <summary>
 /// Binds one element of a list, array, set or dictionary alone, as the configuration binder binds each element into
 /// its collection, to find an element that the binder leaves out without raising the exception that binding it threw.
-/// It binds a property's section alone the same way, to find a property whose value the binder can't create.
+/// It binds a property's section alone the same way, to find a property whose value the binder can't create, and
+/// creates an object from its constructor's keys alone, to read what the object's properties hold.
 /// </summary>
 // See ADR-1016 decision 5, ADR-1017 decision 3 and ADR-1018 decisions 3 and 4.
 internal static class ConfigurationElementProbe
@@ -39,6 +40,44 @@ internal static class ConfigurationElementProbe
     {
         var configuration = new SingleElementConfiguration(EmptyElement);
         var createdType = Nullable.GetUnderlyingType(type) ?? type;
+        var listType = typeof(List<>).MakeGenericType(createdType);
+        var bound = configuration.Get(listType);
+        return bound is IList { Count: 1 } list ? list[0] : null;
+    }
+
+    /// <summary>
+    /// Creates an instance of a type as the binder creates it for a section, before it binds the section's other keys:
+    /// from the child keys that name a parameter of the constructor it creates the type with, and no other key. With no
+    /// such key, it creates the instance as it creates an element with an empty value and no child keys: with its
+    /// constructor alone.
+    /// </summary>
+    /// <param name="section">The configuration section the binder creates the instance for.</param>
+    /// <param name="type">
+    /// The type to create; for a nullable value type, the underlying type, which the binder creates from child keys.
+    /// </param>
+    /// <returns>
+    /// The instance; <see langword="null" /> when the binder creates none from those keys, such as for a key whose
+    /// value it can't convert, a type it can't create from them, or a constructor that throws.
+    /// </returns>
+    // See ADR-1020 decision 4.
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
+    [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
+    public static object? Create(IConfigurationSection section, Type type)
+    {
+        var createdType = Nullable.GetUnderlyingType(type) ?? type;
+        var members = ConfigurationMemberMap.Create(createdType, hasInstance: false);
+        var keys = new List<IConfigurationSection>();
+        foreach (var child in section.GetChildren())
+        {
+            if (members.TryGetValue(child.Key, out var member) && member.Property is null)
+            {
+                keys.Add(child);
+            }
+        }
+
+        IConfigurationSection element =
+            keys.Count == 0 ? EmptyElement : new ConstructorKeysSection(section, keys);
+        var configuration = new SingleElementConfiguration(element);
         var listType = typeof(List<>).MakeGenericType(createdType);
         var bound = configuration.Get(listType);
         return bound is IList { Count: 1 } list ? list[0] : null;

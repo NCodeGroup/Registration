@@ -143,10 +143,57 @@ public sealed class ConfigurationElementProbeTests
 
     #endregion
 
+    #region Create Tests
+
+    [Fact]
+    public void Create_WhenSectionHoldsConstructorKeys_ReturnsTheInstanceItCreatesFromThem()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:X"] = "3", ["Sample:Y"] = "4" }
+        );
+
+        var instance = ConfigurationElementProbe.Create(section, typeof(PointRecord));
+
+        Assert.Equal(new PointRecord(3, 4), instance);
+    }
+
+    [Fact]
+    public void Create_WhenSectionHoldsOtherKeys_BindsNoneOfThem()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:Port"] = "5", ["Sample:Bad"] = "6" }
+        );
+
+        var instance = ConfigurationElementProbe.Create(section, typeof(GuardedOptions));
+
+        var options = Assert.IsType<GuardedOptions>(instance);
+        Assert.Equal(1, options.Port);
+    }
+
+    [Fact]
+    public void Create_WhenConstructorKeyCannotBeConverted_ReturnsNull()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:X"] = "abc", ["Sample:Y"] = "4" }
+        );
+
+        var instance = ConfigurationElementProbe.Create(section, typeof(PointRecord));
+
+        Assert.Null(instance);
+    }
+
+    #endregion
+
     private static IConfigurationSection CreateElement(string key, string value)
     {
         var data = new Dictionary<string, string?> { [key] = value };
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(data).Build();
         return configuration.GetSection("Sample:Items:0");
+    }
+
+    private static IConfigurationSection CreateSection(Dictionary<string, string?> data)
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(data).Build();
+        return configuration.GetSection("Sample");
     }
 }
