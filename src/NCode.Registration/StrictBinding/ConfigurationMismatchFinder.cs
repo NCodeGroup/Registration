@@ -30,7 +30,7 @@ internal class ConfigurationMismatchFinder
         var finder = new ConfigurationMismatchFinder();
         var boundType = instance.GetType();
         var target = BindingTarget.Existing(instance);
-        finder.FindInSection(section, boundType, target, canAssign: false);
+        finder.FindInSection(section, boundType, target);
         return finder.Mismatches ?? (IReadOnlyList<ConfigurationMismatch>)[];
     }
 
@@ -120,8 +120,9 @@ internal class ConfigurationMismatchFinder
     /// for an array or a read-only collection interface when it can assign one.
     /// </summary>
     /// <param name="type">The collection type the section binds to, as its property or the bound instance has it.</param>
-    /// <param name="target">The object the binder binds the section's child keys onto.</param>
-    /// <param name="canAssign">Whether the binder can assign the section's value.</param>
+    /// <param name="target">
+    /// The object the binder binds the section's child keys onto, which says whether the binder can assign it.
+    /// </param>
     /// <returns>
     /// The held collection's type when its <c>ICollection&lt;T&gt;.IsReadOnly</c> is <see langword="true" />;
     /// <see langword="null" /> when the binder can add the keys, or when the property holds no collection or the finder
@@ -129,9 +130,9 @@ internal class ConfigurationMismatchFinder
     /// </returns>
     // See ADR-1019 decisions 2 and 3.
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
-    private static Type? FindReadOnlyHeldType(Type type, BindingTarget target, bool canAssign)
+    private static Type? FindReadOnlyHeldType(Type type, BindingTarget target)
     {
-        if (canAssign && !BoundTypeRules.CanAddInPlace(type))
+        if (target.CanAssign && !BoundTypeRules.CanAddInPlace(type))
         {
             // The binder adds the keys to a copy of the held collection, which it assigns.
             return null;
@@ -175,19 +176,12 @@ internal class ConfigurationMismatchFinder
     /// </summary>
     /// <param name="section">The configuration section to compare.</param>
     /// <param name="type">The type the section binds to, as its property, parameter or collection declares it.</param>
-    /// <param name="target">The object the binder binds the section's child keys onto.</param>
-    /// <param name="canAssign">
-    /// Whether the binder can assign the section's value: <see langword="false" /> for the bound instance and for a
-    /// property with no setter.
+    /// <param name="target">
+    /// The object the binder binds the section's child keys onto, which says whether the binder can assign it.
     /// </param>
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
-    private void FindInSection(
-        IConfigurationSection section,
-        Type type,
-        BindingTarget target,
-        bool canAssign
-    )
+    private void FindInSection(IConfigurationSection section, Type type, BindingTarget target)
     {
         if (type == typeof(IConfigurationSection))
         {
@@ -222,7 +216,7 @@ internal class ConfigurationMismatchFinder
         if (BoundTypeRules.TryGetElementType(type, out var elementType))
         {
             // The binder binds a collection by the section's own type, whatever the object its property holds.
-            var readOnlyHeldType = FindReadOnlyHeldType(type, target, canAssign);
+            var readOnlyHeldType = FindReadOnlyHeldType(type, target);
             FindInElements(children, type, elementType, readOnlyHeldType);
             return;
         }
@@ -293,7 +287,7 @@ internal class ConfigurationMismatchFinder
 
             var countBefore = MismatchCount;
             var elementTarget = BindingTarget.Created(elementType, child);
-            FindInSection(child, elementType, elementTarget, canAssign: true);
+            FindInSection(child, elementType, elementTarget);
             if (MismatchCount != countBefore)
             {
                 // Binding an element that holds a mismatch raises that mismatch again, so it isn't bound alone.
@@ -369,7 +363,7 @@ internal class ConfigurationMismatchFinder
     )
     {
         var countBefore = MismatchCount;
-        FindInSection(section, member.MemberType, target, canAssign: true);
+        FindInSection(section, member.MemberType, target);
         if (MismatchCount != countBefore)
         {
             // Binding a member that holds a mismatch raises that mismatch again, so it isn't bound alone.
@@ -420,6 +414,6 @@ internal class ConfigurationMismatchFinder
         }
 
         // The binder fills the object that a property with no setter already holds.
-        FindInSection(section, member.MemberType, target, canAssign: false);
+        FindInSection(section, member.MemberType, target);
     }
 }
