@@ -576,6 +576,52 @@ public sealed class StrictConfigurationBindingExtensionsTests
         Assert.Equal(expected, exception.Message);
     }
 
+    [Fact]
+    public void BindStrictly_WhenPropertyHoldsAnArrayAsAList_ListsTheKeyWithoutItsValue()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Numbers:0"] = "7" };
+        var section = CreateSection(data);
+        var options = new HeldCollectionOptions();
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(options)
+        );
+
+        string[] expectedLines =
+        [
+            "The configuration section 'Sample' does not match HeldCollectionOptions:",
+            "- 'Sample:Numbers:0': the held Int32[] can't be added to",
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenPropertyHoldsAListItCanAddTo_BindsTheValue()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Added:0"] = "7" };
+        var section = CreateSection(data);
+        var options = new HeldCollectionOptions();
+
+        section.BindStrictly(options);
+
+        int[] expected = [7];
+        Assert.Equal(expected, options.Added);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenReadOnlyListPropertyHoldsAnImmutableArray_BindsACopy()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Copied:0"] = "7" };
+        var section = CreateSection(data);
+        var options = new HeldCollectionOptions();
+
+        section.BindStrictly(options);
+
+        int[] expected = [1, 7];
+        Assert.Equal(expected, options.Copied);
+    }
+
     [Theory]
     [InlineData(
         "Sample:Shape:Radius",
