@@ -211,7 +211,7 @@ internal class ConfigurationMismatchFinder
             }
 
             var countBefore = MismatchCount;
-            var elementTarget = BindingTarget.Created(elementType);
+            var elementTarget = BindingTarget.Created(elementType, child);
             FindInSection(child, elementType, elementTarget);
             if (MismatchCount != countBefore)
             {
@@ -254,7 +254,7 @@ internal class ConfigurationMismatchFinder
                 continue;
             }
 
-            var memberTarget = target.ForMember(member);
+            var memberTarget = target.ForMember(member, child);
             if (member.HasSetter)
             {
                 FindInSettableMember(child, member, memberTarget);

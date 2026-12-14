@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Reflection;
+using Microsoft.Extensions.Configuration;
 using NCode.Registration.StrictBinding;
 using Xunit;
 
@@ -30,11 +31,24 @@ public sealed class BindingTargetTests
     [Fact]
     public void Created_WhenTypeHasAParameterlessConstructor_ReturnsATargetThatCreatesIt()
     {
-        var target = BindingTarget.Created(typeof(GuardedOptions));
+        var section = CreateSection([]);
+
+        var target = BindingTarget.Created(typeof(GuardedOptions), section);
 
         Assert.False(target.HasInstance);
         Assert.False(target.HoldsValue);
         Assert.IsType<GuardedOptions>(target.Instance);
+    }
+
+    [Fact]
+    public void Created_WhenSectionHoldsConstructorKeys_ReturnsATargetThatCreatesItFromThem()
+    {
+        var section = CreateSection(new Dictionary<string, string?> { ["Sample:Count"] = "2" });
+
+        var target = BindingTarget.Created(typeof(RecordWrapper), section);
+
+        var wrapper = Assert.IsType<RecordWrapper>(target.Instance);
+        Assert.Equal(2, wrapper.Count);
     }
 
     #endregion
@@ -46,8 +60,9 @@ public sealed class BindingTargetTests
     {
         var target = BindingTarget.Existing(new HolderOptions());
         var member = new ConfigurationMember("guarded", typeof(GuardedOptions), true, null);
+        var section = CreateSection([]);
 
-        var memberTarget = target.ForMember(member);
+        var memberTarget = target.ForMember(member, section);
 
         Assert.False(memberTarget.HasInstance);
         Assert.False(memberTarget.HoldsValue);
@@ -60,11 +75,24 @@ public sealed class BindingTargetTests
         var instance = new HolderOptions();
         var target = BindingTarget.Existing(instance);
         var member = GetMember(typeof(HolderOptions), nameof(HolderOptions.Held));
+        var section = CreateSection([]);
 
-        var memberTarget = target.ForMember(member);
+        var memberTarget = target.ForMember(member, section);
 
         Assert.True(memberTarget.HoldsValue);
         Assert.Same(instance.Held, memberTarget.Instance);
+    }
+
+    [Fact]
+    public void ForMember_WhenPropertyWithASetterHoldsAValue_ReturnsATargetWithAnInstance()
+    {
+        var target = BindingTarget.Existing(new HolderOptions());
+        var member = GetMember(typeof(HolderOptions), nameof(HolderOptions.Held));
+        var section = CreateSection([]);
+
+        var memberTarget = target.ForMember(member, section);
+
+        Assert.True(memberTarget.HasInstance);
     }
 
     [Fact]
@@ -72,8 +100,9 @@ public sealed class BindingTargetTests
     {
         var target = BindingTarget.Existing(new HolderOptions());
         var member = GetMember(typeof(HolderOptions), nameof(HolderOptions.Missing));
+        var section = CreateSection([]);
 
-        var memberTarget = target.ForMember(member);
+        var memberTarget = target.ForMember(member, section);
 
         Assert.False(memberTarget.HasInstance);
         Assert.False(memberTarget.HoldsValue);
@@ -85,8 +114,9 @@ public sealed class BindingTargetTests
     {
         var target = BindingTarget.Existing(new HolderOptions());
         var member = GetMember(typeof(HolderOptions), nameof(HolderOptions.Absent));
+        var section = CreateSection([]);
 
-        var memberTarget = target.ForMember(member);
+        var memberTarget = target.ForMember(member, section);
 
         Assert.True(memberTarget.HasInstance);
         Assert.False(memberTarget.HoldsValue);
@@ -94,12 +124,27 @@ public sealed class BindingTargetTests
     }
 
     [Fact]
+    public void ForMember_WhenObjectIsCreatedFromConstructorKeys_ReturnsATargetThatHoldsItsPropertyValue()
+    {
+        var section = CreateSection(new Dictionary<string, string?> { ["Sample:Count"] = "2" });
+        var target = BindingTarget.Created(typeof(RecordWrapper), section);
+        var member = GetMember(typeof(RecordWrapper), nameof(RecordWrapper.Held));
+        var heldSection = section.GetSection("Held");
+
+        var memberTarget = target.ForMember(member, heldSection);
+
+        Assert.True(memberTarget.HoldsValue);
+        Assert.True(memberTarget.HasInstance);
+    }
+
+    [Fact]
     public void ForMember_WhenObjectCannotBeCreated_ReturnsATargetThatCannotTell()
     {
-        var target = BindingTarget.Created(typeof(IShape));
+        var section = CreateSection([]);
+        var target = BindingTarget.Created(typeof(IShape), section);
         var member = GetMember(typeof(IShape), nameof(IShape.Radius));
 
-        var memberTarget = target.ForMember(member);
+        var memberTarget = target.ForMember(member, section);
 
         Assert.Null(memberTarget.HoldsValue);
         Assert.Null(memberTarget.Instance);
@@ -110,7 +155,8 @@ public sealed class BindingTargetTests
     {
         var target = BindingTarget.Existing(new HolderOptions());
         var member = GetMember(typeof(HolderOptions), nameof(HolderOptions.Broken));
-        var memberTarget = target.ForMember(member);
+        var section = CreateSection([]);
+        var memberTarget = target.ForMember(member, section);
 
         var exception = Assert.Throws<TargetInvocationException>(() => memberTarget.HoldsValue);
 
@@ -123,6 +169,12 @@ public sealed class BindingTargetTests
     {
         var members = ConfigurationMemberMap.Create(type, hasInstance: true);
         return members[key];
+    }
+
+    private static IConfigurationSection CreateSection(Dictionary<string, string?> data)
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(data).Build();
+        return configuration.GetSection("Sample");
     }
 
     private sealed class HolderOptions

@@ -3,6 +3,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
+using Microsoft.Extensions.Configuration;
 
 namespace NCode.Registration.StrictBinding;
 
@@ -10,12 +11,15 @@ namespace NCode.Registration.StrictBinding;
 /// The object that the configuration binder binds a section's child keys onto, read only when a check of the mismatch
 /// finder needs it: the instance bound, the value a property holds before the bind, or an instance the binder creates.
 /// </summary>
-/// <param name="hasInstance">Whether the binder binds onto an instance that already exists.</param>
+/// <param name="isReadOnly">
+/// Whether the binder can't assign the section's object, so it binds only onto one that exists: the instance bound, or
+/// the value of a property with no setter.
+/// </param>
 /// <param name="findHoldsValue">Finds whether the property holds a value, or null when the finder can't tell.</param>
 /// <param name="findInstance">Finds the object the child keys bind onto, or null when none or unknown.</param>
-// See ADR-1018 decisions 3, 5 and 6.
+// See ADR-1018 decisions 3, 5 and 6, and ADR-1020 decisions 1, 2, 4 and 5.
 internal class BindingTarget(
-    bool hasInstance,
+    bool isReadOnly,
     Func<bool?> findHoldsValue,
     Func<object?> findInstance
 )
@@ -26,27 +30,29 @@ internal class BindingTarget(
     /// <param name="instance">The instance bound.</param>
     /// <returns>The target, which holds the instance.</returns>
     public static BindingTarget Existing(object instance) =>
-        new(hasInstance: true, static () => true, () => instance);
+        new(isReadOnly: true, static () => true, () => instance);
 
     /// <summary>
     /// Creates the target of a section whose object the binder creates, such as an element of a collection or a
     /// parameter of a constructor.
     /// </summary>
     /// <param name="type">The type the binder creates.</param>
+    /// <param name="section">The configuration section the binder creates the object for.</param>
     /// <returns>The target, which holds no value before the bind.</returns>
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
-    public static BindingTarget Created(Type type) =>
+    public static BindingTarget Created(Type type, IConfigurationSection section) =>
         new(
-            hasInstance: false,
+            isReadOnly: false,
             static () => false,
-            () => ConfigurationElementProbe.CreateEmpty(type)
+            () => ConfigurationElementProbe.Create(section, type)
         );
 
     /// <summary>
-    /// Gets whether the binder binds onto an instance that already exists, so it never calls a constructor.
+    /// Gets whether the binder binds onto an instance that exists before the bind, so it never calls a constructor:
+    /// the instance bound, the value of a property with no setter, or a value that a property with a setter holds.
     /// </summary>
-    public bool HasInstance { get; } = hasInstance;
+    public bool HasInstance => IsReadOnly || HoldsValue == true;
 
     /// <summary>
     /// Gets whether the section's property holds a value before the bind: <see langword="null" /> when the finder can't
@@ -56,9 +62,15 @@ internal class BindingTarget(
 
     /// <summary>
     /// Gets the object the binder binds the section's child keys onto: the value held, or an instance the binder
-    /// creates with its constructor alone; <see langword="null" /> when there is none or the finder can't tell.
+    /// creates from the keys of its constructor's parameters alone; <see langword="null" /> when there is none or the
+    /// finder can't tell.
     /// </summary>
     public object? Instance => InstanceSource.Value;
+
+    /// <summary>
+    /// Gets whether the binder can't assign the section's object, so it binds only onto one that exists.
+    /// </summary>
+    private bool IsReadOnly { get; } = isReadOnly;
 
     /// <summary>
     /// Gets whether the section's property holds a value, found once, when first read.
@@ -74,22 +86,23 @@ internal class BindingTarget(
     /// Creates the target of a member of this target's object.
     /// </summary>
     /// <param name="member">The member a child key binds to.</param>
+    /// <param name="section">The configuration section of the child key.</param>
     /// <returns>The member's target, which reads the member only when a check needs it.</returns>
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
-    public BindingTarget ForMember(ConfigurationMember member)
+    public BindingTarget ForMember(ConfigurationMember member, IConfigurationSection section)
     {
         if (member.Property is not { } property)
         {
             // The binder creates the value of a constructor parameter from its keys.
-            return Created(member.MemberType);
+            return Created(member.MemberType, section);
         }
 
         var held = new Lazy<object?>(() => ReadProperty(property));
         return new BindingTarget(
-            hasInstance: !member.HasSetter,
+            isReadOnly: !member.HasSetter,
             () => HoldsPropertyValue(held),
-            () => FindPropertyInstance(member, held)
+            () => FindPropertyInstance(member, section, held)
         );
     }
 
@@ -121,14 +134,20 @@ internal class BindingTarget(
 
     /// <summary>
     /// Finds the object the binder binds a property's child keys onto: the value it holds, or, for a property that
-    /// holds none, the instance the binder creates and assigns through its setter.
+    /// holds none, the instance the binder creates from the keys of its constructor's parameters and assigns through
+    /// its setter.
     /// </summary>
     /// <param name="member">The property's member.</param>
+    /// <param name="section">The configuration section of the property's key.</param>
     /// <param name="held">The value the property holds.</param>
     /// <returns>The object; <see langword="null" /> when there is none or the finder can't tell.</returns>
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
-    private object? FindPropertyInstance(ConfigurationMember member, Lazy<object?> held)
+    private object? FindPropertyInstance(
+        ConfigurationMember member,
+        IConfigurationSection section,
+        Lazy<object?> held
+    )
     {
         if (held.Value is { } value)
         {
@@ -140,6 +159,6 @@ internal class BindingTarget(
             return null;
         }
 
-        return ConfigurationElementProbe.CreateEmpty(member.MemberType);
+        return ConfigurationElementProbe.Create(section, member.MemberType);
     }
 }

@@ -357,7 +357,7 @@ public sealed class ConfigurationMismatchFinderTests
     }
 
     [Fact]
-    public void Find_WhenTypeBoundThroughItsConstructorHasAPropertyThatCannotBeCreated_ReturnsTheType()
+    public void Find_WhenTypeBoundThroughItsConstructorHasAPropertyThatCannotBeCreated_ReturnsTheProperty()
     {
         var section = CreateSection(
             new Dictionary<string, string?>
@@ -372,8 +372,8 @@ public sealed class ConfigurationMismatchFinderTests
         var mismatch = Assert.Single(mismatches);
         Assert.Equal(
             new ConfigurationMismatch(
-                "Sample:Wrapper",
-                "ShapeWrapper can't be created from configuration"
+                "Sample:Wrapper:Shape",
+                "IShape can't be created from configuration"
             ),
             mismatch
         );
