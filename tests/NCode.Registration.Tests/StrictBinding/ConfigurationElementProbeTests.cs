@@ -17,7 +17,7 @@ public sealed class ConfigurationElementProbeTests
     {
         var element = CreateElement("Sample:Items:0:Port", "2");
 
-        var isLeftOut = ConfigurationElementProbe.IsLeftOut(element, typeof(GuardedItem));
+        var isLeftOut = ConfigurationElementProbe.IsLeftOut(element, typeof(GuardedOptions));
 
         Assert.False(isLeftOut);
     }
@@ -60,7 +60,7 @@ public sealed class ConfigurationElementProbeTests
         var element = CreateElement("Sample:Items:0:Port", "0");
 
         var exception = Assert.Throws<TargetInvocationException>(() =>
-            ConfigurationElementProbe.IsLeftOut(element, typeof(GuardedItem))
+            ConfigurationElementProbe.IsLeftOut(element, typeof(GuardedOptions))
         );
 
         Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
@@ -77,7 +77,7 @@ public sealed class ConfigurationElementProbeTests
         var element = CreateElement(key, value);
 
         var exception = Assert.Throws<InvalidOperationException>(() =>
-            ConfigurationElementProbe.IsLeftOut(element, typeof(ThrowingItem))
+            ConfigurationElementProbe.IsLeftOut(element, typeof(ThrowingOptions))
         );
 
         var invocation = Assert.IsType<TargetInvocationException>(exception.InnerException);
@@ -92,27 +92,4 @@ public sealed class ConfigurationElementProbeTests
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(data).Build();
         return configuration.GetSection("Sample:Items:0");
     }
-
-    private interface IShape
-    {
-        int Radius { get; set; }
-    }
-
-    private sealed class GuardedItem
-    {
-        public int Port
-        {
-            get;
-            set => field = value > 0 ? value : throw new ArgumentOutOfRangeException(nameof(value));
-        } = 1;
-    }
-
-    private sealed class ThrowingItem
-    {
-        public ThrowingItem() => throw new NotSupportedException("The item can't be made.");
-
-        public int Port { get; set; }
-    }
-
-    private sealed record PointRecord(int X, int Y);
 }

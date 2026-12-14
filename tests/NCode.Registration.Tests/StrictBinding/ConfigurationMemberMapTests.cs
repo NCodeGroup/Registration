@@ -84,8 +84,6 @@ public sealed class ConfigurationMemberMapTests
         public string this[int index] => Name;
     }
 
-    private sealed record PointRecord(int X, int Y);
-
     private sealed class BlankKeyNameOptions
     {
         [ConfigurationKeyName(" ")]
