@@ -485,11 +485,6 @@ public sealed class ConfigurationMismatchFinderTests
         public ShapeParameter? Param { get; set; }
     }
 
-    private abstract class ShapeBase
-    {
-        public int Radius { get; set; }
-    }
-
     private sealed class HiddenShape
     {
         private HiddenShape() { }

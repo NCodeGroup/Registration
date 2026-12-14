@@ -892,11 +892,6 @@ public sealed class StrictConfigurationBindingExtensionsTests
         public int Weight { get; set; }
     }
 
-    private abstract class ShapeBase
-    {
-        public int Radius { get; set; }
-    }
-
     private sealed class GroupOptions
     {
         public List<IShape> Shapes { get; set; } = [];
