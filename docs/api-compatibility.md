@@ -15,6 +15,15 @@ and [ADR-0150](decisions/project-template/0150-a-workflow-raises-the-package-val
 
 1. The PublicAPI analyzer, on every build: `RS0016` for a public symbol that is not listed and `RS0017` for a listed symbol that is gone, against `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt`.
 2. Package validation (`CP` diagnostics), on every `dotnet pack`: the full `./build/dod.ps1`, CI and `publish.yml`, but not `./build/dod.ps1 -Fast`. It compares each target framework with the others and, once the project sets a baseline, the package with the last published one.
+3. `./build/Assert-ApiMap.ps1`, in `./build/gate.ps1`: every line of `src/NCode.Registration/PublicAPI.Shipped.txt` and `src/NCode.Registration/PublicAPI.Unshipped.txt` is in exactly one entry of the documentation site's API map, `docs/site/_components/data/api-map.json`, so a public member has its entry from the change that adds it ([ADR-1007](decisions/1007-every-csharp-sample-in-the-readmes-and-on-the-site-is-a-compiled-test.md)).
+4. The trimming proof, `./build/Invoke-TrimmingProof.ps1`, in `./build/gate.ps1` but not `./build/gate.ps1 -Fast`: it publishes `tests/NCode.Registration.TrimmedApp`, which runs the README quick start's registration, trimmed, and runs it ([ADR-1014](decisions/1014-the-package-is-aot-compatible-and-only-its-strict-binding-members-require-unreferenced-and-dynamic-code.md)).
+
+## NCode.Registration's API
+
+The package is pre-release: its versions stay below 1.0.0 until v1.0.0 freezes the public API that ADR-1009 to ADR-1014 decide, once NCode.Jose, NCode.Secrets and NCode.Identity build and pass their tests against its release candidate ([ADR-1015](decisions/1015-v1-0-0-freezes-the-api-these-records-decide-once-jose-secrets-and-identity-build-against-its-candidate.md), [#45](https://github.com/NCodeGroup/Registration/issues/45), [#46](https://github.com/NCodeGroup/Registration/issues/46)). From v1.0.0 the rules above bind, and these parts of the API count as much as its signatures:
+
+- The default body of `IServiceBuilder.NewBuilder<TNewMarker>()`, which a builder that implements only `ServiceCollection` relies on, and `ServiceBuilder<TMarker>` being a class that isn't sealed, which a composition root's builder derives from, with members that aren't virtual ([ADR-1011](decisions/1011-servicebuilder-is-unsealed-and-iservicebuilder-newbuilder-has-a-default-implementation.md)).
+- The `RequiresUnreferencedCode` and `RequiresDynamicCode` attributes on `BindStrictly` and both `AddStrictOptions` overloads, and their absence from every other member, which a trimmed or AOT app's warnings follow ([ADR-1014](decisions/1014-the-package-is-aot-compatible-and-only-its-strict-binding-members-require-unreferenced-and-dynamic-code.md)).
 
 ## Changing the public API
 
@@ -46,6 +55,10 @@ To silence it anyway, add this to `Directory.Build.props` after the import, with
   </ItemGroup>
 </Target>
 ```
+
+## The package's dependency floor
+
+The package depends on the `Microsoft.Extensions.*` packages at the patch release `Directory.Packages.props` pins, a patch of the target framework's release band that the tests ran against. A consumer that pins an older patch of that band fails to restore with NU1605, a package downgrade that NuGet reports as an error by default, until it raises its pin to that patch; a consumer that pins nothing restores the floor. Dependabot proposes each newer patch of the band, and merging its pull request moves the floor.
 
 ## Hand-editing PublicAPI files
 

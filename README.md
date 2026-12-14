@@ -88,6 +88,8 @@ Registering a library's marker twice throws `InvalidOperationException`, and a `
 
 ## Usage
 
+The [documentation site](https://registration.ncode.io/) has a guide for each situation, and [Choose an API](https://registration.ncode.io/start/choose-an-api/) picks between the calls below that look alike.
+
 ### Requiring a second library
 
 A registration that needs a second library takes that library's builder as a parameter, so the call compiles only once both libraries are registered. The parameter is a compile-time witness only; a marker value is never the witness, since anyone can write `default`.
@@ -131,7 +133,7 @@ services
 
 ### Binding configuration strictly
 
-`section.BindStrictly(instance)` binds an `IConfigurationSection` strictly: every key at any depth that maps to no property, whose value its property's type can't take, whose value stands where child keys are expected, whose value is for a property with no setter, that has both a value and child keys, that is a child key of a property with no setter that holds no object or whose type is a struct, that is a key under a list, set or dictionary that a property holds and that can't be added to, such as an array that an `IList<T>` property holds, or that is a property, or an element of a list, array, set or dictionary, whose type can't be created from configuration, or that is under a value a dictionary holds that can't be copied to check it, is listed in one `InvalidOperationException` by its full path, such as `Greeting:Items:0:Bad`, with the reason and never the value, and an absent section binds nothing; the keys under an object that a property holds, or that a dictionary holds under a configured key, bind to that object's own properties, whatever the property's type, since the binder never calls its constructor, so a key that names a constructor parameter whose property has no setter is listed too, and so is a key under a collection that object holds and that can't be added to; an exception that a getter, setter or constructor throws, of a property, of an element or of a value that a dictionary holds, or that a dictionary's `TryGetValue` throws, propagates as the binder raises it. Register options with `AddStrictOptions`, as the quick start does, so the error stops the host as it starts.
+`section.BindStrictly(instance)` binds an `IConfigurationSection` onto an object once every key of the section, at any depth and in every list, array, set and dictionary, matches the object's type. Otherwise it throws one `InvalidOperationException` that lists each key that doesn't by its full path, such as `Greeting:Items:0:Bad`, with the reason, such as `no property of GreetingOptions takes this key`, and never its value. The exception has no inner exception, so it is safe to log whole; an exception that your own getter, setter, constructor or a dictionary's `TryGetValue` throws propagates as the binder raises it, and an absent section binds nothing. Register options with `AddStrictOptions`, as the quick start does, so the error stops the host as it starts. The [Bind strictly](https://registration.ncode.io/guides/bind-configuration-strictly/#what-each-reason-means) guide lists every reason.
 
 ### Registering strictly bound options
 
@@ -147,6 +149,14 @@ services.AddStrictOptions<GreetingOptions>(greetingSection);
 services.AddOptionsValidator<GreetingOptions, GreetingOptionsValidator>();
 ```
 <!-- endSnippet -->
+
+### Testing a library registration
+
+A test builds the provider with `ValidateOnBuild` and `ValidateScopes`, and stands in for a prerequisite with `new ServiceBuilder<TMarker>(services)`, which registers the prerequisite's marker and returns its builder without any of its services. `IStartupValidator.Validate()` binds and validates every option registered with `ValidateOnStart()`, as a host does when it starts. The [Test a registration](https://registration.ncode.io/guides/test-a-library-registration/) guide shows each.
+
+### Trimming and native AOT
+
+The package is trimmable and native AOT compatible. `BindStrictly` and both `AddStrictOptions` overloads use the reflection-based configuration binder, so they carry `RequiresUnreferencedCode` and `RequiresDynamicCode`, and every other member is trim and AOT safe ([ADR-1014](docs/decisions/1014-the-package-is-aot-compatible-and-only-its-strict-binding-members-require-unreferenced-and-dynamic-code.md)).
 
 ## Development
 

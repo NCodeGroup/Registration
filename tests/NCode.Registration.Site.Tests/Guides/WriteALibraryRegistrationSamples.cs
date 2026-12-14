@@ -213,6 +213,34 @@ public sealed class WriteALibraryRegistrationSamples
     }
 
     [Fact]
+    public async Task SiteWriteEnumerableLifetimesSample_Runs()
+    {
+        // begin-snippet: SiteWriteEnumerableLifetimes
+        var services = new ServiceCollection();
+
+        services
+            .TryAddEnumerableScoped<IAuditSink, FileAuditSink>()
+            .TryAddEnumerableTransient<IAuditSink, ConsoleAuditSink>()
+            .TryAddEnumerableKeyedScoped<IAuditSink, FileAuditSink>("orders")
+            .TryAddEnumerableKeyedTransient<IAuditSink, ConsoleAuditSink>("orders");
+        // end-snippet
+
+        var providerOptions = new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true,
+        };
+        await using var provider = services.BuildServiceProvider(providerOptions);
+        await using var scope = provider.CreateAsyncScope();
+        var sinks = scope.ServiceProvider.GetServices<IAuditSink>();
+        var keyedSinks = scope.ServiceProvider.GetKeyedServices<IAuditSink>("orders");
+        var names = sinks.Select(sink => sink.Name);
+        var keyedNames = keyedSinks.Select(sink => sink.Name);
+        Assert.Equal(["file", "console"], names);
+        Assert.Equal(["file", "console"], keyedNames);
+    }
+
+    [Fact]
     public async Task SiteWriteEnumerableKeyedSample_Runs()
     {
         // begin-snippet: SiteWriteEnumerableKeyed

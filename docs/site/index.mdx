@@ -21,7 +21,7 @@ import { Badges, Card, CardGrid, LinkCard, Situations } from '@ncodegroup/docs/c
 
 <CardGrid>
   <LinkCard title="Quick start" description="Register two libraries, the second needing the first." href="/start/quick-start/" />
-  <LinkCard title="Write a registration" description="A marker and an Add…Library() for your library." href="/guides/write-a-library-registration/" />
+  <LinkCard title="Choose an API" description="Pick between the calls that look alike." href="/start/choose-an-api/" />
   <LinkCard title="Find your situation" description="Each guide is one situation." href="/#find-your-situation" />
   <LinkCard title="API map" description="Every public type and member." href="/reference/api-map/" />
 </CardGrid>
@@ -35,12 +35,16 @@ import { Badges, Card, CardGrid, LinkCard, Situations } from '@ncodegroup/docs/c
 - Throw when a library's marker is registered twice, and tell with `IsRegistered` whether a library is there.
 - Fail, with `BindStrictly`, on a configuration key that no property takes, instead of starting on defaults.
 - Register options bound strictly and validated as the host starts in one call, with `AddStrictOptions`, and keep their last values that bound when a reload doesn't.
+- Register one more implementation or instance of a service in one line, once however often a registration runs.
+- Tell a host which libraries are registered, and give back a registered library's builder.
+- Publish trimmed or with native AOT: only `BindStrictly` and `AddStrictOptions` need the reflection-based configuration binder.
 
 </Card>
 <Card title="It does not">
 
 - Hold any library's marker: each library declares its own, in its own package, next to its registration.
 - Fail on an absent section: a section with no keys binds nothing, and the object keeps its defaults.
+- Bind without reflection: strict binding reads the bound type's members at run time, so an app that must avoid reflection binds with the configuration binding source generator in its own code.
 
 </Card>
 </CardGrid>
@@ -55,12 +59,19 @@ import { Badges, Card, CardGrid, LinkCard, Situations } from '@ncodegroup/docs/c
   - [derive a composition root's builder](/guides/write-a-library-registration/#derive-a-composition-roots-builder)
   - [ask which libraries are registered, or get a registered library's builder](/guides/write-a-library-registration/#check-whether-a-library-is-registered)
   - [require another library](/guides/require-another-library/)
+  - [add to a library through its builder](/guides/require-another-library/#add-to-a-library)
+  - [test my registration](/guides/test-a-library-registration/)
+  - [stand in for a prerequisite in a test](/guides/test-a-library-registration/#stand-in-for-a-prerequisite)
 - **I configure a library, and I need to…**
   - [fail on a key no property takes](/guides/bind-configuration-strictly/)
   - [stop the host as it starts](/guides/bind-configuration-strictly/#stop-the-host-as-it-starts)
   - [register options bound strictly in one call](/guides/register-strict-options/)
+  - [register options by name](/guides/register-strict-options/#named-options)
+  - [read what a reason in the error means](/guides/bind-configuration-strictly/#what-each-reason-means)
+  - [publish trimmed or with native AOT](/guides/bind-configuration-strictly/#trimming-and-native-aot)
   - [check a section that several options types read](/guides/register-strict-options/#a-section-several-options-types-read)
 - **I look up the API, and I need to…**
+  - [choose between calls that look alike](/start/choose-an-api/)
   - [find a public type or member](/reference/api-map/)
 
 </Situations>
@@ -71,3 +82,4 @@ import { Badges, Card, CardGrid, LinkCard, Situations } from '@ncodegroup/docs/c
 
 - One package, `NCode.Registration`, whose types are all in the namespace `NCode.Registration`.
 - Its dependencies are Microsoft.Extensions.DependencyInjection.Abstractions, Microsoft.Extensions.Configuration.Binder, Microsoft.Extensions.Options and Microsoft.Extensions.Logging.Abstractions.
+- It is trimmable and native AOT compatible: only `BindStrictly` and both `AddStrictOptions` overloads carry `RequiresUnreferencedCode` and `RequiresDynamicCode`.

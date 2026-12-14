@@ -11,16 +11,27 @@ The package holds these types, all in namespace `NCode.Registration`:
 |---|---|
 | `IRegistrationMarker<TMarker>` | The interface each library's marker, an empty `readonly struct`, implements, so the type system names the library ([ADR-1004](decisions/1004-every-library-registration-returns-a-marker-builder-so-a-missing-prerequisite-fails-to-compile.md)). |
 | `IServiceBuilder`, `IServiceBuilder<TMarker>` | The builder over one `IServiceCollection` that a library's `Add…Library()` returns and the libraries that need it extend. `NewBuilder` has a default body, so a builder that wraps another implements only `ServiceCollection` ([ADR-1011](decisions/1011-servicebuilder-is-unsealed-and-iservicebuilder-newbuilder-has-a-default-implementation.md)). |
-| `ServiceBuilder<TMarker>` | The builder's implementation, which a composition root's builder derives from; its constructor registers the marker ([ADR-1011](decisions/1011-servicebuilder-is-unsealed-and-iservicebuilder-newbuilder-has-a-default-implementation.md)). |
-| `ServiceCollectionExtensions` | `NewBuilder`, `GetOrAddBuilder`, `GetBuilder`, `AddRegistrationMarker`, `IsRegistered`, `GetRegistrationMarkers`, `TryAddEnumerableInstance`, `TryAddEnumerableInstances` and a `TryAddEnumerable…` call for each lifetime, keyed and unkeyed ([ADR-1009](decisions/1009-one-more-implementation-of-a-service-is-registered-in-one-call-for-each-lifetime-and-key.md), [ADR-1012](decisions/1012-a-registered-library-is-queried-listed-and-its-builder-recovered-at-run-time-outside-a-librarys-registration.md)), and `AddStrictOptions` and `AddOptionsValidator` ([ADR-1010](decisions/1010-the-package-references-microsoft-extensions-options-and-holds-the-options-registration-helpers.md)), on `IServiceCollection`. `AddStrictOptions` registers the internal `StrictBinding/StrictOptionsChangeTokenSource<TOptions>`, which signals a reload only once the options bind and validate. |
+| `ServiceBuilder<TMarker>` | The builder's implementation, which a composition root's builder derives from and a test creates to stand in for a prerequisite's builder; its public constructor registers the marker, and its members aren't virtual ([ADR-1011](decisions/1011-servicebuilder-is-unsealed-and-iservicebuilder-newbuilder-has-a-default-implementation.md)). |
+| `ServiceCollectionExtensions` | `NewBuilder`, `GetOrAddBuilder`, `GetBuilder`, `AddRegistrationMarker`, `IsRegistered`, `GetRegistrationMarkers`, `TryAddEnumerableInstance`, `TryAddEnumerableInstances` and a `TryAddEnumerable…` call for each lifetime, keyed and unkeyed ([ADR-1009](decisions/1009-one-more-implementation-of-a-service-is-registered-in-one-call-for-each-lifetime-and-key.md), [ADR-1012](decisions/1012-a-registered-library-is-queried-listed-and-its-builder-recovered-at-run-time-outside-a-librarys-registration.md)), and `AddStrictOptions` and `AddOptionsValidator` ([ADR-1010](decisions/1010-the-package-references-microsoft-extensions-options-and-holds-the-options-registration-helpers.md)), on `IServiceCollection`. `AddStrictOptions` registers the internal `StrictBinding/StrictOptionsChangeTokenSource<TOptions>`, which signals a reload only once the options bind and validate, and otherwise logs the exception at Error, with event ID 1001, under the category `NCode.Registration.StrictOptions`, through the internal `Logging/Log` ([ADR-1013](decisions/1013-bindstrictly-reports-every-mismatch-at-once-by-full-key-path-and-a-failed-reload-keeps-the-previous-options.md)). |
 | `ServiceProviderExtensions` | `IsRegistered` on `IServiceProvider`, which says whether the provider resolves a library's marker ([ADR-1012](decisions/1012-a-registered-library-is-queried-listed-and-its-builder-recovered-at-run-time-outside-a-librarys-registration.md)). |
-| `StrictConfigurationBindingExtensions` | `BindStrictly` and `ThrowOnUnknownChildren` on `IConfigurationSection`, which finds every mismatch with the internal types in `StrictBinding/` before it binds ([ADR-1005](decisions/1005-bindstrictly-fails-on-a-configuration-key-that-no-property-takes.md), [ADR-1013](decisions/1013-bindstrictly-reports-every-mismatch-at-once-by-full-key-path-and-a-failed-reload-keeps-the-previous-options.md)). |
+| `StrictConfigurationBindingExtensions` | `BindStrictly` and `ThrowOnUnknownChildren` on `IConfigurationSection`. `BindStrictly` finds every mismatch with the internal `StrictBinding/ConfigurationMismatchFinder` before it binds: it binds each element of a collection, and each property whose type the binder can refuse to create, alone first, reads what a property or a dictionary holds as the binder does, and checks the keys under a value a dictionary holds on a copy ([ADR-1005](decisions/1005-bindstrictly-fails-on-a-configuration-key-that-no-property-takes.md), [ADR-1013](decisions/1013-bindstrictly-reports-every-mismatch-at-once-by-full-key-path-and-a-failed-reload-keeps-the-previous-options.md), [ADR-1016](decisions/1016-bindstrictly-binds-each-collection-element-alone-so-no-key-of-a-bound-section-is-dropped-silently.md) to [ADR-1023](decisions/1023-bindstrictly-binds-a-keys-child-keys-by-its-objects-properties-and-its-value-by-conversion-whatever-its-type.md)). No exception either throws holds a configuration value ([ADR-1017](decisions/1017-no-exception-that-strict-binding-throws-holds-a-configuration-value-so-each-is-safe-to-log-whole.md)). |
 
 The package depends only on Microsoft.Extensions.DependencyInjection.Abstractions, Microsoft.Extensions.Configuration.Binder, Microsoft.Extensions.Options and Microsoft.Extensions.Logging.Abstractions ([ADR-1010](decisions/1010-the-package-references-microsoft-extensions-options-and-holds-the-options-registration-helpers.md)), and holds no library's marker ([ADR-1006](decisions/1006-the-package-holds-only-the-builder-and-strict-binding-and-each-librarys-marker-stays-in-that-librarys-package.md)).
+
+The package sets `IsAotCompatible`: `BindStrictly` and both `AddStrictOptions` overloads carry
+`RequiresUnreferencedCode` and `RequiresDynamicCode`, every other member is trim and AOT safe, and the package
+suppresses no trim or AOT warning
+([ADR-1014](decisions/1014-the-package-is-aot-compatible-and-only-its-strict-binding-members-require-unreferenced-and-dynamic-code.md)).
 
 ## Design Rules
 
 - Decisions the design rests on are recorded in [decisions/](decisions/README.md).
+- v1.0.0 freezes the public API that ADR-1009 to ADR-1014 decide, once NCode.Jose, NCode.Secrets and NCode.Identity
+  build and pass their tests against its release candidate
+  ([ADR-1015](decisions/1015-v1-0-0-freezes-the-api-these-records-decide-once-jose-secrets-and-identity-build-against-its-candidate.md),
+  [#45](https://github.com/NCodeGroup/Registration/issues/45),
+  [#46](https://github.com/NCodeGroup/Registration/issues/46)); [api-compatibility.md](api-compatibility.md) says how
+  the API evolves.
 - Warnings are errors ([ADR-0100](decisions/project-template/0100-warnings-are-errors-in-every-project.md)), and
   disallowed APIs are banned at build time
   ([ADR-0102](decisions/project-template/0102-disallowed-apis-are-banned-at-build-time.md)).
@@ -29,10 +40,22 @@ The package depends only on Microsoft.Extensions.DependencyInjection.Abstraction
   validated against the last published package
   ([ADR-0147](decisions/project-template/0147-packages-are-validated-against-the-last-published-package.md)).
 
+## Documentation
+
+The site at <https://registration.ncode.io/> is built from `docs/site/` by NCodeGroup/docs' toolchain through
+`build/site.mjs`
+([ADR-1003](decisions/1003-the-documentation-site-is-narrative-guides-built-by-ncodegroup-docs-and-served-at-registration-ncode-io.md),
+[ADR-1008](decisions/1008-the-repository-holds-a-copy-of-the-docs-toolchains-launcher-as-build-site-mjs.md)). Every C#
+sample in the READMEs and on the site is a compiled, passing test
+([ADR-1007](decisions/1007-every-csharp-sample-in-the-readmes-and-on-the-site-is-a-compiled-test.md)), and the site's
+API map lists every line of the package's `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt` in one entry.
+
 ## Build and Release
 
-CI runs the project's commands on every pull request
-(`.github/workflows/ci.yml`). Releases are tagged and published as
+CI runs the project's commands on every pull request (`.github/workflows/ci.yml`). Its gate, `build/gate.ps1`, checks
+the samples' keys, that the READMEs' samples match their tests and that the API map covers the public API, publishes
+`tests/NCode.Registration.TrimmedApp` trimmed and runs it, then runs the Definition of Done, `build/dod.ps1`. Releases
+are tagged and published as
 [ADR-0016](decisions/project-template/0016-releases-are-tagged-and-published-when-their-pull-request-merges.md)
 records. `publish.yml` tests and packs the tagged commit, pushes to nuget.org through trusted publishing from the
 `nuget` environment, which takes release tags only, and calls `release-provenance.yml` and `raise-baseline.yml`

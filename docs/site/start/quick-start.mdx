@@ -11,7 +11,7 @@ This page takes you from an empty project to two libraries whose registrations p
 dotnet add package NCode.Registration
 ```
 
-The package depends on Microsoft.Extensions.DependencyInjection.Abstractions, Microsoft.Extensions.Configuration.Binder, Microsoft.Extensions.Options and Microsoft.Extensions.Logging.Abstractions. Every type is in the namespace `NCode.Registration`.
+The package depends on Microsoft.Extensions.DependencyInjection.Abstractions, Microsoft.Extensions.Configuration.Binder, Microsoft.Extensions.Options and Microsoft.Extensions.Logging.Abstractions. Every type is in the namespace `NCode.Registration`. The package is trimmable and native AOT compatible, and only its strict binding members, `BindStrictly` and `AddStrictOptions`, use the reflection-based configuration binder.
 
 ## Write two registrations
 
@@ -35,4 +35,6 @@ A host registers the libraries in order:
 - [Require another library](/guides/require-another-library/) shows how a registration that needs two libraries takes the second one's builder.
 - [Bind strictly](/guides/bind-configuration-strictly/) shows what `BindStrictly` fails on and how to stop the host with it.
 - [Register strictly bound options](/guides/register-strict-options/) shows `AddStrictOptions`, a reload, validators and a section several options types read.
+- [Test a library's registration](/guides/test-a-library-registration/) builds a validated provider and stands in for a prerequisite.
+- [Choose an API](/start/choose-an-api/) picks between the calls that look alike.
 - The [API map](/reference/api-map/) lists every public type and member.

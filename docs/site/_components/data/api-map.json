@@ -76,7 +76,7 @@
         "public IServiceCollection ServiceCollection { get; }",
         "public IServiceBuilder<TNewMarker> NewBuilder<TNewMarker>() where TNewMarker : IRegistrationMarker<TNewMarker>, new()"
       ],
-      "summary": "The builder's implementation, which a composition root's builder derives from to add its own members. Its constructor registers the marker and throws `InvalidOperationException` when the marker is already registered.",
+      "summary": "The builder's implementation, which a composition root's builder derives from to add its own members, and which a test creates to stand in for a prerequisite's builder. Its public constructor registers the marker and throws `InvalidOperationException` when the marker is already registered; `ServiceCollection` and `NewBuilder<TNewMarker>()` aren't virtual.",
       "page": "/guides/write-a-library-registration/",
       "api": [
         "NCode.Registration.ServiceBuilder<TMarker>",
@@ -138,7 +138,7 @@
       "signatures": [
         "public static bool IsRegistered<TMarker>(this IServiceCollection serviceCollection) where TMarker : IRegistrationMarker<TMarker>, new()"
       ],
-      "summary": "Says whether the marker is registered in the collection.",
+      "summary": "Says whether the collection registers the marker as a service that isn't keyed, as `AddRegistrationMarker<TMarker>()` registers it. A library's registration never calls it for a prerequisite: it extends the prerequisite's builder.",
       "page": "/guides/write-a-library-registration/",
       "api": [
         "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).IsRegistered<TMarker>() -> bool",
@@ -153,7 +153,7 @@
       "signatures": [
         "public static IReadOnlyList<Type> GetRegistrationMarkers(this IServiceCollection serviceCollection)"
       ],
-      "summary": "Lists the marker types the collection registers, each once, in the order they were registered, such as for a host to log.",
+      "summary": "Lists the marker types the collection registers as services that aren't keyed, each once, in the order they were registered, such as for a host to log; the list is empty when there is none.",
       "page": "/guides/write-a-library-registration/",
       "api": [
         "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).GetRegistrationMarkers() -> System.Collections.Generic.IReadOnlyList<System.Type!>!",
@@ -168,7 +168,7 @@
       "signatures": [
         "public static IServiceBuilder<TMarker> GetBuilder<TMarker>(this IServiceCollection serviceCollection) where TMarker : IRegistrationMarker<TMarker>, new()"
       ],
-      "summary": "Returns the builder of a library registered elsewhere, without registering its marker; throws `InvalidOperationException` naming the marker when the library isn't registered.",
+      "summary": "Returns a builder over the collection for a library registered elsewhere, such as by a composition root, without registering its marker; throws `InvalidOperationException` naming the marker when the library isn't registered. A library's registration never calls it for a prerequisite: it extends the prerequisite's builder.",
       "page": "/guides/write-a-library-registration/",
       "api": [
         "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).GetBuilder<TMarker>() -> NCode.Registration.IServiceBuilder<TMarker>!",
@@ -198,7 +198,7 @@
       "signatures": [
         "public static bool IsRegistered<TMarker>(this IServiceProvider serviceProvider) where TMarker : IRegistrationMarker<TMarker>, new()"
       ],
-      "summary": "Says whether the provider resolves the library's marker, such as for a host that checks a library as it starts.",
+      "summary": "Says whether the provider resolves the library's marker as a service that isn't keyed, such as for a host that checks a library as it starts.",
       "page": "/guides/write-a-library-registration/",
       "api": [
         "NCode.Registration.ServiceProviderExtensions.extension(System.IServiceProvider!).IsRegistered<TMarker>() -> bool",
@@ -213,8 +213,8 @@
       "signatures": [
         "public static IServiceCollection AddRegistrationMarker<TMarker>(this IServiceCollection serviceCollection) where TMarker : IRegistrationMarker<TMarker>, new()"
       ],
-      "summary": "Registers the marker without a builder; throws `InvalidOperationException` when it is already registered. `NewBuilder<TMarker>()` calls it.",
-      "page": "/guides/write-a-library-registration/",
+      "summary": "Registers the marker without a builder or any of the library's services, such as for a test of code that only asks whether the library is registered; throws `InvalidOperationException` when it is already registered. `NewBuilder<TMarker>()` and `new ServiceBuilder<TMarker>(…)` call it.",
+      "page": "/guides/test-a-library-registration/",
       "api": [
         "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).AddRegistrationMarker<TMarker>() -> Microsoft.Extensions.DependencyInjection.IServiceCollection!",
         "static NCode.Registration.ServiceCollectionExtensions.AddRegistrationMarker<TMarker>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!"
@@ -228,7 +228,7 @@
       "signatures": [
         "public static IServiceCollection TryAddEnumerableInstance<TService>(this IServiceCollection serviceCollection, TService instance) where TService : class"
       ],
-      "summary": "Registers the instance as one of several singletons of `TService`, and skips an instance already registered for it.",
+      "summary": "Registers the instance as one of several singletons of `TService`, and skips the same instance when it is already registered for it, where `TryAddEnumerable` keeps one registration per implementation type.",
       "page": "/guides/write-a-library-registration/",
       "api": [
         "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).TryAddEnumerableInstance<TService>(TService! instance) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!",
@@ -303,7 +303,7 @@
       "signatures": [
         "public static IServiceCollection TryAddEnumerableKeyedSingleton<TService, TImplementation>(this IServiceCollection serviceCollection, object? serviceKey) where TService : class where TImplementation : class, TService"
       ],
-      "summary": "Registers `TImplementation` as a singleton `TService` under `serviceKey`, once per key and implementation type; a `null` key registers unkeyed.",
+      "summary": "Registers `TImplementation` as a singleton `TService` under `serviceKey`, once per key and implementation type; a `null` key registers unkeyed. Throws `ArgumentException` when `TImplementation` is `TService`.",
       "page": "/guides/write-a-library-registration/",
       "api": [
         "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).TryAddEnumerableKeyedSingleton<TService, TImplementation>(object? serviceKey) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!",
@@ -318,7 +318,7 @@
       "signatures": [
         "public static IServiceCollection TryAddEnumerableKeyedScoped<TService, TImplementation>(this IServiceCollection serviceCollection, object? serviceKey) where TService : class where TImplementation : class, TService"
       ],
-      "summary": "Registers `TImplementation` as a scoped `TService` under `serviceKey`, once per key and implementation type; a `null` key registers unkeyed.",
+      "summary": "Registers `TImplementation` as a scoped `TService` under `serviceKey`, once per key and implementation type; a `null` key registers unkeyed. Throws `ArgumentException` when `TImplementation` is `TService`.",
       "page": "/guides/write-a-library-registration/",
       "api": [
         "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).TryAddEnumerableKeyedScoped<TService, TImplementation>(object? serviceKey) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!",
@@ -333,7 +333,7 @@
       "signatures": [
         "public static IServiceCollection TryAddEnumerableKeyedTransient<TService, TImplementation>(this IServiceCollection serviceCollection, object? serviceKey) where TService : class where TImplementation : class, TService"
       ],
-      "summary": "Registers `TImplementation` as a transient `TService` under `serviceKey`, once per key and implementation type; a `null` key registers unkeyed.",
+      "summary": "Registers `TImplementation` as a transient `TService` under `serviceKey`, once per key and implementation type; a `null` key registers unkeyed. Throws `ArgumentException` when `TImplementation` is `TService`.",
       "page": "/guides/write-a-library-registration/",
       "api": [
         "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).TryAddEnumerableKeyedTransient<TService, TImplementation>(object? serviceKey) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!",
@@ -349,7 +349,7 @@
         "public static OptionsBuilder<TOptions> AddStrictOptions<TOptions>(this IServiceCollection serviceCollection, IConfigurationSection section) where TOptions : class",
         "public static OptionsBuilder<TOptions> AddStrictOptions<TOptions>(this IServiceCollection serviceCollection, string name, IConfigurationSection section) where TOptions : class"
       ],
-      "summary": "Adds the options, under the default name or `name`, bound with `BindStrictly`, validated as the host starts and reloaded only once they bind and validate, and returns their `OptionsBuilder<TOptions>`.",
+      "summary": "Adds the options, under the default name or `name`, bound from the section with `BindStrictly` and validated as the host starts with `ValidateOnStart()`, and returns their `OptionsBuilder<TOptions>`. A reload reaches `IOptionsMonitor<TOptions>` only once the options bind and validate; one that doesn't is logged at Error under the category `NCode.Registration.StrictOptions`, and the options keep their previous values. Requires unreferenced and dynamic code, as `BindStrictly` does.",
       "page": "/guides/register-strict-options/",
       "api": [
         "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).AddStrictOptions<TOptions>(Microsoft.Extensions.Configuration.IConfigurationSection! section) -> Microsoft.Extensions.Options.OptionsBuilder<TOptions!>!",
@@ -396,7 +396,7 @@
       "signatures": [
         "public static void BindStrictly(this IConfigurationSection section, object instance)"
       ],
-      "summary": "Binds the section onto the instance; every key at any depth that maps to no property, whose value its property can't take, whose value stands where child keys are expected, or whose value is for a property with no setter, is listed in one `InvalidOperationException` by its full path with the reason. An absent section binds nothing.",
+      "summary": "Binds the section onto the instance when every key, at any depth and in every list, array, set and dictionary, matches the instance's type; otherwise throws one `InvalidOperationException` that lists each key that doesn't by its full path with [the reason](/guides/bind-configuration-strictly/#what-each-reason-means), such as a key no property takes, a value its property can't take, both a value and child keys, a property with no setter, a type the binder can't create or a held collection that can't be added to. That exception holds no configuration value and has no inner exception, so it is safe to log whole; an exception your own getter, setter, constructor or `TryGetValue` throws propagates as the binder raises it. An absent section binds nothing. Requires unreferenced and dynamic code.",
       "page": "/guides/bind-configuration-strictly/",
       "api": [
         "NCode.Registration.StrictConfigurationBindingExtensions.extension(Microsoft.Extensions.Configuration.IConfigurationSection!).BindStrictly(object! instance) -> void",
@@ -411,7 +411,7 @@
       "signatures": [
         "public static void ThrowOnUnknownChildren(this IConfigurationSection section, IEnumerable<string> allowedKeys)"
       ],
-      "summary": "Compares the section's direct children with `allowedKeys`, ignoring case, and throws one `InvalidOperationException` that lists every other child by its full path, for a section whose children several options types read.",
+      "summary": "Compares the section's direct children with `allowedKeys`, ignoring case, and throws one `InvalidOperationException` that lists every other child by its full path, for a section whose children several options types read. The exception holds no configuration value and has no inner exception, so it is safe to log whole.",
       "page": "/guides/register-strict-options/",
       "api": [
         "NCode.Registration.StrictConfigurationBindingExtensions.extension(Microsoft.Extensions.Configuration.IConfigurationSection!).ThrowOnUnknownChildren(System.Collections.Generic.IEnumerable<string!>! allowedKeys) -> void",

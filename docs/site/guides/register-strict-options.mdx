@@ -1,6 +1,6 @@
 ---
 title: Register strictly bound options
-description: Register options bound strictly and validated as the host starts in one call, take a reload only once it binds and validates, and check a section that several options types read.
+description: Register options bound strictly and validated as the host starts in one call, by name too, take a reload only once it binds and validates, and check a section that several options types read.
 ---
 
 import { Pitfalls } from '@ncodegroup/docs/components';
@@ -19,9 +19,18 @@ import { Pitfalls } from '@ncodegroup/docs/components';
 
 A host built with Microsoft.Extensions.Hosting creates every such option as it starts, so a key no property takes, or a validator that fails, stops the host with the error before it serves anything.
 
+## Named options
+
+Options of one type that several sections configure, such as one queue per name, are registered once per name with `services.AddStrictOptions<TOptions>(name, section)`. Each name binds from its own section, is validated as the host starts and takes a reload alone:
+
+```cs snippet=SiteStrictNamed
+```
+
+`IOptionsMonitor<TOptions>.Get(name)` gives the options of a name, and `IOptionsSnapshot<TOptions>.Get(name)` those of a name in a scope. `IOptions<TOptions>` gives only the options of the default name.
+
 ## Take a reload
 
-A reload of the configuration reaches `IOptionsMonitor<TOptions>` only once the options bind and pass every validator. A reload that doesn't is logged at Error under the category `NCode.Registration.StrictOptions`, `Reload()` doesn't throw, and the options keep their previous values. The exception `BindStrictly` throws holds no configuration value, so the log holds none from it; what a validator's message or your own code's exception holds is yours. `IOptions<TOptions>` keeps the values bound at start.
+A reload of the configuration reaches `IOptionsMonitor<TOptions>` only once the options bind and pass every validator. A reload that doesn't is logged at Error, with event ID 1001, under the category `NCode.Registration.StrictOptions` and the message template `The reloaded configuration doesn't bind or validate as {OptionsType} named '{OptionsName}', so the options keep their previous values.`, with the exception that the bind or a validator threw; `Reload()` doesn't throw, and the options keep their previous values. The exception `BindStrictly` throws holds no configuration value, so the log holds none from it; what a validator's message or your own code's exception holds is yours. `IOptions<TOptions>` keeps the values bound at start.
 
 ```cs snippet=SiteStrictReload
 ```
@@ -45,5 +54,9 @@ When several options types each bind one child of a parent section, a child that
   - *You write* one `AddStrictOptions` call for each child of `Messaging`.
   - *What happens:* a misspelled child, such as `Messaging:Qeues`, binds to no type, and nothing throws.
   - *Write instead:* `messagingSection.ThrowOnUnknownChildren(["Queues", "Topics"])` before the calls.
+- **Reading named options through `IOptions<TOptions>`.**
+  - *You write* `IOptions<QueueOptions>` in a service that needs the `orders` queue.
+  - *What happens:* it gives the options of the default name, which no section binds, so they hold their defaults.
+  - *Write instead:* `IOptionsMonitor<QueueOptions>`, and `monitor.Get("orders")`.
 
 </Pitfalls>

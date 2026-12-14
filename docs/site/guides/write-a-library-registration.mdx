@@ -50,6 +50,11 @@ A capability registered once per name, such as each named store, calls its regis
 ```cs snippet=SiteWriteEnumerableImplementation
 ```
 
+The scoped and transient forms, and the keyed forms below, register the same way, each with the lifetime its name gives:
+
+```cs snippet=SiteWriteEnumerableLifetimes
+```
+
 `TryAddEnumerableKeyedSingleton<TService, TImplementation>(serviceKey)`, `TryAddEnumerableKeyedScoped<TService, TImplementation>(serviceKey)` and `TryAddEnumerableKeyedTransient<TService, TImplementation>(serviceKey)` register under a key, once per key and implementation type. A `null` key registers unkeyed.
 
 ```cs snippet=SiteWriteEnumerableKeyed
