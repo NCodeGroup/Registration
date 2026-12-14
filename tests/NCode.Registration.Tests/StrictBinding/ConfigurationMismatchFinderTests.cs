@@ -308,7 +308,7 @@ public sealed class ConfigurationMismatchFinderTests
     {
         var data = new Dictionary<string, string?> { ["Sample:Items:0"] = "1" };
         var section = CreateSection(data);
-        var options = new ThrowingOptions();
+        var options = new ThrowingHeldCollectionOptions();
 
         var exception = Assert.Throws<TargetInvocationException>(() =>
             ConfigurationMismatchFinder.Find(section, options)
@@ -565,14 +565,26 @@ public sealed class ConfigurationMismatchFinderTests
         public Dictionary<DayOfWeek, NestedOptions> Days { get; set; } = [];
     }
 
+    /// <summary>
+    /// A list whose <c>ICollection&lt;int&gt;.IsReadOnly</c> throws, as a collection of the caller's can.
+    /// </summary>
     private sealed class ThrowingCollection : List<int>, ICollection<int>
     {
+        /// <summary>
+        /// Gets whether the collection is read-only, which always throws.
+        /// </summary>
         bool ICollection<int>.IsReadOnly =>
             throw new NotSupportedException("The collection fails.");
     }
 
-    private sealed class ThrowingOptions
+    /// <summary>
+    /// Options whose list property holds a <see cref="ThrowingCollection" />, which the configuration binder adds to.
+    /// </summary>
+    private sealed class ThrowingHeldCollectionOptions
     {
+        /// <summary>
+        /// Gets or sets the items, a list whose read-only state can't be read.
+        /// </summary>
         public IList<int> Items { get; set; } = new ThrowingCollection { 1 };
     }
 

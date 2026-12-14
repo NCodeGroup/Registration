@@ -11,7 +11,7 @@ namespace NCode.Registration.StrictBinding;
 /// binds it. It binds each element of a collection alone, to find an element that the binder leaves out, and the
 /// section of a property whose value the binder creates, to find a type the binder can't create.
 /// </summary>
-// See ADR-1013, ADR-1016 and ADR-1018.
+// See ADR-1013, ADR-1016, ADR-1018 and ADR-1019.
 internal class ConfigurationMismatchFinder
 {
     /// <summary>
