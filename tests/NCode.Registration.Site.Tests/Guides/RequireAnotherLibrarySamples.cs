@@ -42,17 +42,6 @@ public static class AuditLibraryRegistration
 
 // end-snippet
 
-public readonly struct MailLibrary : IRegistrationMarker<MailLibrary>;
-
-public static class MailLibraryRegistration
-{
-    extension(IServiceCollection services)
-    {
-        public IServiceBuilder<MailLibrary> AddMailLibrary() =>
-            services.NewBuilder<MailLibrary>();
-    }
-}
-
 // begin-snippet: SiteRequireTwo
 public readonly struct ReportLibrary : IRegistrationMarker<ReportLibrary>;
 
