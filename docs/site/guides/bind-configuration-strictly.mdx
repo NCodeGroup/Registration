@@ -30,7 +30,7 @@ No key of the section is dropped silently: each one takes effect, is listed in t
 
 ## Properties the binder can't create
 
-A property whose type can't be created from configuration, such as an interface, an abstract type, a type with no usable constructor, or a type bound through its constructor whose keys miss a parameter without a default, is listed as `<type> can't be created from configuration` when its section has keys and the property holds no value, at any depth, as an element is. A property that holds a value, from its initializer or from your code before the bind, is bound onto by the properties of the value's own type, whatever the property's type. Keys under a property with no setter that holds no object are listed as `<name> has no setter`, since the binder can't bind them. To tell whether a property holds a value, `BindStrictly` reads its getter, as the binder does, so an exception your getter throws propagates as the binder raises it.
+A property whose type can't be created from configuration, such as an interface, an abstract type, a type with no usable constructor, or a type bound through its constructor whose keys miss a parameter without a default, is listed as `<type> can't be created from configuration` when its section has keys and the property holds no value, at any depth, as an element is. So is a parameter of the constructor that a type is bound through, which holds no value; but inside an object of such a type, `BindStrictly` can't tell whether a property holds a value, so a property there that the binder can't create is listed at the object's path, with the object's type. A property that holds a value, from its initializer or from your code before the bind, is bound onto by the properties of the value's own type, whatever the property's type. Keys under a property with no setter that holds no object are listed as `<name> has no setter`, since the binder can't bind them. To tell whether a property holds a value, `BindStrictly` reads its getter, as the binder does, so an exception your getter throws propagates as the binder raises it.
 
 ## An absent section
 
@@ -70,6 +70,10 @@ Register options with `AddStrictOptions`, which binds them with `BindStrictly` a
   - *You write* `public List<IHandler> Handlers { get; set; }` and keys under `Mail:Handlers:0`.
   - *What happens:* the binder can't create an `IHandler`, so `BindStrictly` lists `Mail:Handlers:0` as `IHandler can't be created from configuration`.
   - *Write instead:* a list of a type the binder can create, such as `List<HandlerOptions>`.
+- **Declaring a property of an interface or abstract type with no initializer.**
+  - *You write* `public IHandler? Handler { get; set; }` and keys under `Mail:Handler`.
+  - *What happens:* the property holds no value and the binder can't create an `IHandler`, so `BindStrictly` lists `Mail:Handler` as `IHandler can't be created from configuration`.
+  - *Write instead:* a property of a type the binder can create, such as `HandlerOptions`, or an initializer that gives it a value, such as `= new SmtpHandler();`, which the binder binds onto.
 - **Quoting the value in your own exception.**
   - *You write* a setter that throws `new ArgumentOutOfRangeException(nameof(value), value, "Port must be above 0.")`.
   - *What happens:* `BindStrictly` propagates your exception inside a `TargetInvocationException`, as the binder raises it, and its text ends with `Actual value was 0.`, so a log of the failed start holds the value.
