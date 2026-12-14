@@ -177,6 +177,131 @@ public sealed class ConfigurationMismatchFinderTests
         Assert.Equal(expected, ordered);
     }
 
+    [Theory]
+    [InlineData("Sample:Numbers:0", "Int32[]")]
+    [InlineData("Sample:Fixed:0", "Int32[]")]
+    [InlineData("Sample:Counts:0", "ReadOnlyCollection<Int32>")]
+    [InlineData("Sample:Immutable:0", "ImmutableArray<Int32>")]
+    [InlineData("Sample:Wrapped:0", "Collection<Int32>")]
+    [InlineData("Sample:Tags:0", "ReadOnlySet<String>")]
+    [InlineData("Sample:Ports:web", "ReadOnlyDictionary<String, Int32>")]
+    public void Find_WhenPropertyHoldsACollectionThatCannotBeAddedTo_ReturnsTheKey(
+        string key,
+        string heldTypeName
+    )
+    {
+        var data = new Dictionary<string, string?> { [key] = "1" };
+        var section = CreateSection(data);
+        var options = new HeldCollectionOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        var expected = new ConfigurationMismatch(key, $"the held {heldTypeName} can't be added to");
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(expected, mismatch);
+    }
+
+    [Theory]
+    [InlineData("Sample:Nested:Numbers:0")]
+    [InlineData("Sample:Items:0:Numbers:0")]
+    public void Find_WhenPropertyAtDepthHoldsACollectionThatCannotBeAddedTo_ReturnsTheKey(
+        string key
+    )
+    {
+        var data = new Dictionary<string, string?> { [key] = "1" };
+        var section = CreateSection(data);
+        var holder = new HeldCollectionHolder();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, holder);
+
+        var expected = new ConfigurationMismatch(key, "the held Int32[] can't be added to");
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(expected, mismatch);
+    }
+
+    [Theory]
+    [InlineData("Sample:Added:0")]
+    [InlineData("Sample:Missing:0")]
+    [InlineData("Sample:Copied:0")]
+    [InlineData("Sample:Labels:0")]
+    [InlineData("Sample:Limits:web")]
+    public void Find_WhenPropertyHoldsACollectionTheBinderCanAddTo_ReturnsNone(string key)
+    {
+        var data = new Dictionary<string, string?> { [key] = "1" };
+        var section = CreateSection(data);
+        var options = new HeldCollectionOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        Assert.Empty(mismatches);
+    }
+
+    [Theory]
+    [InlineData("Sample:Nested:Added:0")]
+    [InlineData("Sample:Items:0:Added:0")]
+    public void Find_WhenPropertyAtDepthHoldsACollectionTheBinderCanAddTo_ReturnsNone(string key)
+    {
+        var data = new Dictionary<string, string?> { [key] = "1" };
+        var section = CreateSection(data);
+        var holder = new HeldCollectionHolder();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, holder);
+
+        Assert.Empty(mismatches);
+    }
+
+    [Fact]
+    public void Find_WhenSetOfIntegersHoldsASet_ReturnsTheKey()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Codes:0"] = "1" };
+        var section = CreateSection(data);
+        var options = new HeldCollectionOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        var expected = new ConfigurationMismatch(
+            "Sample:Codes:0",
+            "no property of ISet<Int32> takes this key"
+        );
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(expected, mismatch);
+    }
+
+    [Fact]
+    public void Find_WhenObjectPropertyHoldsAList_ReturnsTheKey()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Boxed:0"] = "1" };
+        var section = CreateSection(data);
+        var options = new HeldCollectionOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        var expected = new ConfigurationMismatch(
+            "Sample:Boxed:0",
+            "no property of List<Int32> takes this key"
+        );
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(expected, mismatch);
+    }
+
+    [Fact]
+    public void Find_WhenBoundInstanceIsAnArray_ReturnsEachKey()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:0"] = "1", ["Sample:1"] = "2" };
+        var section = CreateSection(data);
+        int[] numbers = [1];
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, numbers);
+
+        ConfigurationMismatch[] expected =
+        [
+            new("Sample:0", "the held Int32[] can't be added to"),
+            new("Sample:1", "the held Int32[] can't be added to"),
+        ];
+        var ordered = mismatches.OrderBy(mismatch => mismatch.Path, StringComparer.Ordinal);
+        Assert.Equal(expected, ordered);
+    }
+
     [Fact]
     public void Find_WhenElementTypeCannotBeCreated_ReturnsTheElement()
     {
