@@ -24,28 +24,6 @@ internal static class ConfigurationElementProbe
     private static EmptyConfigurationSection EmptyElement { get; } = new("0", "0", string.Empty);
 
     /// <summary>
-    /// Creates an instance of a type as the binder creates an element with an empty value and no child keys: with its
-    /// constructor alone, binding no key.
-    /// </summary>
-    /// <param name="type">
-    /// The type to create; for a nullable value type, the underlying type, which the binder creates from child keys.
-    /// </param>
-    /// <returns>
-    /// The instance; <see langword="null" /> when the binder creates none, such as for a type it can't create without
-    /// keys or whose constructor throws.
-    /// </returns>
-    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
-    [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
-    public static object? CreateEmpty(Type type)
-    {
-        var configuration = new SingleElementConfiguration(EmptyElement);
-        var createdType = Nullable.GetUnderlyingType(type) ?? type;
-        var listType = typeof(List<>).MakeGenericType(createdType);
-        var bound = configuration.Get(listType);
-        return bound is IList { Count: 1 } list ? list[0] : null;
-    }
-
-    /// <summary>
     /// Creates an instance of a type as the binder creates it for a section, before it binds the section's other keys:
     /// from the child keys that name a parameter of the constructor it creates the type with, and no other key. With no
     /// such key, it creates the instance as it creates an element with an empty value and no child keys: with its
