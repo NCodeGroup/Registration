@@ -15,9 +15,9 @@ names the API v1.0.0 freezes, the members ADR-1009 to ADR-1014 decide, and the v
 against the published package.
 
 The validation builds NCode.Jose, NCode.Secrets and NCode.Identity against the release candidate
-([#45, validation result](https://github.com/NCodeGroup/Registration/issues/45#issuecomment-7711759799)). Jose and Secrets build and pass their tests; Secrets restores once its `Microsoft.Extensions.*` pins reach
-the patch the package depends on, as [api-compatibility.md](../api-compatibility.md) says of the dependency floor.
-Identity builds, and its assertions that fail expect a strict binding message that names a bare key or
+([#45, validation result](https://github.com/NCodeGroup/Registration/issues/45#issuecomment-7711759799)).
+Jose and Secrets build and pass their tests; Secrets restores once its `Microsoft.Extensions.*` pins reach the patch the
+package depends on, as [api-compatibility.md](../api-compatibility.md) says of the dependency floor. Identity builds, and its assertions that fail expect a strict binding message that names a bare key or
 carries an inner exception, where the message names the full key path
 ([ADR-1013](1013-bindstrictly-reports-every-mismatch-at-once-by-full-key-path-and-a-failed-reload-keeps-the-previous-options.md))
 and holds no configuration value
