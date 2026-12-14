@@ -239,6 +239,7 @@ public sealed class ConfigurationMismatchFinderTests
     [InlineData("Sample:Items:0:Shape:Radius", "Sample:Items:0:Shape", "IShape")]
     [InlineData("Sample:Plain:Shape:Radius", "Sample:Plain:Shape", "IShape")]
     [InlineData("Sample:Optional:Shape:Radius", "Sample:Optional:Shape", "IShape")]
+    [InlineData("Sample:Param:Shape:Radius", "Sample:Param:Shape", "IShape")]
     public void Find_WhenPropertyTypeCannotBeCreated_ReturnsTheProperty(
         string key,
         string expectedPath,
@@ -480,6 +481,8 @@ public sealed class ConfigurationMismatchFinderTests
         public IShape FixedShape { get; } = new CircleShape();
 
         public object? ObjectHeld { get; set; } = new CircleShape();
+
+        public ShapeParameter? Param { get; set; }
     }
 
     private struct ShapeStruct
@@ -517,6 +520,8 @@ public sealed class ConfigurationMismatchFinderTests
     {
         public string? Extra { get; set; }
     }
+
+    private sealed record ShapeParameter(IShape Shape);
 
     private sealed record ShapeWrapper(int Size)
     {
