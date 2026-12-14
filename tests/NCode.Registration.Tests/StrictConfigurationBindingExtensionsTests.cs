@@ -762,6 +762,48 @@ public sealed class StrictConfigurationBindingExtensionsTests
     }
 
     [Fact]
+    public void BindStrictly_WhenObjectBoundThroughItsConstructorHoldsAnArrayAsAList_ListsTheKey()
+    {
+        var data = new Dictionary<string, string?>
+        {
+            ["Sample:Tagged:Count"] = "2",
+            ["Sample:Tagged:Tags:0"] = "7",
+        };
+        var section = CreateSection(data);
+        var options = new TaggedRecordOptions();
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(options)
+        );
+
+        string[] expectedLines =
+        [
+            "The configuration section 'Sample' does not match TaggedRecordOptions:",
+            "- 'Sample:Tagged:Tags:0': the held Int32[] can't be added to",
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenObjectBoundThroughItsConstructorHoldsAListItCanAddTo_BindsTheValue()
+    {
+        var data = new Dictionary<string, string?>
+        {
+            ["Sample:Tagged:Count"] = "2",
+            ["Sample:Tagged:Added:0"] = "7",
+        };
+        var section = CreateSection(data);
+        var options = new TaggedRecordOptions();
+
+        section.BindStrictly(options);
+
+        var tagged = Assert.IsType<TaggedRecord>(options.Tagged);
+        int[] expected = [7];
+        Assert.Equal(expected, tagged.Added);
+    }
+
+    [Fact]
     public void BindStrictly_WhenPropertyConstructorThrows_PropagatesTheConstructorException()
     {
         var section = CreateSection(
