@@ -20,7 +20,7 @@ internal class SingleElementConfiguration(IConfigurationSection element) : IConf
     public IConfigurationSection Element { get; } = element;
 
     /// <summary>
-    /// Gets a value of this configuration, which holds none, or refuses to set one.
+    /// Gets or sets a value of this configuration: it holds none, and it refuses to set one.
     /// </summary>
     /// <param name="key">The configuration key.</param>
     /// <returns><see langword="null" />, since this configuration holds only the element's section.</returns>
