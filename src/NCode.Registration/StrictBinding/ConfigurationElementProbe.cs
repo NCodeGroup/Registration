@@ -12,10 +12,12 @@ namespace NCode.Registration.StrictBinding;
 /// <summary>
 /// Binds one element of a list, array, set or dictionary alone, as the configuration binder binds each element into
 /// its collection, to find an element that the binder leaves out without raising the exception that binding it threw.
-/// It binds a property's section alone the same way, to find a property whose value the binder can't create, and
-/// creates an object from its constructor's keys alone, to read what the object's properties hold.
+/// It binds a property's section alone the same way, to find a property whose value the binder can't create, creates
+/// an object from its constructor's keys alone, to read what the object's properties hold, and binds the keys of a
+/// value a dictionary holds onto a copy of that value, to raise the exception that the binder drops.
 /// </summary>
-// See ADR-1016 decision 5, ADR-1017 decision 3, ADR-1018 decisions 3 and 4 and ADR-1020 decision 4.
+// See ADR-1016 decision 5, ADR-1017 decision 3, ADR-1018 decisions 3 and 4, ADR-1020 decision 4 and ADR-1021
+// decision 5.
 internal static class ConfigurationElementProbe
 {
     /// <summary>
@@ -114,6 +116,40 @@ internal static class ConfigurationElementProbe
         // second bind that raises nothing comes only from code that behaves differently from one bind to the next;
         // the element is reported then too, so its key isn't dropped silently.
         return true;
+    }
+
+    /// <summary>
+    /// Binds the child keys of a value that a dictionary already holds onto a copy of the value's type, created as
+    /// <see cref="Create" /> creates it, only to raise an exception that code the caller owns throws, such as a setter,
+    /// which the binder drops inside its catch around each entry.
+    /// </summary>
+    /// <param name="entry">The configuration section of the dictionary's key, which has child keys.</param>
+    /// <param name="valueType">The type of the value the dictionary holds under the key.</param>
+    /// <exception cref="TargetInvocationException">A setter, or a constructor with parameters, threw.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// A parameterless constructor or a type converter threw, inside the binder's own exception.
+    /// </exception>
+    // See ADR-1021 decision 5.
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
+    [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
+    public static void RaiseForEntry(IConfigurationSection entry, Type valueType)
+    {
+        var copy = Create(entry, valueType);
+        if (copy is null)
+        {
+            // The binder can't create the type from those keys, and it calls no constructor for the held value.
+            return;
+        }
+
+        try
+        {
+            entry.Bind(copy);
+        }
+        // Any other exception, such as one that a setter, a constructor or a type converter threw, propagates.
+        catch (InvalidOperationException exception) when (IsRefusal(exception))
+        {
+            // The held value can hold the object the binder can't create inside the copy: no mismatch.
+        }
     }
 
     /// <summary>

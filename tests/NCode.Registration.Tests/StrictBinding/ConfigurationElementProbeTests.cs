@@ -188,6 +188,63 @@ public sealed class ConfigurationElementProbeTests
 
     #endregion
 
+    #region RaiseForEntry Tests
+
+    [Fact]
+    public void RaiseForEntry_WhenSetterThrows_ThrowsTargetInvocationExceptionAroundIt()
+    {
+        var section = CreateSection(new Dictionary<string, string?> { ["Sample:Port"] = "0" });
+
+        var exception = Assert.Throws<TargetInvocationException>(() =>
+            ConfigurationElementProbe.RaiseForEntry(section, typeof(GuardedOptions))
+        );
+
+        Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
+    }
+
+    [Fact]
+    public void RaiseForEntry_WhenCopyCannotBeCreatedFromItsConstructorKeys_ThrowsNothing()
+    {
+        var section = CreateSection(new Dictionary<string, string?> { ["Sample:X"] = "1" });
+
+        var exception = Record.Exception(() =>
+            ConfigurationElementProbe.RaiseForEntry(section, typeof(PointRecord))
+        );
+
+        Assert.Null(exception);
+    }
+
+    [Fact]
+    public void RaiseForEntry_WhenBinderCannotCreateAnObjectInsideTheCopy_ThrowsNothing()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:Shape:Radius"] = "2" }
+        );
+
+        var exception = Record.Exception(() =>
+            ConfigurationElementProbe.RaiseForEntry(section, typeof(ShapeHolder))
+        );
+
+        Assert.Null(exception);
+    }
+
+    [Fact]
+    public void RaiseForEntry_WhenConstructorOfAnObjectInsideTheCopyThrows_ThrowsTheBinderExceptionAroundIt()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:Inner:Port"] = "2" }
+        );
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            ConfigurationElementProbe.RaiseForEntry(section, typeof(ThrowingHolder))
+        );
+
+        var invocation = Assert.IsType<TargetInvocationException>(exception.InnerException);
+        Assert.IsType<NotSupportedException>(invocation.InnerException);
+    }
+
+    #endregion
+
     private static IConfigurationSection CreateElement(string key, string value)
     {
         var data = new Dictionary<string, string?> { [key] = value };
@@ -199,5 +256,16 @@ public sealed class ConfigurationElementProbeTests
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(data).Build();
         return configuration.GetSection("Sample");
+    }
+
+    /// <summary>
+    /// An object whose property holds a type that the binder can't create, because its constructor throws.
+    /// </summary>
+    private sealed class ThrowingHolder
+    {
+        /// <summary>
+        /// Gets or sets the inner options, which the binder creates when a key names one of their properties.
+        /// </summary>
+        public ThrowingOptions? Inner { get; set; }
     }
 }
