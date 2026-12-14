@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Immutable;
+using System.Reflection;
 using Microsoft.Extensions.Configuration;
 using NCode.Registration.StrictBinding;
 using Xunit;
@@ -303,6 +304,21 @@ public sealed class ConfigurationMismatchFinderTests
     }
 
     [Fact]
+    public void Find_WhenHeldCollectionIsReadOnlyThrows_PropagatesInsideATargetInvocationException()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Items:0"] = "1" };
+        var section = CreateSection(data);
+        var options = new ThrowingOptions();
+
+        var exception = Assert.Throws<TargetInvocationException>(() =>
+            ConfigurationMismatchFinder.Find(section, options)
+        );
+
+        var inner = Assert.IsType<NotSupportedException>(exception.InnerException);
+        Assert.Equal("The collection fails.", inner.Message);
+    }
+
+    [Fact]
     public void Find_WhenElementTypeCannotBeCreated_ReturnsTheElement()
     {
         var section = CreateSection(
@@ -547,6 +563,17 @@ public sealed class ConfigurationMismatchFinderTests
         public Dictionary<int, string> Ports { get; set; } = [];
 
         public Dictionary<DayOfWeek, NestedOptions> Days { get; set; } = [];
+    }
+
+    private sealed class ThrowingCollection : List<int>, ICollection<int>
+    {
+        bool ICollection<int>.IsReadOnly =>
+            throw new NotSupportedException("The collection fails.");
+    }
+
+    private sealed class ThrowingOptions
+    {
+        public IList<int> Items { get; set; } = new ThrowingCollection { 1 };
     }
 
     private sealed class NestedOptions
