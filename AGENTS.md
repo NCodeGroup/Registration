@@ -31,6 +31,7 @@ Run from the repository root in PowerShell 7.6 or later.
 - Models: planning and re-planning run on Opus and every other stage on Sonnet, so start a coordinating command, such as `/run-issues`, on Sonnet (ADR-0097 in `docs/decisions/project-template/`).
 - Gate: `./build/gate.ps1` (the full gate CI runs) or `./build/gate.ps1 -Fast` (Debug, no pack, no trimming proof): `dotnet tool restore`, the sample key, README samples and API map checks, each tested offline first, the trimming proof's offline test, `./build/Test-InvokeTrimmingProof.ps1`, the trimming proof, `./build/Invoke-TrimmingProof.ps1`, which publishes `tests/NCode.Registration.TrimmedApp` trimmed and runs it (ADR-1014), then the Definition of Done, `./build/dod.ps1`, whose Format stage `dotnet csharpier format .` fixes; it ends with `Definition of Done: PASSED`. Record a public API change with `./build/Update-PublicApi.ps1`
 - Samples: `dotnet mdsnippets` copies the README samples from the tests
+- Node.js: the gate's Markdown stage runs `node .template/check-markdown.mjs`, as CI's required Markdown checks job does, and is skipped when `node` isn't on `PATH`, so only CI then finds a broken link; `node build/site.mjs` builds the site with it too. Where `node` isn't on `PATH`, put it there through nvs in the same command as the gate, such as `nvs use lts; ./build/gate.ps1 -Fast`, after `nvs add lts` once, and dot-source `nvs.ps1` from nvs's folder first, such as `. $env:LOCALAPPDATA/nvs/nvs.ps1` on Windows, when `nvs` isn't a command.
 
 ## Landing
 
