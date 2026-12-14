@@ -1,0 +1,80 @@
+# 1022. BindStrictly checks the keys under a value a dictionary holds on a copy, and reports a value it can't copy
+
+- **Status:** Accepted
+- **Date:** 2026-12-14
+- **Deciders:** NCode Group
+- **Amends:** 1013 and 1021
+
+## Context
+
+`BindStrictly` lists every key of a section that the bound type can't take in one exception (ADR-1013, ADR-1016)
+that holds no configuration value (ADR-1017). The binder binds the keys under a value a dictionary holds onto that
+value inside a `catch` around each entry, which drops an exception a setter throws with its key, so the mismatch
+finder binds them onto a copy of the value to raise it (ADR-1021 decision 5). An experiment on 2026-12-14, with the
+binder version `Directory.Packages.props` pins and `ErrorOnUnknownConfiguration` unset, on held records, classes and
+structs whose setters throw for some values, at depth and in an element, shows:
+
+- the binder calls no constructor for a held value: for `["a"] = new Endpoint("h")`, a `record Endpoint(string Host)`
+  whose `Port` setter throws for `0`, `Map:a:Port` binds `5` and drops `0` with the setter's exception;
+- a copy from the keys of the constructor's parameters alone, as the binder creates an object (ADR-1020 decision 4),
+  exists only when they give every parameter without a default value, so that type, with no `Map:a:Host`, has none;
+- the type's only public constructor, called with what the held value's properties of its parameters' names hold,
+  creates a copy, unless the type has no public constructor or several, or the constructor rejects those values;
+- a copy whose property holds the held value's own object, such as a static one, passes a key bound under it on.
+
+## Decision
+
+**The finder raises the exception of the keys under a held value on a copy that holds none of the held value's
+objects under which a key binds: from its constructor's keys, as ADR-1021 decision 5 creates it, else with the type's
+only public constructor from what the held value's properties hold. Without such a copy, the value's key is the
+mismatch `the held <type name> can't be copied to check its keys`.**
+
+1. When the constructor's keys create no copy, the finder calls the held value's type's only public constructor,
+   passing each parameter what the held value's public property of the parameter's name holds, matched ignoring case
+   as the binder matches them, read with its getter. It makes no copy when the type has no public constructor or
+   several, when a parameter has no such property or its type can't take the property's type, or when the
+   constructor throws, whose exception it drops, since the binder calls no constructor for a held value. A getter's
+   exception propagates, as ADR-1018 decision 3 says.
+2. A copy whose property, named by a key with child keys, holds the very object the held value's property holds isn't
+   used, from the constructor's keys or not, since binding the key would change the held value before the bind; a
+   property that holds no object in both shares none.
+3. The finder binds the keys onto the copy with `ConfigurationBinder.Bind`, as ADR-1021 decision 5 says: every
+   exception but the binder's refusal to create an object inside the copy propagates, so a setter's exception
+   propagates as for a property (ADR-1016 decision 4), and no bind quotes a value (ADR-1017).
+4. Without a copy, the held value's key, at its full path, such as `Map:a`, is the mismatch
+   `the held <type name> can't be copied to check its keys`, naming the held value's own type, listed with every other
+   mismatch and without a value. ADR-1013 decision 2's reasons include it.
+5. ADR-1021 decision 5 holds with decisions 1 to 4, and the known gap in ADR-1021's Consequences, a setter's
+   exception dropped with its key when the constructor's keys create no copy, closes. ADR-1021's other decisions hold.
+
+## Options considered
+
+- **The keys bound onto the held value.** Rejected, as in ADR-1021: it changes the caller's object before the bind.
+- **A memberwise clone.** Rejected: it shares every object of the held value, event handlers included.
+- **An instance created without a constructor.** Rejected: its initializers never run, so its setters can misbehave.
+- **The key dropped without a copy.** Rejected: the silent drop ADR-1016 rules out.
+- A copy from the keys, else from the held value's properties, sharing no keyed object, else a report (chosen).
+
+## Consequences
+
+- One start raises `Map:a:Port` with `0` above, at any depth and in an element, and binds `5`.
+- Before the bind, such a held value's constructor runs once more, with what its properties hold (ADR-1016).
+- A held value of a type with no public constructor or several, whose constructor rejects its own values, or whose
+  copy holds its object under a key, makes its key a mismatch even where every setter takes its value; configuring
+  every constructor parameter's key gives a copy from the keys.
+- A setter that changes an object the copy received from the held value changes the held value before the bind.
+- Smell: a dictionary initialized with a value a factory method makes, configured with keys under that value.
+
+## References
+
+- `src/NCode.Registration/StrictBinding/HeldValueCopy.cs`,
+  `src/NCode.Registration/StrictBinding/ConfigurationElementProbe.cs`,
+  `src/NCode.Registration/StrictBinding/ConfigurationMismatchFinder.cs`.
+- [ADR-1013](1013-bindstrictly-reports-every-mismatch-at-once-by-full-key-path-and-a-failed-reload-keeps-the-previous-options.md),
+  [ADR-1016](1016-bindstrictly-binds-each-collection-element-alone-so-no-key-of-a-bound-section-is-dropped-silently.md),
+  [ADR-1017](1017-no-exception-that-strict-binding-throws-holds-a-configuration-value-so-each-is-safe-to-log-whole.md),
+  [ADR-1018](1018-bindstrictly-reports-a-property-whose-type-the-binder-cant-create-by-its-key-path-as-it-reports-an-element.md),
+  [ADR-1020](1020-bindstrictly-compares-the-keys-under-an-object-a-property-holds-with-that-objects-own-properties.md),
+  [ADR-1021](1021-bindstrictly-reads-the-value-a-dictionary-holds-under-each-key-as-the-binder-does.md).
+- `docs/site/guides/bind-configuration-strictly.mdx`.
+- [#75](https://github.com/NCodeGroup/Registration/issues/75).

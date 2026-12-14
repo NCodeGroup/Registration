@@ -1,6 +1,6 @@
 # 1021. BindStrictly reads the value a dictionary holds under each key as the binder does
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1022)
 - **Date:** 2026-12-14
 - **Deciders:** NCode Group
 - **Amends:** 1016, 1019 and 1020
