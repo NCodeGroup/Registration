@@ -237,6 +237,8 @@ public sealed class ConfigurationMismatchFinderTests
     [InlineData("Sample:Nested:Shape:Radius", "Sample:Nested:Shape", "IShape")]
     [InlineData("Sample:Missing:Shape:Radius", "Sample:Missing:Shape", "IShape")]
     [InlineData("Sample:Items:0:Shape:Radius", "Sample:Items:0:Shape", "IShape")]
+    [InlineData("Sample:Plain:Shape:Radius", "Sample:Plain:Shape", "IShape")]
+    [InlineData("Sample:Optional:Shape:Radius", "Sample:Optional:Shape", "IShape")]
     public void Find_WhenPropertyTypeCannotBeCreated_ReturnsTheProperty(
         string key,
         string expectedPath,
@@ -435,6 +437,15 @@ public sealed class ConfigurationMismatchFinderTests
         public List<ShapeHolder> Items { get; set; } = [];
 
         public ShapeWrapper? Wrapper { get; set; }
+
+        public ShapeStruct Plain { get; set; }
+
+        public ShapeStruct? Optional { get; set; }
+    }
+
+    private struct ShapeStruct
+    {
+        public IShape? Shape { get; set; }
     }
 
     private sealed class ShapeHolder

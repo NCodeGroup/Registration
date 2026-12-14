@@ -133,6 +133,14 @@ public sealed class ConfigurationElementProbeTests
         Assert.Null(instance);
     }
 
+    [Fact]
+    public void CreateEmpty_WhenTypeIsANullableValueType_ReturnsTheInstanceOfTheUnderlyingType()
+    {
+        var instance = ConfigurationElementProbe.CreateEmpty(typeof(ShapeStruct?));
+
+        Assert.IsType<ShapeStruct>(instance);
+    }
+
     #endregion
 
     private static IConfigurationSection CreateElement(string key, string value)
@@ -140,5 +148,10 @@ public sealed class ConfigurationElementProbeTests
         var data = new Dictionary<string, string?> { [key] = value };
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(data).Build();
         return configuration.GetSection("Sample:Items:0");
+    }
+
+    private struct ShapeStruct
+    {
+        public IShape? Shape { get; set; }
     }
 }

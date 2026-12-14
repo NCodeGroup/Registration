@@ -26,7 +26,9 @@ internal static class ConfigurationElementProbe
     /// Creates an instance of a type as the binder creates an element with an empty value and no child keys: with its
     /// constructor alone, binding no key.
     /// </summary>
-    /// <param name="type">The type to create.</param>
+    /// <param name="type">
+    /// The type to create; for a nullable value type, the underlying type, which the binder creates from child keys.
+    /// </param>
     /// <returns>
     /// The instance; <see langword="null" /> when the binder creates none, such as for a type it can't create without
     /// keys or whose constructor throws.
@@ -36,7 +38,8 @@ internal static class ConfigurationElementProbe
     public static object? CreateEmpty(Type type)
     {
         var configuration = new SingleElementConfiguration(EmptyElement);
-        var listType = typeof(List<>).MakeGenericType(type);
+        var createdType = Nullable.GetUnderlyingType(type) ?? type;
+        var listType = typeof(List<>).MakeGenericType(createdType);
         var bound = configuration.Get(listType);
         return bound is IList { Count: 1 } list ? list[0] : null;
     }
