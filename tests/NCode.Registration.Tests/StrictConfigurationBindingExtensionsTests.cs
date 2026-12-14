@@ -895,6 +895,53 @@ public sealed class StrictConfigurationBindingExtensionsTests
         Assert.Equal(5, shape.Radius);
     }
 
+    [Fact]
+    public void BindStrictly_WhenSetterOfAValueItsConstructorKeysCannotCreateThrows_PropagatesTheSetterException()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Endpoints:a:Port"] = "0" };
+        var section = CreateSection(data);
+        var options = new EndpointOptions();
+
+        var exception = Assert.Throws<TargetInvocationException>(() =>
+            section.BindStrictly(options)
+        );
+
+        Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenValueItsConstructorKeysCannotCreateTakesTheKey_BindsOntoIt()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Endpoints:a:Port"] = "5" };
+        var section = CreateSection(data);
+        var options = new EndpointOptions();
+
+        section.BindStrictly(options);
+
+        var port = options.Endpoints["a"].Port;
+        Assert.Equal(5, port);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenHeldValueCannotBeCopied_ListsItsKey()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Endpoints:a:Shared:Radius"] = "2" };
+        var section = CreateSection(data);
+        var options = new EndpointOptions();
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(options)
+        );
+
+        string[] expectedLines =
+        [
+            "The configuration section 'Sample' does not match EndpointOptions:",
+            "- 'Sample:Endpoints:a': the held EndpointRecord can't be copied to check its keys",
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
+    }
+
     #endregion
 
     #region ThrowOnUnknownChildren Tests

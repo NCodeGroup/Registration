@@ -1000,6 +1000,75 @@ public sealed class ConfigurationMismatchFinderTests
         Assert.Equal(expected, mismatch);
     }
 
+    [Theory]
+    [InlineData("Sample:Endpoints:a:Port")]
+    [InlineData("Sample:Nested:Endpoints:a:Port")]
+    [InlineData("Sample:Items:0:Endpoints:a:Port")]
+    public void Find_WhenSetterOfAValueItsConstructorKeysCannotCreateThrows_PropagatesInsideATargetInvocationException(
+        string key
+    )
+    {
+        var data = new Dictionary<string, string?> { [key] = "0" };
+        var section = CreateSection(data);
+        var options = new EndpointOptions();
+
+        var exception = Assert.Throws<TargetInvocationException>(() =>
+            ConfigurationMismatchFinder.Find(section, options)
+        );
+
+        Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
+    }
+
+    [Theory]
+    [InlineData("Sample:Endpoints:a:Port")]
+    [InlineData("Sample:Nested:Endpoints:a:Port")]
+    [InlineData("Sample:Items:0:Endpoints:a:Port")]
+    public void Find_WhenValueItsConstructorKeysCannotCreateTakesTheKey_ReturnsNone(string key)
+    {
+        var data = new Dictionary<string, string?> { [key] = "5" };
+        var section = CreateSection(data);
+        var options = new EndpointOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        Assert.Empty(mismatches);
+    }
+
+    [Theory]
+    [InlineData("Sample:Endpoints:a")]
+    [InlineData("Sample:Nested:Endpoints:a")]
+    [InlineData("Sample:Items:0:Endpoints:a")]
+    public void Find_WhenHeldValueCannotBeCopied_ReturnsItsKey(string prefix)
+    {
+        var key = $"{prefix}:Shared:Radius";
+        var data = new Dictionary<string, string?> { [key] = "2" };
+        var section = CreateSection(data);
+        var options = new EndpointOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        var expected = new ConfigurationMismatch(
+            prefix,
+            "the held EndpointRecord can't be copied to check its keys"
+        );
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(expected, mismatch);
+    }
+
+    [Fact]
+    public void Find_WhenValueItsConstructorKeysCannotCreateHoldsAnObject_LeavesTheObjectUnchanged()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Endpoints:a:Shape:Radius"] = "2" };
+        var section = CreateSection(data);
+        var options = new EndpointOptions();
+
+        // Only the options are asserted here; the tests above assert the mismatches.
+        _ = ConfigurationMismatchFinder.Find(section, options);
+
+        var radius = options.Endpoints["a"].Shape.Radius;
+        Assert.Equal(0, radius);
+    }
+
     #endregion
 
     private static IConfigurationSection CreateSection(Dictionary<string, string?> data)
