@@ -902,13 +902,6 @@ public sealed class StrictConfigurationBindingExtensionsTests
         public List<IShape> Shapes { get; set; } = [];
     }
 
-    private sealed class CircleShape : IShape
-    {
-        public int Radius { get; set; }
-
-        public string? Color { get; set; }
-    }
-
     private sealed class ShapeHolder
     {
         public IShape? Shape { get; set; }

@@ -509,13 +509,6 @@ public sealed class ConfigurationMismatchFinderTests
         public int Radius { get; set; }
     }
 
-    private sealed class CircleShape : IShape
-    {
-        public int Radius { get; set; }
-
-        public string? Color { get; set; }
-    }
-
     private sealed class DerivedShape : ShapeBase
     {
         public string? Extra { get; set; }
