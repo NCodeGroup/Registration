@@ -89,8 +89,6 @@ public sealed class ReportGroupBuilder(IServiceBuilder inner, string groupName)
 
 // end-snippet
 
-public readonly struct ExportLibrary : IRegistrationMarker<ExportLibrary>;
-
 // The samples of docs/site/guides/write-a-library-registration.mdx. The site's build
 // includes each begin-snippet region in the page by its key (ADR-1007).
 public sealed class WriteALibraryRegistrationSamples
