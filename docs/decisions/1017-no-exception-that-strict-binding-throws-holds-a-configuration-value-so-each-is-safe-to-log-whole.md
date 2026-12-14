@@ -1,6 +1,6 @@
 # 1017. No exception that strict binding throws holds a configuration value, so each is safe to log whole
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1018)
 - **Date:** 2026-12-14
 - **Deciders:** NCode Group
 - **Amends:** 1013
