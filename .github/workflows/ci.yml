@@ -57,8 +57,9 @@ jobs:
       - name: Check the README layout
         run: ./.template/Test-Readme.ps1
       # The project's gate checks the sample keys, the READMEs' samples and the API map, publishes the trimmed app and
-      # runs it, then runs the Definition of Done, which builds, tests and, for a library, packs, as build/gate.ps1 and
-      # build/dod.ps1 say (ADR-1007, ADR-1014).
+      # runs it, then runs the Definition of Done, which builds, tests and, for a library, packs, then checks each
+      # package's dependencies against build/PackageDependencies.json, as build/gate.ps1 and build/dod.ps1 say
+      # (ADR-1007, ADR-1014, ADR-1028).
       - name: Gate
         if: hashFiles('**/*.csproj', '**/*.sln', '**/*.slnx') != ''
         run: ./build/gate.ps1
