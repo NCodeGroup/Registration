@@ -35,13 +35,17 @@ internal class ConfigurationMismatchFinder
     }
 
     /// <summary>
-    /// Says whether the binder can fill the object that a property with no setter already holds.
+    /// Says whether the binder can fill the object that a property with no setter already holds: it binds the keys of
+    /// a value type onto a copy that it discards, since it can't assign the copy to the property.
     /// </summary>
     /// <param name="type">The type of the property.</param>
     /// <returns><see langword="true" /> when the binder binds child keys into the held object.</returns>
+    // See ADR-1020 decision 3.
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     private static bool CanFillInPlace(Type type) =>
-        !BoundTypeRules.IsBoundFromValue(type) && BoundTypeRules.CanAddInPlace(type);
+        !type.IsValueType
+        && !BoundTypeRules.IsBoundFromValue(type)
+        && BoundTypeRules.CanAddInPlace(type);
 
     /// <summary>
     /// Gets the reason for a key that the bound type takes no value or child keys for.

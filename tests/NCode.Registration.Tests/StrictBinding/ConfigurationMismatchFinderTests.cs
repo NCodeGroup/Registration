@@ -460,6 +460,39 @@ public sealed class ConfigurationMismatchFinderTests
         );
     }
 
+    [Theory]
+    [InlineData("Sample:FixedCounter:Count", "Sample:FixedCounter", "FixedCounter")]
+    [InlineData("Sample:OptionalCounter:Count", "Sample:OptionalCounter", "OptionalCounter")]
+    public void Find_WhenPropertyWithNoSetterHoldsAValueType_ReturnsTheProperty(
+        string key,
+        string expectedPath,
+        string name
+    )
+    {
+        var section = CreateSection(new Dictionary<string, string?> { [key] = "5" });
+        var required = new SizeRecord(1);
+        var options = new HeldRecordOptions { Required = required };
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(new ConfigurationMismatch(expectedPath, $"{name} has no setter"), mismatch);
+    }
+
+    [Fact]
+    public void Find_WhenPropertyWithASetterHoldsAValueType_ReturnsNone()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:Counter:Count"] = "5" }
+        );
+        var required = new SizeRecord(1);
+        var options = new HeldRecordOptions { Required = required };
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        Assert.Empty(mismatches);
+    }
+
     #endregion
 
     private static IConfigurationSection CreateSection(Dictionary<string, string?> data)
