@@ -634,6 +634,71 @@ public sealed class ConfigurationMismatchFinderTests
         Assert.Empty(mismatches);
     }
 
+    [Theory]
+    [InlineData("Sample:Tagged")]
+    [InlineData("Sample:Nested:Tagged")]
+    [InlineData("Sample:Items:0")]
+    [InlineData("Sample:Wrapper:Inner")]
+    public void Find_WhenObjectBoundThroughItsConstructorHoldsACollectionThatCannotBeAddedTo_ReturnsTheKey(
+        string prefix
+    )
+    {
+        var countKey = $"{prefix}:Count";
+        var tagKey = $"{prefix}:Tags:0";
+        var data = new Dictionary<string, string?> { [countKey] = "2", [tagKey] = "5" };
+        var section = CreateSection(data);
+        var options = new TaggedRecordOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        var expected = new ConfigurationMismatch(tagKey, "the held Int32[] can't be added to");
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(expected, mismatch);
+    }
+
+    [Theory]
+    [InlineData("Sample:Tagged", "Added")]
+    [InlineData("Sample:Tagged", "Missing")]
+    [InlineData("Sample:Nested:Tagged", "Added")]
+    [InlineData("Sample:Items:0", "Missing")]
+    [InlineData("Sample:Wrapper:Inner", "Added")]
+    public void Find_WhenObjectBoundThroughItsConstructorHoldsACollectionTheBinderCanAddTo_ReturnsNone(
+        string prefix,
+        string name
+    )
+    {
+        var countKey = $"{prefix}:Count";
+        var elementKey = $"{prefix}:{name}:0";
+        var data = new Dictionary<string, string?> { [countKey] = "2", [elementKey] = "5" };
+        var section = CreateSection(data);
+        var options = new TaggedRecordOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        Assert.Empty(mismatches);
+    }
+
+    [Fact]
+    public void Find_WhenObjectHoldingACollectionCannotBeCreated_ReturnsOnlyTheKeyThatStopsIt()
+    {
+        var data = new Dictionary<string, string?>
+        {
+            ["Sample:Tagged:Count"] = "many",
+            ["Sample:Tagged:Tags:0"] = "5",
+        };
+        var section = CreateSection(data);
+        var options = new TaggedRecordOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        var expected = new ConfigurationMismatch(
+            "Sample:Tagged:Count",
+            "the value can't be converted to Int32"
+        );
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(expected, mismatch);
+    }
+
     #endregion
 
     private static IConfigurationSection CreateSection(Dictionary<string, string?> data)
