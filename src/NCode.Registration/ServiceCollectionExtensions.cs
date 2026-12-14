@@ -80,17 +80,17 @@ public static class ServiceCollectionExtensions
         {
             ArgumentNullException.ThrowIfNull(serviceCollection);
 
-            var markerTypes = new List<Type>();
+            List<Type>? markerTypes = null;
             foreach (var descriptor in serviceCollection)
             {
                 var markerType = GetMarkerType(descriptor);
-                if (markerType is not null && !markerTypes.Contains(markerType))
+                if (markerType is not null && markerTypes?.Contains(markerType) != true)
                 {
-                    markerTypes.Add(markerType);
+                    (markerTypes ??= []).Add(markerType);
                 }
             }
 
-            return markerTypes;
+            return markerTypes ?? (IReadOnlyList<Type>)[];
         }
 
         /// <summary>

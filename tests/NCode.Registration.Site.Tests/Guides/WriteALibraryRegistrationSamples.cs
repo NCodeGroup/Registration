@@ -351,7 +351,7 @@ public sealed class WriteALibraryRegistrationSamples
 
         var markers = services.GetRegistrationMarkers();
         Assert.Same(services, cache.ServiceCollection);
-        Assert.Equal(2, markers.Count);
+        Assert.Equal([typeof(CacheLibrary), typeof(ReportingServer)], markers);
     }
 
     [Fact]
