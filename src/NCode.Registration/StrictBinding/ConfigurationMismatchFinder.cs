@@ -12,7 +12,7 @@ namespace NCode.Registration.StrictBinding;
 /// section of a property whose value the binder creates, to find a type the binder can't create, and reads the value
 /// a dictionary holds under each key, as the binder does, to compare the keys under it with that value's own type.
 /// </summary>
-// See ADR-1013, ADR-1016, ADR-1018, ADR-1019, ADR-1020 and ADR-1021.
+// See ADR-1013, ADR-1016, ADR-1018, ADR-1019, ADR-1020, ADR-1021 and ADR-1022.
 internal class ConfigurationMismatchFinder
 {
     /// <summary>
@@ -99,6 +99,15 @@ internal class ConfigurationMismatchFinder
     // See ADR-1019 decision 3.
     private static string HeldCollectionReason(string typeName) =>
         $"the held {typeName} can't be added to";
+
+    /// <summary>
+    /// Gets the reason for the key of a value that a dictionary holds, whose keys the finder can check on no copy.
+    /// </summary>
+    /// <param name="typeName">The name of the held value's type.</param>
+    /// <returns>The reason, as the mismatch message words it.</returns>
+    // See ADR-1022 decision 4.
+    private static string UncopiedReason(string typeName) =>
+        $"the held {typeName} can't be copied to check its keys";
 
     /// <summary>
     /// Says whether the binder can refuse to create a member's value for the child keys of its key: a type that isn't
@@ -336,12 +345,13 @@ internal class ConfigurationMismatchFinder
 
     /// <summary>
     /// Compares a key that a dictionary holds a value under with that value's own type, which the binder binds onto
-    /// without a constructor, and binds the key onto a copy to raise a setter's exception, which the binder drops.
+    /// without a constructor, and binds the key onto a copy to raise a setter's exception, which the binder drops, or
+    /// reports the key when no copy can be made.
     /// </summary>
     /// <param name="section">The configuration section of the dictionary's key.</param>
     /// <param name="valueType">The dictionary's value type.</param>
     /// <param name="entry">The value the dictionary holds under the key.</param>
-    // See ADR-1021 decisions 2 and 5.
+    // See ADR-1021 decisions 2 and 5, and ADR-1022.
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
     private void FindInEntry(IConfigurationSection section, Type valueType, object entry)
@@ -365,9 +375,17 @@ internal class ConfigurationMismatchFinder
             return;
         }
 
-        if (section.GetChildren().Any())
+        if (!section.GetChildren().Any())
         {
-            ConfigurationElementProbe.RaiseForEntry(section, entryType);
+            return;
+        }
+
+        if (!ConfigurationElementProbe.TryRaiseForEntry(section, entry))
+        {
+            // No copy can check the keys, and the binder drops each one whose setter throws.
+            var typeName = ConfigurationMismatchMessage.TypeName(entryType);
+            var reason = UncopiedReason(typeName);
+            AddMismatch(section.Path, reason);
         }
     }
 

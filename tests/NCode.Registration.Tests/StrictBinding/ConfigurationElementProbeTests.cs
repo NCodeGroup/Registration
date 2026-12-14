@@ -188,55 +188,70 @@ public sealed class ConfigurationElementProbeTests
 
     #endregion
 
-    #region RaiseForEntry Tests
+    #region TryRaiseForEntry Tests
 
     [Fact]
-    public void RaiseForEntry_WhenSetterThrows_ThrowsTargetInvocationExceptionAroundIt()
+    public void TryRaiseForEntry_WhenSetterThrows_ThrowsTargetInvocationExceptionAroundIt()
     {
         var section = CreateSection(new Dictionary<string, string?> { ["Sample:Port"] = "0" });
+        var value = new GuardedOptions();
 
         var exception = Assert.Throws<TargetInvocationException>(() =>
-            ConfigurationElementProbe.RaiseForEntry(section, typeof(GuardedOptions))
+            ConfigurationElementProbe.TryRaiseForEntry(section, value)
         );
 
         Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
     }
 
     [Fact]
-    public void RaiseForEntry_WhenCopyCannotBeCreatedFromItsConstructorKeys_ThrowsNothing()
+    public void TryRaiseForEntry_WhenConstructorKeysCannotCreateTheCopy_ThrowsTheSetterExceptionOnACopyOfTheValue()
     {
-        var section = CreateSection(new Dictionary<string, string?> { ["Sample:X"] = "1" });
+        var section = CreateSection(new Dictionary<string, string?> { ["Sample:Port"] = "0" });
+        var value = new EndpointRecord("h");
 
-        var exception = Record.Exception(() =>
-            ConfigurationElementProbe.RaiseForEntry(section, typeof(PointRecord))
+        var exception = Assert.Throws<TargetInvocationException>(() =>
+            ConfigurationElementProbe.TryRaiseForEntry(section, value)
         );
 
-        Assert.Null(exception);
+        Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
     }
 
     [Fact]
-    public void RaiseForEntry_WhenBinderCannotCreateAnObjectInsideTheCopy_ThrowsNothing()
+    public void TryRaiseForEntry_WhenValueCannotBeCopied_ReturnsFalse()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:Shared:Radius"] = "2" }
+        );
+        var value = new EndpointRecord("h");
+
+        var raised = ConfigurationElementProbe.TryRaiseForEntry(section, value);
+
+        Assert.False(raised);
+    }
+
+    [Fact]
+    public void TryRaiseForEntry_WhenBinderCannotCreateAnObjectInsideTheCopy_ReturnsTrue()
     {
         var section = CreateSection(
             new Dictionary<string, string?> { ["Sample:Shape:Radius"] = "2" }
         );
+        var value = new ShapeHolder();
 
-        var exception = Record.Exception(() =>
-            ConfigurationElementProbe.RaiseForEntry(section, typeof(ShapeHolder))
-        );
+        var raised = ConfigurationElementProbe.TryRaiseForEntry(section, value);
 
-        Assert.Null(exception);
+        Assert.True(raised);
     }
 
     [Fact]
-    public void RaiseForEntry_WhenConstructorOfAnObjectInsideTheCopyThrows_ThrowsTheBinderExceptionAroundIt()
+    public void TryRaiseForEntry_WhenConstructorOfAnObjectInsideTheCopyThrows_ThrowsTheBinderExceptionAroundIt()
     {
         var section = CreateSection(
             new Dictionary<string, string?> { ["Sample:Inner:Port"] = "2" }
         );
+        var value = new ThrowingHolder();
 
         var exception = Assert.Throws<InvalidOperationException>(() =>
-            ConfigurationElementProbe.RaiseForEntry(section, typeof(ThrowingHolder))
+            ConfigurationElementProbe.TryRaiseForEntry(section, value)
         );
 
         var invocation = Assert.IsType<TargetInvocationException>(exception.InnerException);
