@@ -8,8 +8,9 @@ namespace NCode.Registration.StrictBinding;
 
 /// <summary>
 /// Finds every key of a configuration section, at any depth, that a bound type can't take as the configuration binder
-/// binds it.
+/// binds it. It binds each element of a collection alone, to find an element that the binder leaves out.
 /// </summary>
+// See ADR-1013 and ADR-1016.
 internal class ConfigurationMismatchFinder
 {
     /// <summary>
@@ -19,6 +20,7 @@ internal class ConfigurationMismatchFinder
     /// <param name="boundType">The type of the instance the section binds to.</param>
     /// <returns>The mismatches, in the order they were found.</returns>
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
+    [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
     public static IReadOnlyList<ConfigurationMismatch> Find(
         IConfigurationSection section,
         Type boundType
@@ -47,10 +49,23 @@ internal class ConfigurationMismatchFinder
         $"no property of {typeName} takes this key";
 
     /// <summary>
+    /// Gets the reason for an element that the binder leaves out because it can't create the element's type.
+    /// </summary>
+    /// <param name="typeName">The name of the element's type.</param>
+    /// <returns>The reason, as the mismatch message words it.</returns>
+    private static string CannotCreateReason(string typeName) =>
+        $"{typeName} can't be created from configuration";
+
+    /// <summary>
     /// Gets or sets the mismatches found so far, in the order they were found; null until the first one, since a
     /// section that matches has none.
     /// </summary>
     private List<ConfigurationMismatch>? Mismatches { get; set; }
+
+    /// <summary>
+    /// Gets the number of mismatches found so far.
+    /// </summary>
+    private int MismatchCount => Mismatches?.Count ?? 0;
 
     /// <summary>
     /// Records a mismatch.
@@ -70,6 +85,7 @@ internal class ConfigurationMismatchFinder
     /// <param name="type">The type the section binds to.</param>
     /// <param name="hasInstance">Whether the binder binds onto an instance that already exists.</param>
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
+    [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
     private void FindInSection(IConfigurationSection section, Type type, bool hasInstance)
     {
         if (type == typeof(IConfigurationSection))
@@ -124,20 +140,23 @@ internal class ConfigurationMismatchFinder
     }
 
     /// <summary>
-    /// Compares child keys with the collection type they bind into, and the value and child keys of each key the
-    /// collection takes with its element type.
+    /// Compares child keys with the collection type they bind into, compares the value and child keys of each key
+    /// the collection takes with its element type, and binds each such element that holds no mismatch alone, to
+    /// find one the binder leaves out.
     /// </summary>
     /// <param name="children">The child keys to compare.</param>
     /// <param name="type">The collection type the keys bind into.</param>
     /// <param name="elementType">The collection's element type, or a dictionary's value type.</param>
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
+    [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
     private void FindInElements(List<IConfigurationSection> children, Type type, Type elementType)
     {
-        var isFixed = BoundTypeRules.IsFixedCollection(type);
+        var takesNoKey =
+            BoundTypeRules.IsFixedCollection(type) || BoundTypeRules.IsUnboundSet(type);
         var typeName = ConfigurationMismatchMessage.TypeName(type);
         foreach (var child in children)
         {
-            if (isFixed || !BoundTypeRules.CanConvertKey(type, child.Key))
+            if (takesNoKey || !BoundTypeRules.CanConvertKey(type, child.Key))
             {
                 // The binder drops a key it can't add to the collection, with its value and child keys.
                 var reason = UnknownKeyReason(typeName);
@@ -145,7 +164,20 @@ internal class ConfigurationMismatchFinder
                 continue;
             }
 
+            var countBefore = MismatchCount;
             FindInSection(child, elementType, hasInstance: false);
+            if (MismatchCount != countBefore)
+            {
+                // Binding an element that holds a mismatch raises that mismatch again, so it isn't bound alone.
+                continue;
+            }
+
+            if (ConfigurationElementProbe.IsLeftOut(child, elementType))
+            {
+                var elementTypeName = ConfigurationMismatchMessage.TypeName(elementType);
+                var reason = CannotCreateReason(elementTypeName);
+                AddMismatch(child.Path, reason);
+            }
         }
     }
 
@@ -156,6 +188,7 @@ internal class ConfigurationMismatchFinder
     /// <param name="type">The type the keys bind to.</param>
     /// <param name="hasInstance">Whether the binder binds onto an instance that already exists.</param>
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
+    [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
     private void FindInMembers(List<IConfigurationSection> children, Type type, bool hasInstance)
     {
         var memberType = Nullable.GetUnderlyingType(type) ?? type;

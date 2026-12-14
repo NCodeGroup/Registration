@@ -150,6 +150,85 @@ public sealed class ConfigurationMismatchFinderTests
         Assert.Equal(expected, ordered);
     }
 
+    [Fact]
+    public void Find_WhenKeysAreForSetsOrDictionariesTheBinderDoesNotBind_ReturnsEachKey()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?>
+            {
+                ["Sample:Codes:0"] = "1",
+                ["Sample:Flags:0"] = "2",
+                ["Sample:ByGuid:6f9619ff-8b86-d011-b42d-00c04fc964ff"] = "3",
+            }
+        );
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, typeof(UnboundOptions));
+
+        ConfigurationMismatch[] expected =
+        [
+            new(
+                "Sample:ByGuid:6f9619ff-8b86-d011-b42d-00c04fc964ff",
+                "no property of Dictionary<Guid, Int32> takes this key"
+            ),
+            new("Sample:Codes:0", "no property of ISet<Int32> takes this key"),
+            new("Sample:Flags:0", "no property of IReadOnlySet<Int32> takes this key"),
+        ];
+        var ordered = mismatches.OrderBy(mismatch => mismatch.Path, StringComparer.Ordinal);
+        Assert.Equal(expected, ordered);
+    }
+
+    [Fact]
+    public void Find_WhenElementTypeCannotBeCreated_ReturnsTheElement()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:Shapes:0:Radius"] = "2" }
+        );
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, typeof(ShapeOptions));
+
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(
+            new ConfigurationMismatch(
+                "Sample:Shapes:0",
+                "IShape can't be created from configuration"
+            ),
+            mismatch
+        );
+    }
+
+    [Fact]
+    public void Find_WhenElementHoldsAMismatch_ReturnsOnlyThatMismatch()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:Shapes:0:Bad"] = "1" }
+        );
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, typeof(ShapeOptions));
+
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(
+            new ConfigurationMismatch(
+                "Sample:Shapes:0:Bad",
+                "no property of IShape takes this key"
+            ),
+            mismatch
+        );
+    }
+
+    [Fact]
+    public void Find_WhenElementValueIsEmptyForAnInteger_ReturnsOnlyTheConversionMismatch()
+    {
+        var section = CreateSection(new Dictionary<string, string?> { ["Sample:Counts:0"] = "" });
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, typeof(CountOptions));
+
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(
+            new ConfigurationMismatch("Sample:Counts:0", "the value can't be converted to Int32"),
+            mismatch
+        );
+    }
+
     #endregion
 
     private static IConfigurationSection CreateSection(Dictionary<string, string?> data)
@@ -198,5 +277,24 @@ public sealed class ConfigurationMismatchFinderTests
     private sealed class NestedOptions
     {
         public int Count { get; set; }
+    }
+
+    private sealed class UnboundOptions
+    {
+        public ISet<int>? Codes { get; set; }
+
+        public IReadOnlySet<int>? Flags { get; set; }
+
+        public Dictionary<Guid, int> ByGuid { get; set; } = [];
+    }
+
+    private sealed class ShapeOptions
+    {
+        public List<IShape> Shapes { get; set; } = [];
+    }
+
+    private sealed class CountOptions
+    {
+        public List<int> Counts { get; set; } = [];
     }
 }

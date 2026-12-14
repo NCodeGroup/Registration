@@ -4,6 +4,7 @@
 using System.Collections.Immutable;
 using System.Reflection;
 using Microsoft.Extensions.Configuration;
+using NCode.Registration.Tests.StrictBinding;
 using Xunit;
 
 namespace NCode.Registration.Tests;
@@ -370,6 +371,196 @@ public sealed class StrictConfigurationBindingExtensionsTests
         Assert.IsType<InvalidOperationException>(exception.InnerException);
     }
 
+    [Theory]
+    [InlineData("Sample:GuardedItems:0:Port")]
+    [InlineData("Sample:GuardedSlots:0:Port")]
+    [InlineData("Sample:GuardedSet:0:Port")]
+    [InlineData("Sample:GuardedLookup:first:Port")]
+    public void BindStrictly_WhenElementSetterThrows_PropagatesTheSetterException(string key)
+    {
+        var section = CreateSection(new Dictionary<string, string?> { [key] = "0" });
+
+        var exception = Assert.Throws<TargetInvocationException>(() =>
+            section.BindStrictly(new SampleOptions())
+        );
+
+        Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
+    }
+
+    [Theory]
+    [InlineData("Sample:ThrowingItems:0:Port", "1")]
+    [InlineData("Sample:ThrowingItems:0", "")]
+    public void BindStrictly_WhenElementConstructorThrows_PropagatesTheBinderExceptionAroundIt(
+        string key,
+        string value
+    )
+    {
+        var section = CreateSection(new Dictionary<string, string?> { [key] = value });
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(new SampleOptions())
+        );
+
+        var invocation = Assert.IsType<TargetInvocationException>(exception.InnerException);
+        Assert.IsType<NotSupportedException>(invocation.InnerException);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenSetElementsAreEqual_BindsOneElement()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?>
+            {
+                ["Sample:Labels:0"] = "blue",
+                ["Sample:Labels:1"] = "blue",
+            }
+        );
+        var instance = new SampleOptions();
+
+        section.BindStrictly(instance);
+
+        var label = Assert.Single(instance.Labels);
+        Assert.Equal("blue", label);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenDictionaryKeysDifferOnlyInCase_BindsOneValueFromTheLastProvider()
+    {
+        var first = new Dictionary<string, string?> { ["Sample:Lookup:First:Weight"] = "1" };
+        var second = new Dictionary<string, string?> { ["Sample:Lookup:first:Weight"] = "2" };
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(first)
+            .AddInMemoryCollection(second)
+            .Build();
+        var section = configuration.GetSection("Sample");
+        var instance = new SampleOptions();
+
+        section.BindStrictly(instance);
+
+        var entry = Assert.Single(instance.Lookup);
+        Assert.Equal(2, entry.Value.Weight);
+    }
+
+    [Theory]
+    [InlineData(
+        "Sample:Shapes:0:Radius",
+        "2",
+        "- 'Sample:Shapes:0': IShape can't be created from configuration"
+    )]
+    [InlineData(
+        "Sample:Shapes:0",
+        "",
+        "- 'Sample:Shapes:0': IShape can't be created from configuration"
+    )]
+    [InlineData(
+        "Sample:AbstractShapes:0:Radius",
+        "2",
+        "- 'Sample:AbstractShapes:0': ShapeBase can't be created from configuration"
+    )]
+    [InlineData(
+        "Sample:ShapeSet:0:Radius",
+        "2",
+        "- 'Sample:ShapeSet:0': IShape can't be created from configuration"
+    )]
+    [InlineData(
+        "Sample:ShapeLookup:first:Radius",
+        "2",
+        "- 'Sample:ShapeLookup:first': IShape can't be created from configuration"
+    )]
+    [InlineData(
+        "Sample:Points:0:X",
+        "2",
+        "- 'Sample:Points:0': PointRecord can't be created from configuration"
+    )]
+    [InlineData(
+        "Sample:Groups:0:Shapes:0:Radius",
+        "2",
+        "- 'Sample:Groups:0:Shapes:0': IShape can't be created from configuration"
+    )]
+    public void BindStrictly_WhenElementTypeCannotBeCreated_ListsOnlyThatElement(
+        string key,
+        string value,
+        string expectedLine
+    )
+    {
+        var section = CreateSection(new Dictionary<string, string?> { [key] = value });
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(new SampleOptions())
+        );
+
+        string[] expectedLines =
+        [
+            "The configuration section 'Sample' does not match SampleOptions:",
+            expectedLine,
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenElementCannotBeCreatedBesideAnUnknownKey_ListsBothInPathOrder()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?>
+            {
+                ["Sample:Shapes:0:Radius"] = "2",
+                ["Sample:Nmae"] = "acme",
+            }
+        );
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(new SampleOptions())
+        );
+
+        string[] expectedLines =
+        [
+            "The configuration section 'Sample' does not match SampleOptions:",
+            "- 'Sample:Nmae': no property of SampleOptions takes this key",
+            "- 'Sample:Shapes:0': IShape can't be created from configuration",
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenKeysAreForASetOrDictionaryTheBinderDoesNotBind_ListsEachKey()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?>
+            {
+                ["Sample:Codes:0"] = "1",
+                ["Sample:ByGuid:6f9619ff-8b86-d011-b42d-00c04fc964ff"] = "2",
+            }
+        );
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(new SampleOptions())
+        );
+
+        string[] expectedLines =
+        [
+            "The configuration section 'Sample' does not match SampleOptions:",
+            "- 'Sample:ByGuid:6f9619ff-8b86-d011-b42d-00c04fc964ff': no property of Dictionary<Guid, Int32> takes this key",
+            "- 'Sample:Codes:0': no property of ISet<Int32> takes this key",
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenDictionaryValueIsAnEmptyArray_ListsNothing()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:Arrays:first"] = "" }
+        );
+        var instance = new SampleOptions();
+
+        section.BindStrictly(instance);
+
+        Assert.Empty(instance.Arrays);
+    }
+
     #endregion
 
     #region ThrowOnUnknownChildren Tests
@@ -472,6 +663,36 @@ public sealed class StrictConfigurationBindingExtensionsTests
         public ImmutableArray<string> Tags { get; set; } = [];
 
         public Dictionary<int, string> Ports { get; set; } = [];
+
+        public List<GuardedOptions> GuardedItems { get; set; } = [];
+
+        public GuardedOptions[] GuardedSlots { get; set; } = [];
+
+        public HashSet<GuardedOptions> GuardedSet { get; set; } = [];
+
+        public Dictionary<string, GuardedOptions> GuardedLookup { get; set; } = [];
+
+        public List<ThrowingOptions> ThrowingItems { get; set; } = [];
+
+        public List<IShape> Shapes { get; set; } = [];
+
+        public ShapeBase[] AbstractShapes { get; set; } = [];
+
+        public HashSet<IShape> ShapeSet { get; set; } = [];
+
+        public Dictionary<string, IShape> ShapeLookup { get; set; } = [];
+
+        public List<PointRecord> Points { get; set; } = [];
+
+        public List<GroupOptions> Groups { get; set; } = [];
+
+        public ISet<int>? Codes { get; set; }
+
+        public Dictionary<Guid, int> ByGuid { get; set; } = [];
+
+        public HashSet<string> Labels { get; set; } = [];
+
+        public Dictionary<string, string[]> Arrays { get; set; } = [];
     }
 
     private sealed class NestedOptions
@@ -484,14 +705,13 @@ public sealed class StrictConfigurationBindingExtensionsTests
         public int Weight { get; set; }
     }
 
-    private sealed record PointRecord(int X, int Y);
-
-    private sealed class GuardedOptions
+    private abstract class ShapeBase
     {
-        public int Port
-        {
-            get;
-            set => field = value > 0 ? value : throw new ArgumentOutOfRangeException(nameof(value));
-        } = 1;
+        public int Radius { get; set; }
+    }
+
+    private sealed class GroupOptions
+    {
+        public List<IShape> Shapes { get; set; } = [];
     }
 }
