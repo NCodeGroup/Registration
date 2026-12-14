@@ -215,6 +215,20 @@ public sealed class ConfigurationMismatchFinderTests
         );
     }
 
+    [Fact]
+    public void Find_WhenElementValueIsEmptyForAnInteger_ReturnsOnlyTheConversionMismatch()
+    {
+        var section = CreateSection(new Dictionary<string, string?> { ["Sample:Counts:0"] = "" });
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, typeof(CountOptions));
+
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(
+            new ConfigurationMismatch("Sample:Counts:0", "the value can't be converted to Int32"),
+            mismatch
+        );
+    }
+
     #endregion
 
     private static IConfigurationSection CreateSection(Dictionary<string, string?> data)
@@ -277,5 +291,10 @@ public sealed class ConfigurationMismatchFinderTests
     private sealed class ShapeOptions
     {
         public List<IShape> Shapes { get; set; } = [];
+    }
+
+    private sealed class CountOptions
+    {
+        public List<int> Counts { get; set; } = [];
     }
 }

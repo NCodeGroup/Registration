@@ -84,6 +84,24 @@ public sealed class ConfigurationElementProbeTests
         Assert.IsType<NotSupportedException>(invocation.InnerException);
     }
 
+    [Theory]
+    [InlineData("Sample:Items:0:Port", "abc", typeof(GuardedOptions))]
+    [InlineData("Sample:Items:0", "", typeof(int))]
+    public void IsLeftOut_WhenValueCannotBeConverted_ThrowsTheBinderExceptionAroundTheConverterException(
+        string key,
+        string value,
+        Type elementType
+    )
+    {
+        var element = CreateElement(key, value);
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            ConfigurationElementProbe.IsLeftOut(element, elementType)
+        );
+
+        Assert.IsType<ArgumentException>(exception.InnerException);
+    }
+
     #endregion
 
     private static IConfigurationSection CreateElement(string key, string value)

@@ -30,7 +30,8 @@ internal static class ConfigurationElementProbe
     /// A setter, or a constructor with parameters, of the element threw, as the binder raises it for a property.
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    /// The element's parameterless constructor threw, inside the exception the binder raises for a property.
+    /// The element's parameterless constructor or a type converter threw, inside the exception the binder raises for
+    /// a property.
     /// </exception>
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
@@ -53,52 +54,55 @@ internal static class ConfigurationElementProbe
             return false;
         }
 
-        var exception = hasChildKeys
-            ? RaiseWithChildKeys(element, elementType)
-            : RaiseWithoutChildKeys(configuration, listType);
-        if (exception is not null && IsRaisedByCallerCode(exception))
+        if (hasChildKeys)
         {
-            ExceptionDispatchInfo.Throw(exception);
+            RaiseWithChildKeys(element, elementType);
+        }
+        else
+        {
+            RaiseWithoutChildKeys(configuration, listType);
         }
 
+        // The binder refused to create the element. It raises an exception for every element it leaves out, so a
+        // second bind that raises nothing comes only from code that behaves differently from one bind to the next;
+        // the element is reported then too, so its key isn't dropped silently.
         return true;
     }
 
     /// <summary>
     /// Binds an element with child keys alone as the binder binds a property, which raises the exception that
-    /// binding it in its collection threw.
+    /// binding it in its collection threw, and lets every exception but the binder's refusal to create the element
+    /// propagate unchanged.
     /// </summary>
     /// <param name="element">The configuration section of the element.</param>
     /// <param name="elementType">The collection's element type, or a dictionary's value type.</param>
-    /// <returns>The exception the binder raised, or null when it raised none.</returns>
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
-    private static Exception? RaiseWithChildKeys(IConfigurationSection element, Type elementType)
+    private static void RaiseWithChildKeys(IConfigurationSection element, Type elementType)
     {
         try
         {
             // Bound only for the exception it raises; the element itself is dropped.
             _ = element.Get(elementType);
-            return null;
         }
-        // The binder raises any exception: one of its own, or one that code the caller owns threw.
-        catch (Exception exception)
+        // Any other exception, such as one that a setter, a constructor or a type converter threw, propagates.
+        catch (InvalidOperationException exception) when (IsRefusal(exception))
         {
-            return exception;
+            // The binder can't create the element's type, which makes the element a mismatch.
         }
     }
 
     /// <summary>
     /// Binds an element with no child keys into a list again, with
     /// <see cref="BinderOptions.ErrorOnUnknownConfiguration" /> set, so the binder raises the exception that
-    /// creating the element threw inside an exception of its own; with no child key, the option judges no key.
+    /// creating the element threw inside an exception of its own; with no child key, the option judges no key. The
+    /// exception that creating the element threw propagates, unless it is the binder's refusal to create the element.
     /// </summary>
     /// <param name="configuration">The configuration whose only child is the element.</param>
     /// <param name="listType">The list of the element type that the element binds into.</param>
-    /// <returns>The exception that creating the element threw, or null when the binder raised none.</returns>
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
-    private static Exception? RaiseWithoutChildKeys(
+    private static void RaiseWithoutChildKeys(
         SingleElementConfiguration configuration,
         Type listType
     )
@@ -107,12 +111,15 @@ internal static class ConfigurationElementProbe
         {
             // Bound only for the exception it raises; the list itself is dropped.
             _ = configuration.Get(listType, ReportErrors);
-            return null;
         }
         // The binder raises the exception that creating the element threw inside an exception of its own.
-        catch (InvalidOperationException exception)
+        catch (InvalidOperationException exception) when (exception.InnerException is { } raised)
         {
-            return exception.InnerException;
+            if (!IsRefusal(raised))
+            {
+                // A setter, a constructor or a type converter threw: the exception propagates as for a property.
+                ExceptionDispatchInfo.Throw(raised);
+            }
         }
     }
 
@@ -124,22 +131,12 @@ internal static class ConfigurationElementProbe
         options.ErrorOnUnknownConfiguration = true;
 
     /// <summary>
-    /// Says whether code the caller owns threw an exception: reflection raises a
-    /// <see cref="TargetInvocationException" /> around an exception that a setter or constructor throws, and the
-    /// exception is one or holds one at any depth.
+    /// Says whether the binder raised an exception because it can't create an element's type from configuration: it
+    /// raises that refusal as an <see cref="InvalidOperationException" /> that holds no other exception, and an
+    /// exception that a setter, a constructor or a type converter threw as it is or inside an exception of its own.
     /// </summary>
     /// <param name="exception">The exception the binder raised.</param>
-    /// <returns><see langword="true" /> when a setter or constructor threw the exception.</returns>
-    private static bool IsRaisedByCallerCode(Exception exception)
-    {
-        for (Exception? current = exception; current is not null; current = current.InnerException)
-        {
-            if (current is TargetInvocationException)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    /// <returns><see langword="true" /> when the binder refused to create the element.</returns>
+    private static bool IsRefusal(Exception exception) =>
+        exception is InvalidOperationException { InnerException: null };
 }
