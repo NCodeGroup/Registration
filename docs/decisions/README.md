@@ -37,6 +37,16 @@ record, and the old record's status and index row say so. When the new record ch
 old one stays `Accepted` with a note, "Accepted (amended by NNNN)", and the new one's index row says "(amends NNNN)".
 The old record's text is not edited beyond its status line.
 
+A record that several later records amend names them all in one note, in ascending order, separated by commas, with
+"and" and no comma before the last: "Accepted (amended by 1010 and 1012)" or "Accepted (amended by 1016, 1017, 1022
+and 1023)". A later amendment adds its number to the note and keeps every number already there. An amending record
+names each record it amends the same way, on its `**Amends:**` line, such as "1016 and 1017", and in its index row,
+such as "(amends 1016 and 1017)". The index row of a record that both amends and is amended joins the two, amends
+first, such as "Accepted (amends 1005; amended by 1016, 1017, 1022 and 1023)", while its status line holds only the
+amended-by note. A superseded record keeps the amended-by note it held, such as "Superseded by 1024 (amended by
+1015)", and the superseding record's index row says "(supersedes 1000)". Apart from the amends part, a record's
+status line and the status in its index row are the same text.
+
 ## What a Record Is
 
 A record is a decision the project made, not an authority. Where an external standard or current security practice
