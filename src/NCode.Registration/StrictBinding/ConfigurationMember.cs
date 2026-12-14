@@ -1,6 +1,8 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Reflection;
+
 namespace NCode.Registration.StrictBinding;
 
 /// <summary>
@@ -10,4 +12,10 @@ namespace NCode.Registration.StrictBinding;
 /// <param name="Name">The member's name, as the type declares it.</param>
 /// <param name="MemberType">The type the key's value or child keys bind to.</param>
 /// <param name="HasSetter">Whether the binder can assign the member a value.</param>
-internal readonly record struct ConfigurationMember(string Name, Type MemberType, bool HasSetter);
+/// <param name="Property">The property; null for a constructor parameter, which holds no value before the bind.</param>
+internal readonly record struct ConfigurationMember(
+    string Name,
+    Type MemberType,
+    bool HasSetter,
+    PropertyInfo? Property
+);
