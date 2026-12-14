@@ -83,3 +83,4 @@ import { Badges, Card, CardGrid, LinkCard, Situations } from '@ncodegroup/docs/c
 - One package, `NCode.Registration`, whose types are all in the namespace `NCode.Registration`.
 - Its dependencies are Microsoft.Extensions.DependencyInjection.Abstractions, Microsoft.Extensions.Configuration.Binder, Microsoft.Extensions.Options and Microsoft.Extensions.Logging.Abstractions.
 - It is trimmable and native AOT compatible: only `BindStrictly` and both `AddStrictOptions` overloads carry `RequiresUnreferencedCode` and `RequiresDynamicCode`.
+- Its versions follow Semantic Versioning from 1.0.0: a minor or patch release never breaks code built against an earlier 1.x release, nor refuses a configuration section that one binds.

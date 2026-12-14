@@ -70,4 +70,22 @@ services.AddClockLibrary().AddGreetingLibrary(configuration.GetSection("Greeting
 
 Registering a library's marker twice throws `InvalidOperationException`, and a `Greeting` section with a key such as `Greting` that `GreetingOptions` has no property for stops the host as it starts.
 
+## Trimming and native AOT
+
+The package is trimmable and native AOT compatible. Only `BindStrictly` and both `AddStrictOptions` overloads need the reflection-based configuration binder, so only they carry `RequiresUnreferencedCode` and `RequiresDynamicCode`, and a trimmed or AOT app sees a warning only at its own calls to them; every other member is trim and AOT safe, as [Bind configuration strictly](https://registration.ncode.io/guides/bind-configuration-strictly/#trimming-and-native-aot) shows.
+
+## Documentation
+
+The documentation site, [registration.ncode.io](https://registration.ncode.io/), helps you [choose an API](https://registration.ncode.io/start/choose-an-api/) between the calls that look alike, and has a guide for each situation:
+
+- [Write a library's registration](https://registration.ncode.io/guides/write-a-library-registration/)
+- [Require another library](https://registration.ncode.io/guides/require-another-library/)
+- [Bind configuration strictly](https://registration.ncode.io/guides/bind-configuration-strictly/)
+- [Register strictly bound options](https://registration.ncode.io/guides/register-strict-options/)
+- [Test a library's registration](https://registration.ncode.io/guides/test-a-library-registration/)
+
 The [repository's readme](https://github.com/NCodeGroup/Registration#usage) shows how to require a second library, share one marker among several registrations, register several implementations or instances of one service, bind configuration strictly, register strictly bound options and ask which libraries are registered.
+
+## Versioning
+
+The versions follow Semantic Versioning from 1.0.0: a minor or patch release never breaks code built against an earlier 1.x release, nor refuses a configuration section that one binds, and a removal is marked `[Obsolete]` in a minor release before a major release deletes it. The [compatibility rules](https://github.com/NCodeGroup/Registration/blob/main/docs/api-compatibility.md) say which parts of the API count.
