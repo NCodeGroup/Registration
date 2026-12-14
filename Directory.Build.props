@@ -4,5 +4,9 @@
   <Import Project="$(MSBuildThisFileDirectory)build/ProjectTemplate.props" />
 
   <!-- This project's own settings. Anything set here overrides the template's. -->
-  <PropertyGroup></PropertyGroup>
+  <PropertyGroup>
+    <!-- Package validation compares each pack with this published version, which .github/workflows/raise-baseline.yml
+         raises after each release (ADR-1024, project-template ADR-0147 and ADR-0150). -->
+    <PackageValidationBaselineVersion>1.0.0</PackageValidationBaselineVersion>
+  </PropertyGroup>
 </Project>
