@@ -15,7 +15,7 @@ namespace NCode.Registration.StrictBinding;
 /// It binds a property's section alone the same way, to find a property whose value the binder can't create, and
 /// creates an object from its constructor's keys alone, to read what the object's properties hold.
 /// </summary>
-// See ADR-1016 decision 5, ADR-1017 decision 3 and ADR-1018 decisions 3 and 4.
+// See ADR-1016 decision 5, ADR-1017 decision 3, ADR-1018 decisions 3 and 4 and ADR-1020 decision 4.
 internal static class ConfigurationElementProbe
 {
     /// <summary>
