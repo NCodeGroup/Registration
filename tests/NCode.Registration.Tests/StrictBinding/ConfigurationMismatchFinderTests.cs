@@ -229,6 +229,120 @@ public sealed class ConfigurationMismatchFinderTests
         );
     }
 
+    [Theory]
+    [InlineData("Sample:Shape:Radius", "Sample:Shape", "IShape")]
+    [InlineData("Sample:Base:Radius", "Sample:Base", "ShapeBase")]
+    [InlineData("Sample:Hidden:Radius", "Sample:Hidden", "HiddenShape")]
+    [InlineData("Sample:Point:X", "Sample:Point", "PointRecord")]
+    [InlineData("Sample:Nested:Shape:Radius", "Sample:Nested:Shape", "IShape")]
+    [InlineData("Sample:Missing:Shape:Radius", "Sample:Missing:Shape", "IShape")]
+    [InlineData("Sample:Items:0:Shape:Radius", "Sample:Items:0:Shape", "IShape")]
+    public void Find_WhenPropertyTypeCannotBeCreated_ReturnsTheProperty(
+        string key,
+        string expectedPath,
+        string typeName
+    )
+    {
+        var section = CreateSection(new Dictionary<string, string?> { [key] = "2" });
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, new PropertyOptions());
+
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(
+            new ConfigurationMismatch(
+                expectedPath,
+                $"{typeName} can't be created from configuration"
+            ),
+            mismatch
+        );
+    }
+
+    [Theory]
+    [InlineData("Sample:Held:Radius")]
+    [InlineData("Sample:Nested:Held:Radius")]
+    [InlineData("Sample:Missing:Held:Radius")]
+    [InlineData("Sample:Fixed:Shape:Radius")]
+    public void Find_WhenPropertyHoldsAValue_ReturnsNone(string key)
+    {
+        var section = CreateSection(new Dictionary<string, string?> { [key] = "2" });
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, new PropertyOptions());
+
+        Assert.Empty(mismatches);
+    }
+
+    [Fact]
+    public void Find_WhenPropertyTypeIsBoundThroughItsConstructor_ReturnsNone()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:Point:X"] = "1", ["Sample:Point:Y"] = "2" }
+        );
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, new PropertyOptions());
+
+        Assert.Empty(mismatches);
+    }
+
+    [Fact]
+    public void Find_WhenPropertyValueIsEmpty_ReturnsNone()
+    {
+        var section = CreateSection(new Dictionary<string, string?> { ["Sample:Shape"] = "" });
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, new PropertyOptions());
+
+        Assert.Empty(mismatches);
+    }
+
+    [Fact]
+    public void Find_WhenPropertyHoldsAMismatch_ReturnsOnlyThatMismatch()
+    {
+        var section = CreateSection(new Dictionary<string, string?> { ["Sample:Shape:Bad"] = "1" });
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, new PropertyOptions());
+
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(
+            new ConfigurationMismatch("Sample:Shape:Bad", "no property of IShape takes this key"),
+            mismatch
+        );
+    }
+
+    [Fact]
+    public void Find_WhenPropertyWithNoSetterHoldsNoObject_ReturnsTheProperty()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:Absent:Held:Radius"] = "2" }
+        );
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, new PropertyOptions());
+
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(new ConfigurationMismatch("Sample:Absent", "Absent has no setter"), mismatch);
+    }
+
+    [Fact]
+    public void Find_WhenTypeBoundThroughItsConstructorHasAPropertyThatCannotBeCreated_ReturnsTheType()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?>
+            {
+                ["Sample:Wrapper:Size"] = "1",
+                ["Sample:Wrapper:Shape:Radius"] = "2",
+            }
+        );
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, new PropertyOptions());
+
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(
+            new ConfigurationMismatch(
+                "Sample:Wrapper",
+                "ShapeWrapper can't be created from configuration"
+            ),
+            mismatch
+        );
+    }
+
     #endregion
 
     private static IConfigurationSection CreateSection(Dictionary<string, string?> data)
@@ -296,5 +410,59 @@ public sealed class ConfigurationMismatchFinderTests
     private sealed class CountOptions
     {
         public List<int> Counts { get; set; } = [];
+    }
+
+    private sealed class PropertyOptions
+    {
+        public IShape? Shape { get; set; }
+
+        public ShapeBase? Base { get; set; }
+
+        public HiddenShape? Hidden { get; set; }
+
+        public PointRecord? Point { get; set; }
+
+        public IShape Held { get; set; } = new CircleShape();
+
+        public ShapeHolder Nested { get; set; } = new();
+
+        public ShapeHolder? Missing { get; set; }
+
+        public ShapeHolder? Absent { get; }
+
+        public ShapeHolder Fixed { get; } = new() { Shape = new CircleShape() };
+
+        public List<ShapeHolder> Items { get; set; } = [];
+
+        public ShapeWrapper? Wrapper { get; set; }
+    }
+
+    private sealed class ShapeHolder
+    {
+        public IShape? Shape { get; set; }
+
+        public IShape Held { get; set; } = new CircleShape();
+    }
+
+    private abstract class ShapeBase
+    {
+        public int Radius { get; set; }
+    }
+
+    private sealed class HiddenShape
+    {
+        private HiddenShape() { }
+
+        public int Radius { get; set; }
+    }
+
+    private sealed class CircleShape : IShape
+    {
+        public int Radius { get; set; }
+    }
+
+    private sealed record ShapeWrapper(int Size)
+    {
+        public IShape? Shape { get; set; }
     }
 }
