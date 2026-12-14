@@ -943,6 +943,33 @@ public sealed class StrictConfigurationBindingExtensionsTests
     }
 
     [Fact]
+    public void BindStrictly_WhenSetterUnderAParameterOfAValueItsConstructorKeysCannotCreateThrows_PropagatesTheSetterException()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Links:a:Guard:Port"] = "0" };
+        var section = CreateSection(data);
+        var options = new EndpointOptions();
+
+        var exception = Assert.Throws<TargetInvocationException>(() =>
+            section.BindStrictly(options)
+        );
+
+        Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenKeyBindsUnderAParameterOfAValueItsConstructorKeysCannotCreate_BindsOntoItsObject()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Links:a:Guard:Port"] = "5" };
+        var section = CreateSection(data);
+        var options = new EndpointOptions();
+
+        section.BindStrictly(options);
+
+        var port = options.Links["a"].Guard.Port;
+        Assert.Equal(5, port);
+    }
+
+    [Fact]
     public void BindStrictly_WhenPropertyWithNoSetterOfTypeObjectHoldsAnObject_BindsOntoIt()
     {
         var data = new Dictionary<string, string?> { ["Sample:Value:Radius"] = "2" };

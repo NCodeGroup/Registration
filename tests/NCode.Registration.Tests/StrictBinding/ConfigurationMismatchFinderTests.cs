@@ -1070,6 +1070,56 @@ public sealed class ConfigurationMismatchFinderTests
     }
 
     [Theory]
+    [InlineData("Sample:Links:a:Guard:Port")]
+    [InlineData("Sample:Nested:Links:a:Guard:Port")]
+    [InlineData("Sample:Items:0:Links:a:Guard:Port")]
+    public void Find_WhenSetterUnderAParameterOfAValueItsConstructorKeysCannotCreateThrows_PropagatesInsideATargetInvocationException(
+        string key
+    )
+    {
+        var data = new Dictionary<string, string?> { [key] = "0" };
+        var section = CreateSection(data);
+        var options = new EndpointOptions();
+
+        var exception = Assert.Throws<TargetInvocationException>(() =>
+            ConfigurationMismatchFinder.Find(section, options)
+        );
+
+        Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
+    }
+
+    [Theory]
+    [InlineData("Sample:Links:a:Guard:Port")]
+    [InlineData("Sample:Nested:Links:a:Guard:Port")]
+    [InlineData("Sample:Items:0:Links:a:Guard:Port")]
+    public void Find_WhenObjectOfAParameterOfAValueItsConstructorKeysCannotCreateTakesTheKey_ReturnsNone(
+        string key
+    )
+    {
+        var data = new Dictionary<string, string?> { [key] = "5" };
+        var section = CreateSection(data);
+        var options = new EndpointOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        Assert.Empty(mismatches);
+    }
+
+    [Fact]
+    public void Find_WhenKeyBindsUnderAParameterOfAValueItsConstructorKeysCannotCreate_LeavesTheObjectUnchanged()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Links:a:Guard:Port"] = "5" };
+        var section = CreateSection(data);
+        var options = new EndpointOptions();
+
+        // Only the options are asserted here; the tests above assert the mismatches.
+        _ = ConfigurationMismatchFinder.Find(section, options);
+
+        var port = options.Links["a"].Guard.Port;
+        Assert.Equal(1, port);
+    }
+
+    [Theory]
     [InlineData("Sample:Value:Radius")]
     [InlineData("Sample:Price:Amount")]
     [InlineData("Sample:Nested:Value:Radius")]
