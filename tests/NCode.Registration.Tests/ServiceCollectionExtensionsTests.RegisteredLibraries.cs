@@ -199,7 +199,7 @@ public sealed partial class ServiceCollectionExtensionsTests
     }
 
     [Fact]
-    public void GetBuilder_WhenTheMarkerIsRegisteredKeyed_Throws()
+    public void GetBuilder_WhenTheMarkerIsRegisteredKeyed_ThrowsInvalidOperationException()
     {
         const string serviceKey = "key";
         var serviceCollection = new ServiceCollection();
@@ -217,9 +217,18 @@ public sealed partial class ServiceCollectionExtensionsTests
 
     #endregion
 
+    /// <summary>
+    /// The marker the tests ask for without registering it.
+    /// </summary>
     private readonly struct AbsentMarker : IRegistrationMarker<AbsentMarker>;
 
+    /// <summary>
+    /// A marker the tests register besides <see cref="SharedMarker"/>.
+    /// </summary>
     private readonly struct OtherMarker : IRegistrationMarker<OtherMarker>;
 
+    /// <summary>
+    /// A generic marker whose open form the test registers as the marker interface's service type.
+    /// </summary>
     private readonly struct OpenMarker<T> : IRegistrationMarker<OpenMarker<T>>;
 }

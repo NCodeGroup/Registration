@@ -80,7 +80,13 @@ public sealed class ServiceProviderExtensionsTests
 
     #endregion
 
+    /// <summary>
+    /// The marker the tests register and ask for.
+    /// </summary>
     private readonly struct PresentMarker : IRegistrationMarker<PresentMarker>;
 
+    /// <summary>
+    /// The marker the tests ask for without registering it.
+    /// </summary>
     private readonly struct AbsentMarker : IRegistrationMarker<AbsentMarker>;
 }
