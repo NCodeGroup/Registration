@@ -498,7 +498,7 @@ public sealed class ConfigurationMismatchFinderTests
     }
 
     [Fact]
-    public void Find_WhenTypeBoundThroughItsConstructorHasAPropertyThatCannotBeCreated_ReturnsTheType()
+    public void Find_WhenTypeBoundThroughItsConstructorHasAPropertyThatCannotBeCreated_ReturnsTheProperty()
     {
         var section = CreateSection(
             new Dictionary<string, string?>
@@ -513,11 +513,190 @@ public sealed class ConfigurationMismatchFinderTests
         var mismatch = Assert.Single(mismatches);
         Assert.Equal(
             new ConfigurationMismatch(
-                "Sample:Wrapper",
-                "ShapeWrapper can't be created from configuration"
+                "Sample:Wrapper:Shape",
+                "IShape can't be created from configuration"
             ),
             mismatch
         );
+    }
+
+    [Theory]
+    [InlineData("Sample:Held:Size")]
+    [InlineData("Sample:Annotated:Size")]
+    [InlineData("Sample:Initialized:Size")]
+    [InlineData("Sample:Required:Size")]
+    [InlineData("Sample:Derived:Size")]
+    [InlineData("Sample:Nested:Held:Size")]
+    [InlineData("Sample:Items:0:Held:Size")]
+    public void Find_WhenPropertyHoldsAnObject_ReturnsAKeyForItsPropertyWithNoSetter(string key)
+    {
+        var section = CreateSection(new Dictionary<string, string?> { [key] = "5" });
+        var required = new SizeRecord(1);
+        var options = new HeldRecordOptions { Required = required };
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(new ConfigurationMismatch(key, "Size has no setter"), mismatch);
+    }
+
+    [Theory]
+    [InlineData("Sample:Missing:Size")]
+    [InlineData("Sample:Nested:Missing:Size")]
+    [InlineData("Sample:Items:0:Missing:Size")]
+    public void Find_WhenPropertyHoldsNoObject_ReturnsNoneForAConstructorParameter(string key)
+    {
+        var section = CreateSection(new Dictionary<string, string?> { [key] = "5" });
+        var required = new SizeRecord(1);
+        var options = new HeldRecordOptions { Required = required };
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        Assert.Empty(mismatches);
+    }
+
+    [Theory]
+    [InlineData("Sample:Wrapper")]
+    [InlineData("Sample:Wrappers:0")]
+    public void Find_WhenObjectBoundThroughItsConstructorHoldsAnObject_ReturnsAKeyForItsPropertyWithNoSetter(
+        string prefix
+    )
+    {
+        var countKey = $"{prefix}:Count";
+        var sizeKey = $"{prefix}:Held:Size";
+        var section = CreateSection(
+            new Dictionary<string, string?> { [countKey] = "2", [sizeKey] = "5" }
+        );
+        var required = new SizeRecord(1);
+        var options = new HeldRecordOptions { Required = required };
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(new ConfigurationMismatch(sizeKey, "Size has no setter"), mismatch);
+    }
+
+    [Fact]
+    public void Find_WhenObjectBoundThroughItsConstructorCannotBeCreated_ReturnsOnlyTheKeyThatStopsIt()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?>
+            {
+                ["Sample:Wrapper:Count"] = "many",
+                ["Sample:Wrapper:Held:Size"] = "5",
+            }
+        );
+        var required = new SizeRecord(1);
+        var options = new HeldRecordOptions { Required = required };
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(
+            new ConfigurationMismatch(
+                "Sample:Wrapper:Count",
+                "the value can't be converted to Int32"
+            ),
+            mismatch
+        );
+    }
+
+    [Theory]
+    [InlineData("Sample:FixedCounter:Count", "Sample:FixedCounter", "FixedCounter")]
+    [InlineData("Sample:OptionalCounter:Count", "Sample:OptionalCounter", "OptionalCounter")]
+    public void Find_WhenPropertyWithNoSetterHoldsAValueType_ReturnsTheProperty(
+        string key,
+        string expectedPath,
+        string name
+    )
+    {
+        var section = CreateSection(new Dictionary<string, string?> { [key] = "5" });
+        var required = new SizeRecord(1);
+        var options = new HeldRecordOptions { Required = required };
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(new ConfigurationMismatch(expectedPath, $"{name} has no setter"), mismatch);
+    }
+
+    [Fact]
+    public void Find_WhenPropertyWithASetterHoldsAValueType_ReturnsNone()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:Counter:Count"] = "5" }
+        );
+        var required = new SizeRecord(1);
+        var options = new HeldRecordOptions { Required = required };
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        Assert.Empty(mismatches);
+    }
+
+    [Theory]
+    [InlineData("Sample:Tagged")]
+    [InlineData("Sample:Nested:Tagged")]
+    [InlineData("Sample:Items:0")]
+    [InlineData("Sample:Wrapper:Inner")]
+    public void Find_WhenObjectBoundThroughItsConstructorHoldsACollectionThatCannotBeAddedTo_ReturnsTheKey(
+        string prefix
+    )
+    {
+        var countKey = $"{prefix}:Count";
+        var tagKey = $"{prefix}:Tags:0";
+        var data = new Dictionary<string, string?> { [countKey] = "2", [tagKey] = "5" };
+        var section = CreateSection(data);
+        var options = new TaggedRecordOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        var expected = new ConfigurationMismatch(tagKey, "the held Int32[] can't be added to");
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(expected, mismatch);
+    }
+
+    [Theory]
+    [InlineData("Sample:Tagged", "Added")]
+    [InlineData("Sample:Tagged", "Missing")]
+    [InlineData("Sample:Nested:Tagged", "Added")]
+    [InlineData("Sample:Items:0", "Missing")]
+    [InlineData("Sample:Wrapper:Inner", "Added")]
+    public void Find_WhenObjectBoundThroughItsConstructorHoldsACollectionTheBinderCanAddTo_ReturnsNone(
+        string prefix,
+        string name
+    )
+    {
+        var countKey = $"{prefix}:Count";
+        var elementKey = $"{prefix}:{name}:0";
+        var data = new Dictionary<string, string?> { [countKey] = "2", [elementKey] = "5" };
+        var section = CreateSection(data);
+        var options = new TaggedRecordOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        Assert.Empty(mismatches);
+    }
+
+    [Fact]
+    public void Find_WhenObjectHoldingACollectionCannotBeCreated_ReturnsOnlyTheKeyThatStopsIt()
+    {
+        var data = new Dictionary<string, string?>
+        {
+            ["Sample:Tagged:Count"] = "many",
+            ["Sample:Tagged:Tags:0"] = "5",
+        };
+        var section = CreateSection(data);
+        var options = new TaggedRecordOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        var expected = new ConfigurationMismatch(
+            "Sample:Tagged:Count",
+            "the value can't be converted to Int32"
+        );
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(expected, mismatch);
     }
 
     #endregion

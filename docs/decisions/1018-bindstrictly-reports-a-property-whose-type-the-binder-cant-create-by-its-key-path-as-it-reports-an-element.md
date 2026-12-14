@@ -1,6 +1,6 @@
 # 1018. BindStrictly reports a property whose type the binder can't create by its key path, as it reports an element
 
-- **Status:** Accepted (amended by 1019)
+- **Status:** Accepted (amended by 1019 and 1020)
 - **Date:** 2026-12-14
 - **Deciders:** NCode Group
 - **Amends:** 1016 and 1017

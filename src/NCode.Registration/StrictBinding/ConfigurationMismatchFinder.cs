@@ -11,7 +11,7 @@ namespace NCode.Registration.StrictBinding;
 /// binds it. It binds each element of a collection alone, to find an element that the binder leaves out, and the
 /// section of a property whose value the binder creates, to find a type the binder can't create.
 /// </summary>
-// See ADR-1013, ADR-1016, ADR-1018 and ADR-1019.
+// See ADR-1013, ADR-1016, ADR-1018, ADR-1019 and ADR-1020.
 internal class ConfigurationMismatchFinder
 {
     /// <summary>
@@ -35,13 +35,17 @@ internal class ConfigurationMismatchFinder
     }
 
     /// <summary>
-    /// Says whether the binder can fill the object that a property with no setter already holds.
+    /// Says whether the binder can fill the object that a property with no setter already holds: it binds the keys of
+    /// a value type onto a copy that it discards, since it can't assign the copy to the property.
     /// </summary>
     /// <param name="type">The type of the property.</param>
     /// <returns><see langword="true" /> when the binder binds child keys into the held object.</returns>
+    // See ADR-1020 decision 3.
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     private static bool CanFillInPlace(Type type) =>
-        !BoundTypeRules.IsBoundFromValue(type) && BoundTypeRules.CanAddInPlace(type);
+        !type.IsValueType
+        && !BoundTypeRules.IsBoundFromValue(type)
+        && BoundTypeRules.CanAddInPlace(type);
 
     /// <summary>
     /// Gets the reason for a key that the bound type takes no value or child keys for.
@@ -288,7 +292,7 @@ internal class ConfigurationMismatchFinder
             }
 
             var countBefore = MismatchCount;
-            var elementTarget = BindingTarget.Created(elementType);
+            var elementTarget = BindingTarget.Created(elementType, child);
             FindInSection(child, elementType, elementTarget, canAssign: true);
             if (MismatchCount != countBefore)
             {
@@ -331,7 +335,7 @@ internal class ConfigurationMismatchFinder
                 continue;
             }
 
-            var memberTarget = target.ForMember(member);
+            var memberTarget = target.ForMember(member, child);
             if (member.HasSetter)
             {
                 FindInSettableMember(child, member, memberTarget);

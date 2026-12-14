@@ -728,6 +728,82 @@ public sealed class StrictConfigurationBindingExtensionsTests
     }
 
     [Fact]
+    public void BindStrictly_WhenPropertyHoldsAnObject_ListsAKeyForItsPropertyWithNoSetter()
+    {
+        var section = CreateSection(new Dictionary<string, string?> { ["Sample:Held:Size"] = "5" });
+        var required = new SizeRecord(1);
+        var instance = new HeldRecordOptions { Required = required };
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(instance)
+        );
+
+        string[] expectedLines =
+        [
+            "The configuration section 'Sample' does not match HeldRecordOptions:",
+            "- 'Sample:Held:Size': Size has no setter",
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenPropertyHoldsNoObject_BindsTheConstructorParameter()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:Missing:Size"] = "5" }
+        );
+        var required = new SizeRecord(1);
+        var instance = new HeldRecordOptions { Required = required };
+
+        section.BindStrictly(instance);
+
+        Assert.Equal(5, instance.Missing?.Size);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenObjectBoundThroughItsConstructorHoldsAnArrayAsAList_ListsTheKey()
+    {
+        var data = new Dictionary<string, string?>
+        {
+            ["Sample:Tagged:Count"] = "2",
+            ["Sample:Tagged:Tags:0"] = "7",
+        };
+        var section = CreateSection(data);
+        var options = new TaggedRecordOptions();
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(options)
+        );
+
+        string[] expectedLines =
+        [
+            "The configuration section 'Sample' does not match TaggedRecordOptions:",
+            "- 'Sample:Tagged:Tags:0': the held Int32[] can't be added to",
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenObjectBoundThroughItsConstructorHoldsAListItCanAddTo_BindsTheValue()
+    {
+        var data = new Dictionary<string, string?>
+        {
+            ["Sample:Tagged:Count"] = "2",
+            ["Sample:Tagged:Added:0"] = "7",
+        };
+        var section = CreateSection(data);
+        var options = new TaggedRecordOptions();
+
+        section.BindStrictly(options);
+
+        var tagged = Assert.IsType<TaggedRecord>(options.Tagged);
+        int[] expected = [7];
+        Assert.Equal(expected, tagged.Added);
+    }
+
+    [Fact]
     public void BindStrictly_WhenPropertyConstructorThrows_PropagatesTheConstructorException()
     {
         var section = CreateSection(
