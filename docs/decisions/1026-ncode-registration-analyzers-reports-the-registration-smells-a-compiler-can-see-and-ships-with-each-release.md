@@ -58,9 +58,11 @@ references `NCode.Registration`. `NCode.Registration` doesn't depend on it, and 
    - The shape of an options type, such as a list property that holds an array or a get-only `object` property
      (ADR-1018 to ADR-1023 and the Pitfalls of Bind configuration strictly): whether one is a smell depends on the keys
      a host configures, and `BindStrictly` reports each by its key path when the host starts.
-   - A test that expects the binder's message, an inner exception or a dropped element (ADR-1013, ADR-1016 to
-     ADR-1018 and the Pitfalls of Test a library's registration): the testing package that
-     [#84](https://github.com/NCodeGroup/Registration/issues/84) decides gives the calls that avoid them.
+   - A test that builds its provider without validation, never validates the options, expects the binder's message or
+     an inner exception, or expects an element to be missing (ADR-1013, ADR-1016 to ADR-1018 and the Pitfalls of Test a
+     library's registration): no call shows what a test goes on to resolve or assert.
+     [ADR-1027](1027-ncode-registration-testing-holds-a-validated-provider-a-startup-check-and-a-reader-of-rejected-keys-for-any-test-framework.md)
+     gives a test the calls for a validated provider, the startup check and the keys an exception rejects.
    - A smell that depends on how a host calls a registration or reads its options: `NewBuilder` in a registration that
      runs more than once, a parent section no `ThrowOnUnknownChildren` checks, and `IOptionsSnapshot<TOptions>` or
      `IOptions<TOptions>` for options a reload or a name changes (Write a library registration, Register strict
@@ -78,8 +80,8 @@ references `NCode.Registration`. `NCode.Registration` doesn't depend on it, and 
    - A smell that a test run or the compiler already reports: `new ServiceBuilder<TMarker>(services)` after the test
      registered the library throws `InvalidOperationException`, and the default `NewBuilder` called through a
      wrapper's own type doesn't compile.
-   - A smell of this repository, such as a third package dependency
-     ([ADR-1006](1006-the-package-holds-only-the-builder-and-strict-binding-and-each-librarys-marker-stays-in-that-librarys-package.md)):
+   - A smell of this repository, such as a fifth package dependency
+     ([ADR-1010](1010-the-package-references-microsoft-extensions-options-and-holds-the-options-registration-helpers.md)):
      the repository's own checks find them.
 3. The package:
    - is the project `src/NCode.Registration.Analyzers/`, which targets netstandard2.0 (RS1041) and references only
@@ -134,7 +136,8 @@ references `NCode.Registration`. `NCode.Registration` doesn't depend on it, and 
   [ADR-1010](1010-the-package-references-microsoft-extensions-options-and-holds-the-options-registration-helpers.md),
   [ADR-1011](1011-servicebuilder-is-unsealed-and-iservicebuilder-newbuilder-has-a-default-implementation.md),
   [ADR-1012](1012-a-registered-library-is-queried-listed-and-its-builder-recovered-at-run-time-outside-a-librarys-registration.md),
-  [ADR-1014](1014-the-package-is-aot-compatible-and-only-its-strict-binding-members-require-unreferenced-and-dynamic-code.md).
+  [ADR-1014](1014-the-package-is-aot-compatible-and-only-its-strict-binding-members-require-unreferenced-and-dynamic-code.md),
+  [ADR-1027](1027-ncode-registration-testing-holds-a-validated-provider-a-startup-check-and-a-reader-of-rejected-keys-for-any-test-framework.md).
 - The guides [Bind configuration strictly](https://registration.ncode.io/guides/bind-configuration-strictly/),
   [Write a library registration](https://registration.ncode.io/guides/write-a-library-registration/) and
   [Require another library](https://registration.ncode.io/guides/require-another-library/).
