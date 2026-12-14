@@ -699,6 +699,249 @@ public sealed class ConfigurationMismatchFinderTests
         Assert.Equal(expected, mismatch);
     }
 
+    [Theory]
+    [InlineData("Sample:Held")]
+    [InlineData("Sample:Items:0")]
+    public void Find_WhenDictionaryHoldsAnObject_ReturnsAKeyForItsPropertyWithNoSetter(
+        string prefix
+    )
+    {
+        var key = $"{prefix}:Sizes:a:Size";
+        var data = new Dictionary<string, string?> { [key] = "5" };
+        var section = CreateSection(data);
+        var holder = new HeldEntryHolder();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, holder);
+
+        var expected = new ConfigurationMismatch(key, "Size has no setter");
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(expected, mismatch);
+    }
+
+    [Theory]
+    [InlineData("Sample:Held")]
+    [InlineData("Sample:Items:0")]
+    public void Find_WhenDictionaryHoldsAnInterfaceValue_ReturnsNone(string prefix)
+    {
+        var key = $"{prefix}:Shapes:a:Color";
+        var data = new Dictionary<string, string?> { [key] = "red" };
+        var section = CreateSection(data);
+        var holder = new HeldEntryHolder();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, holder);
+
+        Assert.Empty(mismatches);
+    }
+
+    [Theory]
+    [InlineData("Sample:Held")]
+    [InlineData("Sample:Items:0")]
+    public void Find_WhenDictionaryDoesNotHoldTheKey_ReturnsAValueTheBinderCannotCreate(
+        string prefix
+    )
+    {
+        var key = $"{prefix}:Shapes:b:Radius";
+        var data = new Dictionary<string, string?> { [key] = "2" };
+        var section = CreateSection(data);
+        var holder = new HeldEntryHolder();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, holder);
+
+        var expectedPath = $"{prefix}:Shapes:b";
+        var expected = new ConfigurationMismatch(
+            expectedPath,
+            "IShape can't be created from configuration"
+        );
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(expected, mismatch);
+    }
+
+    [Theory]
+    [InlineData("Sample:Held")]
+    [InlineData("Sample:Items:0")]
+    public void Find_WhenDictionaryHoldsACollectionThatCannotBeAddedTo_ReturnsTheKey(string prefix)
+    {
+        var key = $"{prefix}:Lookup:a:0";
+        var data = new Dictionary<string, string?> { [key] = "5" };
+        var section = CreateSection(data);
+        var holder = new HeldEntryHolder();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, holder);
+
+        var expected = new ConfigurationMismatch(key, "the held Int32[] can't be added to");
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(expected, mismatch);
+    }
+
+    [Theory]
+    [InlineData("Sample:Held", "list")]
+    [InlineData("Sample:Held", "b")]
+    [InlineData("Sample:Items:0", "list")]
+    [InlineData("Sample:Items:0", "b")]
+    public void Find_WhenDictionaryHoldsACollectionTheBinderCanAddToOrNone_ReturnsNone(
+        string prefix,
+        string name
+    )
+    {
+        var key = $"{prefix}:Lookup:{name}:0";
+        var data = new Dictionary<string, string?> { [key] = "5" };
+        var section = CreateSection(data);
+        var holder = new HeldEntryHolder();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, holder);
+
+        Assert.Empty(mismatches);
+    }
+
+    [Theory]
+    [InlineData("Sample:Days:monday:Size")]
+    [InlineData("Sample:AnyCase:a:Size")]
+    [InlineData("Sample:Groups:a:b:Size")]
+    public void Find_WhenDictionaryFindsAnObjectUnderTheKey_ReturnsAKeyForItsPropertyWithNoSetter(
+        string key
+    )
+    {
+        var data = new Dictionary<string, string?> { [key] = "5" };
+        var section = CreateSection(data);
+        var options = new HeldEntryOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        var expected = new ConfigurationMismatch(key, "Size has no setter");
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(expected, mismatch);
+    }
+
+    [Theory]
+    [InlineData("Sample:Counters:a:Count")]
+    [InlineData("Sample:Sizes:A:Size")]
+    [InlineData("Sample:Groups:a:c:Size")]
+    [InlineData("Sample:Guarded:a:Port")]
+    public void Find_WhenDictionaryTakesTheKey_ReturnsNone(string key)
+    {
+        var data = new Dictionary<string, string?> { [key] = "5" };
+        var section = CreateSection(data);
+        var options = new HeldEntryOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        Assert.Empty(mismatches);
+    }
+
+    [Fact]
+    public void Find_WhenDictionaryHoldsNull_ReturnsAValueTheBinderCannotCreate()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Empty:a:Radius"] = "2" };
+        var section = CreateSection(data);
+        var options = new HeldEntryOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        var expected = new ConfigurationMismatch(
+            "Sample:Empty:a",
+            "IShape can't be created from configuration"
+        );
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(expected, mismatch);
+    }
+
+    [Fact]
+    public void Find_WhenSetterOfADictionaryValueThrows_PropagatesInsideATargetInvocationException()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Guarded:a:Port"] = "0" };
+        var section = CreateSection(data);
+        var options = new HeldEntryOptions();
+
+        var exception = Assert.Throws<TargetInvocationException>(() =>
+            ConfigurationMismatchFinder.Find(section, options)
+        );
+
+        Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
+    }
+
+    [Fact]
+    public void Find_WhenDictionaryTryGetValueThrows_PropagatesInsideATargetInvocationException()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Shapes:a:Radius"] = "2" };
+        var section = CreateSection(data);
+        var options = new ThrowingLookupOptions();
+
+        var exception = Assert.Throws<TargetInvocationException>(() =>
+            ConfigurationMismatchFinder.Find(section, options)
+        );
+
+        var inner = Assert.IsType<NotSupportedException>(exception.InnerException);
+        Assert.Equal("The lookup fails.", inner.Message);
+    }
+
+    [Theory]
+    [InlineData("Sample:Shapes:a:Radius")]
+    [InlineData("Sample:Declared:a:Radius")]
+    [InlineData("Sample:Shared:a:Radius")]
+    [InlineData("Sample:Copied:a:Size")]
+    public void Find_WhenReadOnlyOrCopiedDictionaryTakesTheKey_ReturnsNone(string key)
+    {
+        var data = new Dictionary<string, string?> { [key] = "5" };
+        var section = CreateSection(data);
+        var options = new ReadOnlyEntryOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        Assert.Empty(mismatches);
+    }
+
+    [Theory]
+    [InlineData("Sample:Immutable:a:Size")]
+    [InlineData("Sample:Copied:A:Size")]
+    public void Find_WhenReadOnlyOrCopiedDictionaryHoldsAnObject_ReturnsAKeyForItsPropertyWithNoSetter(
+        string key
+    )
+    {
+        var data = new Dictionary<string, string?> { [key] = "5" };
+        var section = CreateSection(data);
+        var options = new ReadOnlyEntryOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        var expected = new ConfigurationMismatch(key, "Size has no setter");
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(expected, mismatch);
+    }
+
+    [Theory]
+    [InlineData(
+        "Sample:Shapes:b:Radius",
+        "Sample:Shapes:b",
+        "the held ReadOnlyDictionary<String, CircleShape> can't be added to"
+    )]
+    [InlineData(
+        "Sample:Declared:b:Radius",
+        "Sample:Declared:b",
+        "no property of ReadOnlyDictionary<String, CircleShape> takes this key"
+    )]
+    [InlineData("Sample:Shared:b:Radius", "Sample:Shared:b", "Shared has no setter")]
+    [InlineData(
+        "Sample:Frozen:a:Count",
+        "Sample:Frozen:a",
+        "no property of FrozenDictionary<String, CounterStruct> takes this key"
+    )]
+    public void Find_WhenReadOnlyDictionaryCannotKeepTheValue_ReturnsTheKey(
+        string key,
+        string expectedPath,
+        string reason
+    )
+    {
+        var data = new Dictionary<string, string?> { [key] = "5" };
+        var section = CreateSection(data);
+        var options = new ReadOnlyEntryOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        var expected = new ConfigurationMismatch(expectedPath, reason);
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(expected, mismatch);
+    }
+
     #endregion
 
     private static IConfigurationSection CreateSection(Dictionary<string, string?> data)
@@ -787,6 +1030,35 @@ public sealed class ConfigurationMismatchFinderTests
         /// Gets or sets the options in a list, each created by the binder.
         /// </summary>
         public List<HeldCollectionOptions> Items { get; set; } = [];
+    }
+
+    /// <summary>
+    /// Options that hold <see cref="HeldEntryOptions" /> at depth: in a property that holds a value, and as the
+    /// elements of a list, which the configuration binder creates with their initializers.
+    /// </summary>
+    private sealed class HeldEntryHolder
+    {
+        /// <summary>
+        /// Gets or sets the held options, which hold a value from the initializer.
+        /// </summary>
+        public HeldEntryOptions Held { get; set; } = new();
+
+        /// <summary>
+        /// Gets or sets the options in a list, each created by the binder.
+        /// </summary>
+        public List<HeldEntryOptions> Items { get; set; } = [];
+    }
+
+    /// <summary>
+    /// Options whose dictionary property holds a <see cref="ThrowingLookup" />, which the configuration binder reads
+    /// with <c>TryGetValue</c>.
+    /// </summary>
+    private sealed class ThrowingLookupOptions
+    {
+        /// <summary>
+        /// Gets or sets the shapes, a dictionary whose lookup throws.
+        /// </summary>
+        public Dictionary<string, CircleShape> Shapes { get; set; } = new ThrowingLookup();
     }
 
     private sealed class UnboundOptions
