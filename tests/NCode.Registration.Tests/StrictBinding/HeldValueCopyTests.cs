@@ -297,6 +297,19 @@ public sealed class HeldValueCopyTests
         Assert.IsType<InvalidOperationException>(exception.InnerException);
     }
 
+    [Fact]
+    public void Create_WhenTypeHasNoPublicConstructorAndAKeyBindsUnderItsObject_ReturnsNull()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:Shape:Radius"] = "2" }
+        );
+        var held = HiddenEndpoint.Create();
+
+        var copy = HeldValueCopy.Create(section, held);
+
+        Assert.Null(copy);
+    }
+
     #endregion
 
     private static IConfigurationSection CreateSection(Dictionary<string, string?> data)
@@ -344,6 +357,11 @@ public sealed class HeldValueCopyTests
         /// Gets or sets the port.
         /// </summary>
         public int Port { get; set; }
+
+        /// <summary>
+        /// Gets the shape, under which configuration keys can bind.
+        /// </summary>
+        public CircleShape Shape { get; } = new();
 
         /// <summary>
         /// Creates an endpoint.
