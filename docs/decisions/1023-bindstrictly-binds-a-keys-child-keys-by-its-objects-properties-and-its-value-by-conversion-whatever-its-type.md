@@ -23,7 +23,8 @@ element and in a dictionary, shows:
   with no property for `object`, and a value a dictionary holds, so `public object Value { get; } = new Retry();`
   takes `Mail:Value:Count`, and a `List<Point>` takes `Points:0:X`;
 - a property with no setter that holds no object, or whose type is a value type, binds none of its child keys, and
-  for a type it can't create from them, such as `Uri`, it raises its refusal for a property and drops an element.
+  for a type it can't create from them, such as `Uri`, it raises its refusal for a property and drops an element;
+  neither `Uri` nor `string` has a property with a setter, so no child key under them binds either way.
 
 ## Decision
 
@@ -62,7 +63,10 @@ the binder keeps one and drops the other, is a mismatch.**
 
 - One start binds child keys under a no-setter `object` property that holds an object and under any value of a type
   converted from a string, and lists a key with both a value and child keys, such as two environment variables give.
-- Such a type that the binder can't create for its child keys is `<type name> can't be created from configuration`.
+- Such a type that the binder can't create for child keys its properties take, such as a record whose constructor's
+  key is missing, is `<type name> can't be created from configuration`. A child key that no property with a setter
+  takes is a mismatch of its own instead, such as `Host has no setter` at `Address:Host` under a `Uri` property and
+  `Length has no setter` under a `string` one, and the type's refusal isn't listed beside it.
 - Smell: a property declared `object`, with no setter, configured with child keys; declare the object's own type.
 
 ## References
