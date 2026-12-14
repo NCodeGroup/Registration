@@ -6,7 +6,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using NCode.Registration.Logging;
 using Xunit;
 
 namespace NCode.Registration.Tests;
@@ -702,7 +701,7 @@ public sealed partial class ServiceCollectionExtensionsTests
         var record = Assert.Single(records);
         Assert.Equal(LogLevel.Error, record.Level);
         Assert.Equal("NCode.Registration.StrictOptions", record.Category);
-        Assert.Equal(EventIds.StrictOptionsReloadFailed, record.Id.Id);
+        Assert.Equal(1001, record.Id.Id);
         Assert.IsType<InvalidOperationException>(record.Exception);
     }
 
@@ -725,7 +724,7 @@ public sealed partial class ServiceCollectionExtensionsTests
         var records = collector.GetSnapshot();
         var record = Assert.Single(records);
         Assert.Equal(LogLevel.Error, record.Level);
-        Assert.Equal(EventIds.StrictOptionsReloadFailed, record.Id.Id);
+        Assert.Equal(1001, record.Id.Id);
         var exception = Assert.IsType<InvalidOperationException>(record.Exception);
         var text = exception.ToString();
         Assert.DoesNotContain("secret-port", text, StringComparison.Ordinal);

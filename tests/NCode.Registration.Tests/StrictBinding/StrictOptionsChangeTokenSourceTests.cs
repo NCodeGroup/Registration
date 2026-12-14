@@ -6,7 +6,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Options;
-using NCode.Registration.Logging;
 using NCode.Registration.StrictBinding;
 using Xunit;
 
@@ -51,7 +50,7 @@ public sealed class StrictOptionsChangeTokenSourceTests
         Assert.False(changeToken.HasChanged, "A reload that doesn't bind signals a change");
         var record = Assert.Single(records);
         Assert.Equal(LogLevel.Error, record.Level);
-        Assert.Equal(EventIds.StrictOptionsReloadFailed, record.Id.Id);
+        Assert.Equal(1001, record.Id.Id);
         var exception = Assert.IsType<InvalidOperationException>(record.Exception);
         Assert.Contains(
             "- 'Sample:Nmae': no property of SampleOptions takes this key",

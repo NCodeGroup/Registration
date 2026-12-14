@@ -14,6 +14,16 @@ maintainers say whether it fits.
 
 [//]: # "Maintainers: list what the project plans to do in the next twelve months, one bullet each, linking its epic rather than listing its stories."
 
+- **1.x releases.** Add to the API in minor releases, each decided in a record of its own, and keep every 1.x release
+  compatible with 1.0.0
+  ([ADR-1024](docs/decisions/1024-v1-0-0-is-the-first-stable-release-and-every-compatibility-rule-binds-from-its-tag.md),
+  [docs/api-compatibility.md](docs/api-compatibility.md)).
+- **The next .NET LTS.** Target it and its Microsoft.Extensions release band once it is generally available
+  ([#12](https://github.com/NCodeGroup/Registration/issues/12)).
+- **The consumers.** NCode.Jose, NCode.Secrets and NCode.Identity take 1.0.0 and replace their own registration
+  helpers with the package's, each in its own repository.
+- **Companion packages.** A Roslyn analyzer package for the registration smells, and a testing package for a library's
+  registration, each planned in an issue of its own.
 - **Supply chain.** Keep external inputs pinned and current
   ([ADR-0008](docs/decisions/project-template/0008-external-inputs-are-pinned-and-kept-current.md)),
   and raise the OpenSSF Scorecard score where the repository controls it
@@ -25,4 +35,10 @@ maintainers say whether it fits.
 
 [//]: # "Maintainers: list what the project rules out, and why."
 
-- Nothing is ruled out yet.
+- Markers for other libraries: each library declares its marker in its own package, next to its registration
+  ([ADR-1006](docs/decisions/1006-the-package-holds-only-the-builder-and-strict-binding-and-each-librarys-marker-stays-in-that-librarys-package.md)).
+- Strict binding without reflection: finding a key that no property takes needs the bound type's members at run time,
+  so an app that must avoid reflection binds with the configuration binding source generator in its own code
+  ([ADR-1014](docs/decisions/1014-the-package-is-aot-compatible-and-only-its-strict-binding-members-require-unreferenced-and-dynamic-code.md)).
+- A .NET release other than an LTS: the package targets LTS releases only
+  ([project-template ADR-0155](docs/decisions/project-template/0155-dotnet-code-targets-only-lts-releases-and-prose-names-no-dotnet-version.md)).
