@@ -11,8 +11,9 @@ using NCode.Registration;
 namespace TrimmedApp;
 
 /// <summary>
-/// Runs the README quick start's registration in an app published with trimming (ADR-1014 decision 4).
+/// Runs the README quick start's registration in an app published with trimming.
 /// </summary>
+// The trimming proof's app (ADR-1014 decision 4): build/Invoke-TrimmingProof.ps1 publishes it trimmed and runs it.
 internal static class Program
 {
     /// <summary>
@@ -22,7 +23,8 @@ internal static class Program
     /// <returns>0 when the greeting binds and the clock resolves; otherwise 1.</returns>
     private static int Main()
     {
-        var values = new Dictionary<string, string?> { ["Greeting:Greeting"] = "Hi" };
+        const string greeting = "Hi";
+        var values = new Dictionary<string, string?> { ["Greeting:Greeting"] = greeting };
         var configurationBuilder = new ConfigurationBuilder().AddInMemoryCollection(values);
         var configuration = configurationBuilder.Build();
         var section = configuration.GetSection("Greeting");
@@ -41,7 +43,8 @@ internal static class Program
         startupValidator.Validate();
         var options = provider.GetRequiredService<IOptions<GreetingOptions>>();
         var clock = provider.GetRequiredService<TimeProvider>();
-        var isBound = options.Value.Greeting == "Hi" && ReferenceEquals(clock, TimeProvider.System);
+        var isBound =
+            options.Value.Greeting == greeting && ReferenceEquals(clock, TimeProvider.System);
         return isBound ? 0 : 1;
     }
 
@@ -58,11 +61,12 @@ internal static class Program
 
     /// <summary>
     /// Registers the greeting library, as the quick start's <c>AddGreetingLibrary</c> does. Strict binding requires
-    /// unreferenced code, so the app keeps the members it binds and takes the warning here (ADR-1014 decision 5).
+    /// unreferenced code, so the app keeps the members it binds and takes the warning here.
     /// </summary>
     /// <param name="builder">The clock library's builder, which the greeting library needs.</param>
     /// <param name="section">The configuration section to bind the greeting options to.</param>
     /// <returns>The greeting library's builder.</returns>
+    // ADR-1014 decision 5 lets an app keep what strict binding binds and take the warning at its own call.
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(GreetingOptions))]
     [UnconditionalSuppressMessage(
         "Trimming",
