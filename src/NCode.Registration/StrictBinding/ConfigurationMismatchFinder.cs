@@ -115,39 +115,6 @@ internal class ConfigurationMismatchFinder
     }
 
     /// <summary>
-    /// Finds the type of a collection that the binder adds a section's child keys to and can't add to: the collection
-    /// that the section's property, or the bound instance, holds, unless the binder assigns a copy of it, as it does
-    /// for an array or a read-only collection interface when it can assign one.
-    /// </summary>
-    /// <param name="type">The collection type the section binds to, as its property or the bound instance has it.</param>
-    /// <param name="target">
-    /// The object the binder binds the section's child keys onto, which says whether the binder can assign it.
-    /// </param>
-    /// <returns>
-    /// The held collection's type when its <c>ICollection&lt;T&gt;.IsReadOnly</c> is <see langword="true" />;
-    /// <see langword="null" /> when the binder can add the keys, or when the property holds no collection or the finder
-    /// can't tell.
-    /// </returns>
-    // See ADR-1019 decisions 2 and 3.
-    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
-    private static Type? FindReadOnlyHeldType(Type type, BindingTarget target)
-    {
-        if (target.CanAssign && !BoundTypeRules.CanAddInPlace(type))
-        {
-            // The binder adds the keys to a copy of the held collection, which it assigns.
-            return null;
-        }
-
-        var held = target.HoldsValue == true ? target.Instance : null;
-        if (held is null || !BoundTypeRules.IsReadOnlyCollection(type, held))
-        {
-            return null;
-        }
-
-        return held.GetType();
-    }
-
-    /// <summary>
     /// Gets or sets the mismatches found so far, in the order they were found; null until the first one, since a
     /// section that matches has none.
     /// </summary>
@@ -216,8 +183,8 @@ internal class ConfigurationMismatchFinder
         if (BoundTypeRules.TryGetElementType(type, out var elementType))
         {
             // The binder binds a collection by the section's own type, whatever the object its property holds.
-            var readOnlyHeldType = FindReadOnlyHeldType(type, target);
-            FindInElements(children, type, elementType, readOnlyHeldType);
+            var collection = new CollectionTarget(type, elementType, target);
+            FindInElements(children, collection);
             return;
         }
 
@@ -243,21 +210,14 @@ internal class ConfigurationMismatchFinder
     /// find one the binder leaves out.
     /// </summary>
     /// <param name="children">The child keys to compare.</param>
-    /// <param name="type">The collection type the keys bind into.</param>
-    /// <param name="elementType">The collection's element type, or a dictionary's value type.</param>
-    /// <param name="readOnlyHeldType">
-    /// The type of the held collection that the binder adds the keys to and can't add to; <see langword="null" /> when
-    /// it can add them.
-    /// </param>
+    /// <param name="collection">The collection the keys bind into.</param>
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
-    private void FindInElements(
-        List<IConfigurationSection> children,
-        Type type,
-        Type elementType,
-        Type? readOnlyHeldType
-    )
+    private void FindInElements(List<IConfigurationSection> children, CollectionTarget collection)
     {
+        var type = collection.Type;
+        var elementType = collection.ElementType;
+        var readOnlyHeldType = collection.FindReadOnlyType();
         var takesNoKey =
             BoundTypeRules.IsFixedCollection(type) || BoundTypeRules.IsUnboundSet(type);
         var typeName = ConfigurationMismatchMessage.TypeName(type);
