@@ -58,8 +58,9 @@ that property holds. Without such a copy, the value's key is the mismatch
 4. Without a copy, the held value's key, at its full path, such as `Map:a`, is the mismatch
    `the held <type name> can't be copied to check its keys`, naming the held value's own type, listed with every other
    mismatch and without a value. ADR-1013 decision 2's reasons include it.
-5. ADR-1021 decision 5 holds with decisions 1 to 4, and the known gap in ADR-1021's Consequences, a setter's
-   exception dropped with its key when the constructor's keys create no copy, closes. ADR-1021's other decisions hold.
+5. ADR-1021 decision 5 holds with decisions 1 to 4: a setter's exception under a held value is raised whether or
+   not the constructor's keys create a copy, so the known gap in ADR-1021's Consequences, a setter's exception
+   dropped with its key when they create none, doesn't exist. ADR-1021's other decisions hold.
 
 ## Options considered
 

@@ -1245,13 +1245,53 @@ public sealed class ConfigurationMismatchFinderTests
     }
 
     [Fact]
-    public void Find_WhenKeyOfATypeBoundFromChildKeysHasAValue_ReturnsTheValueAndTheMismatchesOfItsChildKeys()
+    public void Find_WhenKeyOfATypeBoundFromChildKeysHasAValue_ReturnsTheValue()
     {
         var data = new Dictionary<string, string?>
         {
             ["Sample:Nested"] = "a",
             ["Sample:Nested:Count"] = "4",
+        };
+        var section = CreateSection(data);
+        var options = new SampleOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        var expected = new ConfigurationMismatch(
+            "Sample:Nested",
+            "NestedOptions is bound from child keys, not a value"
+        );
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(expected, mismatch);
+    }
+
+    [Fact]
+    public void Find_WhenKeyOfATypeBoundFromChildKeysHasAValue_ReturnsTheMismatchOfItsChildKey()
+    {
+        var data = new Dictionary<string, string?>
+        {
+            ["Sample:Nested"] = "a",
             ["Sample:Nested:Bad"] = "1",
+        };
+        var section = CreateSection(data);
+        var options = new SampleOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        var expected = new ConfigurationMismatch(
+            "Sample:Nested:Bad",
+            "no property of NestedOptions takes this key"
+        );
+        Assert.Contains(expected, mismatches);
+    }
+
+    [Fact]
+    public void Find_WhenKeyOfATypeBoundFromAValueHasChildKeysAndAValueThatCannotBeConverted_ReturnsBothMismatches()
+    {
+        var data = new Dictionary<string, string?>
+        {
+            ["Sample:Count"] = "many",
+            ["Sample:Count:Bad"] = "2",
         };
         var section = CreateSection(data);
         var options = new SampleOptions();
@@ -1260,10 +1300,12 @@ public sealed class ConfigurationMismatchFinderTests
 
         ConfigurationMismatch[] expected =
         [
-            new("Sample:Nested", "NestedOptions is bound from child keys, not a value"),
-            new("Sample:Nested:Bad", "no property of NestedOptions takes this key"),
+            new("Sample:Count", "Int32 is bound from a value, not child keys"),
+            new("Sample:Count", "the value can't be converted to Int32"),
         ];
-        var ordered = mismatches.OrderBy(mismatch => mismatch.Path, StringComparer.Ordinal);
+        var ordered = mismatches
+            .OrderBy(mismatch => mismatch.Path, StringComparer.Ordinal)
+            .ThenBy(mismatch => mismatch.Reason, StringComparer.Ordinal);
         Assert.Equal(expected, ordered);
     }
 
