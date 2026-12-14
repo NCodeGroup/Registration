@@ -6,12 +6,13 @@
 .SYNOPSIS
     The project's gate: the sample key check (build/Assert-SampleKeys.ps1, tested offline by
     build/Test-AssertSampleKeys.ps1), the README samples check (build/Assert-Markdown.ps1, tested offline by
-    build/Test-AssertMarkdown.ps1) and the API map check (build/Assert-ApiMap.ps1, tested offline by
-    build/Test-AssertApiMap.ps1), then the Definition of Done, build/dod.ps1, whose Format stage runs the CSharpier
-    check (project-template ADR-0148, ADR-1007).
+    build/Test-AssertMarkdown.ps1), the API map check (build/Assert-ApiMap.ps1, tested offline by
+    build/Test-AssertApiMap.ps1) and, without -Fast, the trimming proof (build/Invoke-TrimmingProof.ps1), then the
+    Definition of Done, build/dod.ps1, whose Format stage runs the CSharpier check (project-template ADR-0148,
+    ADR-1007, ADR-1014).
 .DESCRIPTION
-    build/dod.ps1 is template-owned and has no stage for the samples, so this script runs those checks before it, as
-    project-template ADR-0117 says. -Fast and -Filter are passed on to build/dod.ps1.
+    build/dod.ps1 is template-owned and has no stage for the samples or the trimming proof, so this script runs
+    those checks before it, as project-template ADR-0117 says. -Fast and -Filter are passed on to build/dod.ps1.
 #>
 [CmdletBinding()]
 param([switch]$Fast, [string]$Filter)
@@ -43,6 +44,13 @@ try {
     # PublicAPI.Unshipped.txt once.
     ./build/Assert-ApiMap.ps1
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    # The trimming proof publishes tests/NCode.Registration.TrimmedApp, which runs the README quick start's
+    # registration, trimmed and self-contained, and runs it (ADR-1014). The full gate, which CI runs, runs it; -Fast
+    # skips it, as build/dod.ps1 skips its pack there.
+    if (-not $Fast) {
+        ./build/Invoke-TrimmingProof.ps1
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    }
     $dod = @{}
     if ($Fast) { $dod.Fast = $true }
     if ($Filter) { $dod.Filter = $Filter }
