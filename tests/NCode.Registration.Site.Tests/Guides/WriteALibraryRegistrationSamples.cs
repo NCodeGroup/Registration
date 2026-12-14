@@ -45,16 +45,6 @@ public static class StoreLibraryRegistration
 
 // end-snippet
 
-public sealed class FileAuditSink : IAuditSink
-{
-    public string Name => "file";
-}
-
-public sealed class ConsoleAuditSink : IAuditSink
-{
-    public string Name => "console";
-}
-
 // begin-snippet: SiteWriteCompositionRoot
 public readonly struct ReportingServer : IRegistrationMarker<ReportingServer>;
 
