@@ -29,11 +29,12 @@ dependency its entry doesn't give, naming the dependency's id, or leaves out one
 
 1. The file maps each package's id to an array of its dependencies' ids; `NCode.Registration` has the four of
    ADR-1010 decision 1. A change that adds a package, or changes a package's dependencies, changes its entry in the
-   same pull request as the record that decides it, as
+   same pull request, as [#88](https://github.com/NCodeGroup/Registration/issues/88) and
+   [#89](https://github.com/NCodeGroup/Registration/issues/89) do for the packages
    [ADR-1026](1026-ncode-registration-analyzers-reports-the-registration-smells-a-compiler-can-see-and-ships-with-each-release.md)
    and
    [ADR-1027](1027-ncode-registration-testing-holds-a-validated-provider-a-startup-check-and-a-reader-of-rejected-keys-for-any-test-framework.md)
-   do for theirs.
+   decide.
 2. [`build/Assert-PackageDependencies.ps1`](../../build/Assert-PackageDependencies.ps1) reads each `.nupkg` in
    `artifacts/packages`, its nuspec's id and the id of each dependency in every group, and compares them with the
    package's entry, ignoring case as NuGet does. It fails on a dependency the entry doesn't give, one the entry gives
@@ -68,6 +69,8 @@ dependency its entry doesn't give, naming the dependency's id, or leaves out one
 ## References
 
 - [#57](https://github.com/NCodeGroup/Registration/issues/57),
+  [#88](https://github.com/NCodeGroup/Registration/issues/88),
+  [#89](https://github.com/NCodeGroup/Registration/issues/89),
   [pull request #33](https://github.com/NCodeGroup/Registration/pull/33).
 - [`build/PackageDependencies.json`](../../build/PackageDependencies.json),
   [`build/Assert-PackageDependencies.ps1`](../../build/Assert-PackageDependencies.ps1),
