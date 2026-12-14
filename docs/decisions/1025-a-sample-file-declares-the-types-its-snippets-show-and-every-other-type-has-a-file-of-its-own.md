@@ -60,5 +60,5 @@ top-level type in a file of its own, named for it, in the same folder and namesp
 - [ADR-1007](1007-every-csharp-sample-in-the-readmes-and-on-the-site-is-a-compiled-test.md): the samples.
 - `AGENTS.md`'s Conventions, `tests/NCode.Registration.Tests/ReadmeSamples/`,
   `tests/NCode.Registration.Site.Tests/Guides/`.
-- [#53](https://github.com/NCodeGroup/Registration/issues/53).
-- [#58](https://github.com/NCodeGroup/Registration/issues/58).
+- [#53](https://github.com/NCodeGroup/Registration/issues/53): the issue that asked for this record.
+- [#58](https://github.com/NCodeGroup/Registration/issues/58): the issue that recorded the exception in `AGENTS.md`.
