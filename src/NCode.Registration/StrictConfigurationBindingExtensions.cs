@@ -33,10 +33,11 @@ public static class StrictConfigurationBindingExtensions
         /// type, a value where its property's type is bound from child keys, a value for a property with no
         /// setter, a key of a collection that the binder adds no key to, or an element of a list, array, set or
         /// dictionary whose type can't be created from configuration. The message lists each such key by its full
-        /// configuration path with the reason, and never its value, and the exception has no inner exception, so
-        /// no configuration value reaches its <see cref="Exception.ToString"/>. The instance's state after the
+        /// configuration path with the reason, and never its value. This exception has no inner exception, so no
+        /// configuration value reaches its <see cref="Exception.ToString"/>. The instance's state after the
         /// exception is unspecified. A parameterless constructor of a property's or an element's type that throws
-        /// also raises this exception, from the binder, around a <see cref="TargetInvocationException"/>.
+        /// instead raises the binder's own exception, which names the type and no value, around a
+        /// <see cref="TargetInvocationException"/> that holds the constructor's exception.
         /// </exception>
         /// <exception cref="TargetInvocationException">
         /// A setter, or a constructor with parameters, of a property or of an element threw; the exception
