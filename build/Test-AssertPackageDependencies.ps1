@@ -9,10 +9,11 @@
     Covers a package that lists exactly the dependencies its entry gives, also in another case and in two target
     framework groups; a package with no dependency and an empty entry; a symbol package beside a package; an extra
     dependency; a missing dependency; an extra dependency in a second group; a package the file has no entry for; two
-    packages that each fail; a package with no nuspec; a nuspec with no id; no package; and no file. Each fixture is a
-    folder under the temp path, not a repository, that holds build/PackageDependencies.json and artifacts/packages,
-    each package a zip with a nuspec at its root, as dotnet pack writes it. Each case checks the exit code and every
-    line the check prints. Exits 1 on the first failed check. build/gate.ps1 runs it before the check.
+    packages that each fail; a package with no nuspec, or whose only nuspec is in a folder; a nuspec with no id, or a
+    blank one; no package; and no file. Each fixture is a folder under the temp path, not a repository, that holds
+    build/PackageDependencies.json and artifacts/packages, each package a zip with a nuspec at its root, as dotnet pack
+    writes it. Each case checks the exit code and every line the check prints. Exits 1 on the first failed check.
+    build/gate.ps1 runs it before the check.
 #>
 $ErrorActionPreference = 'Stop'
 $script = Join-Path $PSScriptRoot 'Assert-PackageDependencies.ps1'
@@ -55,11 +56,12 @@ function New-Package([string]$Id, [object[]]$Groups, [string]$Extension = 'nupkg
     @{ File = "$Id.1.0.0.$Extension"; Nuspec = $nuspec }
 }
 
-# Writes a package as a zip that holds its nuspec at its root, or only a readme when $Nuspec is empty.
-function Write-Package([string]$Path, [string]$Nuspec) {
+# Writes a package as a zip that holds its nuspec at the path $Entry, or at its root as Package.nuspec when $Entry is
+# empty, or only a readme when $Nuspec is empty.
+function Write-Package([string]$Path, [string]$Nuspec, [string]$Entry) {
     $zip = [IO.Compression.ZipFile]::Open($Path, [IO.Compression.ZipArchiveMode]::Create)
     try {
-        $name = if ($Nuspec) { 'Package.nuspec' } else { 'readme.md' }
+        $name = if (-not $Nuspec) { 'readme.md' } elseif ($Entry) { $Entry } else { 'Package.nuspec' }
         $text = if ($Nuspec) { $Nuspec } else { "No nuspec.`n" }
         $stream = $zip.CreateEntry($name).Open()
         $writer = [IO.StreamWriter]::new($stream, $utf8)
@@ -85,7 +87,7 @@ function Invoke-Case {
             New-Item -ItemType Directory -Path (Join-Path $root 'build') | Out-Null
             [IO.File]::WriteAllText((Join-Path $root $allowedPath), $allowedJson, $utf8)
         }
-        foreach ($package in $Packages) { Write-Package (Join-Path $packageFolder $package.File) $package.Nuspec }
+        foreach ($package in $Packages) { Write-Package (Join-Path $packageFolder $package.File) $package.Nuspec $package.Entry }
 
         # A child pwsh, as build/Test-AssertApiMap.ps1 runs its check: the check's exit, a throw and its preferences
         # stay out of this session, and its exit code is the process's.
@@ -127,6 +129,11 @@ Invoke-Case 'a package with no nuspec' -Packages @{ File = 'NCode.Registration.1
     -Problems "$fail NCode.Registration.1.0.0.nupkg holds no .nuspec"
 Invoke-Case 'a nuspec with no id' -Packages @{ File = 'NCode.Registration.1.0.0.nupkg'; Nuspec = (New-Nuspec '' (, @($binder))) } `
     -Problems "$fail the nuspec of NCode.Registration.1.0.0.nupkg has no id"
+Invoke-Case 'a nuspec with a blank id' -Packages @{ File = 'NCode.Registration.1.0.0.nupkg'; Nuspec = (New-Nuspec ' ' (, @($binder))) } `
+    -Problems "$fail the nuspec of NCode.Registration.1.0.0.nupkg has no id"
+Invoke-Case 'a nuspec only in a folder' `
+    -Packages @{ File = 'NCode.Registration.1.0.0.nupkg'; Nuspec = (New-Nuspec 'NCode.Registration' (, @($binder, $options))); Entry = 'content/Other.nuspec' } `
+    -Problems "$fail NCode.Registration.1.0.0.nupkg holds no .nuspec"
 Invoke-Case 'no package' -Problems "$fail artifacts/packages holds no .nupkg"
 Invoke-Case 'no file' -Packages (New-Package 'NCode.Registration' (, @($binder, $options))) -NoAllowedFile `
     -Problems "$fail $allowedPath does not exist"
