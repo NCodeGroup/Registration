@@ -42,6 +42,22 @@ public static class AuditLibraryRegistration
 
 // end-snippet
 
+// begin-snippet: SiteRequireAddTo
+public static class FileAuditSinkRegistration
+{
+    extension(IServiceBuilder<AuditLibrary> builder)
+    {
+        public IServiceBuilder<AuditLibrary> AddFileAuditSink()
+        {
+            var services = builder.ServiceCollection;
+            services.TryAddEnumerableSingleton<IAuditSink, FileAuditSink>();
+            return builder;
+        }
+    }
+}
+
+// end-snippet
+
 // begin-snippet: SiteRequireTwo
 public readonly struct ReportLibrary : IRegistrationMarker<ReportLibrary>;
 
@@ -100,6 +116,30 @@ public sealed class RequireAnotherLibrarySamples
         await using var provider = services.BuildServiceProvider(providerOptions);
         var exception = Record.Exception(() => provider.GetRequiredService<AuditLog>());
         Assert.Null(exception);
+    }
+
+    #endregion
+
+    #region Add To A Library Samples
+
+    [Fact]
+    public async Task SiteRequireAddToSample_Runs()
+    {
+        // begin-snippet: SiteRequireAddToHost
+        var services = new ServiceCollection();
+
+        services.AddClockLibrary().AddAuditLibrary().AddFileAuditSink();
+        // end-snippet
+
+        var providerOptions = new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true,
+        };
+        await using var provider = services.BuildServiceProvider(providerOptions);
+        var sinks = provider.GetServices<IAuditSink>();
+        var sink = Assert.Single(sinks);
+        Assert.Equal("file", sink.Name);
     }
 
     #endregion
