@@ -103,7 +103,6 @@ internal static class HeldValueCopy
         }
     }
 
-    // See ADR-1022 decision 1.
     /// <summary>
     /// Finds the property of the held value's type that a constructor parameter takes: the one whose name matches the
     /// parameter's, ignoring case, whatever key its <see cref="ConfigurationKeyNameAttribute" /> gives it, when the
@@ -112,6 +111,7 @@ internal static class HeldValueCopy
     /// <param name="properties">The public instance properties of the held value's type.</param>
     /// <param name="parameter">The constructor's parameter.</param>
     /// <returns>The property; <see langword="null" /> when there is none.</returns>
+    // See ADR-1022 decision 1.
     private static PropertyInfo? FindParameterProperty(
         PropertyInfo[] properties,
         ParameterInfo parameter

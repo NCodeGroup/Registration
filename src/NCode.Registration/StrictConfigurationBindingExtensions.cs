@@ -41,12 +41,12 @@ public static class StrictConfigurationBindingExtensions
         /// no setter that holds no object or whose type is a value type, a key of a collection that the binder adds
         /// no key to, keys under a value that a dictionary holds and that can't be copied to check them, or a
         /// property, or an element of a list, array, set or dictionary, whose type can't be created from
-        /// configuration. The message lists each such key by its full configuration path with the reason, and never
-        /// its value. This exception has no inner exception, so no configuration value reaches its
-        /// <see cref="Exception.ToString"/>. The instance's state after the
-        /// exception is unspecified. A parameterless constructor of a property's or an element's type that throws
-        /// instead raises the binder's own exception, which names the type and no value, around a
-        /// <see cref="TargetInvocationException"/> that holds the constructor's exception.
+        /// configuration. The message lists each such key by its full configuration path with the reason, and never its
+        /// value. This exception has no inner exception, so no configuration value reaches its
+        /// <see cref="Exception.ToString"/>. The instance's state after the exception is unspecified. A parameterless
+        /// constructor of a property's or an element's type that throws instead raises the binder's own exception,
+        /// which names the type and no value, around a <see cref="TargetInvocationException"/> that holds the
+        /// constructor's exception.
         /// </exception>
         /// <exception cref="TargetInvocationException">
         /// A getter, a setter, or a constructor with parameters, of a property, of an element or of a value that a
