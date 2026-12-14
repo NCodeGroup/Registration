@@ -4,6 +4,7 @@
 using System.Collections.Immutable;
 using System.Reflection;
 using Microsoft.Extensions.Configuration;
+using NCode.Registration.Tests.StrictBinding;
 using Xunit;
 
 namespace NCode.Registration.Tests;
@@ -704,32 +705,9 @@ public sealed class StrictConfigurationBindingExtensionsTests
         public int Weight { get; set; }
     }
 
-    private sealed record PointRecord(int X, int Y);
-
-    private sealed class GuardedOptions
-    {
-        public int Port
-        {
-            get;
-            set => field = value > 0 ? value : throw new ArgumentOutOfRangeException(nameof(value));
-        } = 1;
-    }
-
-    private interface IShape
-    {
-        int Radius { get; set; }
-    }
-
     private abstract class ShapeBase
     {
         public int Radius { get; set; }
-    }
-
-    private sealed class ThrowingOptions
-    {
-        public ThrowingOptions() => throw new NotSupportedException("The options can't be made.");
-
-        public int Port { get; set; }
     }
 
     private sealed class GroupOptions

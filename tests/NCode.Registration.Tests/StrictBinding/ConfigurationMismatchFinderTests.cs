@@ -278,9 +278,4 @@ public sealed class ConfigurationMismatchFinderTests
     {
         public List<IShape> Shapes { get; set; } = [];
     }
-
-    private interface IShape
-    {
-        int Radius { get; set; }
-    }
 }
