@@ -702,7 +702,7 @@ public sealed partial class ServiceCollectionExtensionsTests
         var record = Assert.Single(records);
         Assert.Equal(LogLevel.Error, record.Level);
         Assert.Equal("NCode.Registration.StrictOptions", record.Category);
-        Assert.Equal(EventIds.StrictOptionsReloadFailed, record.Id.Id);
+        Assert.Equal(1001, record.Id.Id);
         Assert.IsType<InvalidOperationException>(record.Exception);
     }
 
