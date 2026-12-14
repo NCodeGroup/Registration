@@ -15,7 +15,7 @@ namespace NCode.Registration.StrictBinding;
 internal class ConfigurationMismatchFinder
 {
     /// <summary>
-    /// Finds every mismatch of a section with the type of an instance that already exists.
+    /// Finds every mismatch of a section with an instance that already exists.
     /// </summary>
     /// <param name="section">The configuration section to compare.</param>
     /// <param name="instance">The instance the section binds onto.</param>
@@ -52,9 +52,10 @@ internal class ConfigurationMismatchFinder
         $"no property of {typeName} takes this key";
 
     /// <summary>
-    /// Gets the reason for an element that the binder leaves out because it can't create the element's type.
+    /// Gets the reason for an element that the binder leaves out, or a property whose value it can't create, because
+    /// it can't create the type.
     /// </summary>
-    /// <param name="typeName">The name of the element's type.</param>
+    /// <param name="typeName">The name of the element's or the property's type.</param>
     /// <returns>The reason, as the mismatch message words it.</returns>
     private static string CannotCreateReason(string typeName) =>
         $"{typeName} can't be created from configuration";
@@ -122,10 +123,11 @@ internal class ConfigurationMismatchFinder
     }
 
     /// <summary>
-    /// Compares a section's value and child keys with the type they bind to.
+    /// Compares a section's value and child keys with the type they bind to: the child keys of a property that holds
+    /// an object, with that object's own type.
     /// </summary>
     /// <param name="section">The configuration section to compare.</param>
-    /// <param name="type">The type the section binds to.</param>
+    /// <param name="type">The type the section binds to, as its property, parameter or collection declares it.</param>
     /// <param name="target">The object the binder binds the section's child keys onto.</param>
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
@@ -270,8 +272,9 @@ internal class ConfigurationMismatchFinder
     }
 
     /// <summary>
-    /// Compares the value and child keys of a member that the binder assigns with the member's type, and reports the
-    /// member's key when the member holds no value and the binder can't create one for its child keys.
+    /// Compares the value and child keys of a member that the binder assigns with the member's type, or with the type
+    /// of the object the member holds, and reports the member's key when the member holds no value and the binder
+    /// can't create one for its child keys.
     /// </summary>
     /// <param name="section">The configuration section of the member's key.</param>
     /// <param name="member">The member: a property with a setter, or a constructor parameter.</param>

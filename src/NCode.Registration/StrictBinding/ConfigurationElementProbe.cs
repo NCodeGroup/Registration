@@ -49,7 +49,9 @@ internal static class ConfigurationElementProbe
     /// can't create from configuration.
     /// </summary>
     /// <param name="element">The configuration section of the element, or of a property bound as one.</param>
-    /// <param name="elementType">The collection's element type, or a dictionary's value type.</param>
+    /// <param name="elementType">
+    /// The collection's element type, a dictionary's value type, or the type of a property bound as an element.
+    /// </param>
     /// <returns>
     /// <see langword="true" /> when the binder leaves the element out; <see langword="false" /> when it binds the
     /// element or the element is an empty collection, which holds nothing to leave out.
@@ -102,8 +104,10 @@ internal static class ConfigurationElementProbe
     /// binding it in its collection threw, and lets every exception but the binder's refusal to create the element
     /// propagate unchanged.
     /// </summary>
-    /// <param name="element">The configuration section of the element.</param>
-    /// <param name="elementType">The collection's element type, or a dictionary's value type.</param>
+    /// <param name="element">The configuration section of the element, or of a property bound as one.</param>
+    /// <param name="elementType">
+    /// The collection's element type, a dictionary's value type, or the type of a property bound as an element.
+    /// </param>
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
     private static void RaiseWithChildKeys(IConfigurationSection element, Type elementType)
