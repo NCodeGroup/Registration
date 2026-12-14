@@ -942,6 +942,43 @@ public sealed class StrictConfigurationBindingExtensionsTests
         Assert.Equal(expected, exception.Message);
     }
 
+    [Fact]
+    public void BindStrictly_WhenPropertyWithNoSetterOfTypeObjectHoldsAnObject_BindsOntoIt()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Value:Radius"] = "2" };
+        var section = CreateSection(data);
+        var options = new HeldObjectOptions();
+
+        section.BindStrictly(options);
+
+        var circle = Assert.IsType<CircleShape>(options.Value);
+        Assert.Equal(2, circle.Radius);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenKeyHasAValueAndChildKeys_ListsTheKey()
+    {
+        var data = new Dictionary<string, string?>
+        {
+            ["Sample:Boxes:a"] = "x",
+            ["Sample:Boxes:a:Port"] = "0",
+        };
+        var section = CreateSection(data);
+        var options = new HeldObjectOptions();
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(options)
+        );
+
+        string[] expectedLines =
+        [
+            "The configuration section 'Sample' does not match HeldObjectOptions:",
+            "- 'Sample:Boxes:a': Object is bound from a value, not child keys",
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
+    }
+
     #endregion
 
     #region ThrowOnUnknownChildren Tests

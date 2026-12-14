@@ -1069,6 +1069,175 @@ public sealed class ConfigurationMismatchFinderTests
         Assert.Equal(0, radius);
     }
 
+    [Theory]
+    [InlineData("Sample:Value:Radius")]
+    [InlineData("Sample:Price:Amount")]
+    [InlineData("Sample:Nested:Value:Radius")]
+    [InlineData("Sample:Items:0:Value:Radius")]
+    public void Find_WhenPropertyWithNoSetterOfATypeConvertedFromAStringHoldsAnObject_ReturnsNone(
+        string key
+    )
+    {
+        var data = new Dictionary<string, string?> { [key] = "2" };
+        var section = CreateSection(data);
+        var options = new HeldObjectOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        Assert.Empty(mismatches);
+    }
+
+    [Theory]
+    [InlineData("Sample:Value:Bad")]
+    [InlineData("Sample:Nested:Value:Bad")]
+    [InlineData("Sample:Items:0:Value:Bad")]
+    public void Find_WhenObjectAPropertyWithNoSetterHoldsTakesNoSuchKey_ReturnsTheKey(string key)
+    {
+        var data = new Dictionary<string, string?> { [key] = "2" };
+        var section = CreateSection(data);
+        var options = new HeldObjectOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        var expected = new ConfigurationMismatch(key, "no property of CircleShape takes this key");
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(expected, mismatch);
+    }
+
+    [Theory]
+    [InlineData("Sample:Empty:Radius", "Sample:Empty")]
+    [InlineData("Sample:Nested:Empty:Radius", "Sample:Nested:Empty")]
+    [InlineData("Sample:Items:0:Empty:Radius", "Sample:Items:0:Empty")]
+    public void Find_WhenPropertyWithNoSetterOfATypeConvertedFromAStringHoldsNoObject_ReturnsTheProperty(
+        string key,
+        string expectedPath
+    )
+    {
+        var data = new Dictionary<string, string?> { [key] = "2" };
+        var section = CreateSection(data);
+        var options = new HeldObjectOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        var expected = new ConfigurationMismatch(expectedPath, "Empty has no setter");
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(expected, mismatch);
+    }
+
+    [Theory]
+    [InlineData("Sample:Held:Amount")]
+    [InlineData("Sample:Missing:Size")]
+    [InlineData("Sample:Records:0:Size")]
+    public void Find_WhenChildKeysBindToATypeConvertedFromAString_ReturnsNone(string key)
+    {
+        var data = new Dictionary<string, string?> { [key] = "2" };
+        var section = CreateSection(data);
+        var options = new HeldObjectOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        Assert.Empty(mismatches);
+    }
+
+    [Fact]
+    public void Find_WhenTypeConvertedFromAStringCannotBeCreatedForItsChildKeys_ReturnsTheProperty()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Missing:Amount"] = "2" };
+        var section = CreateSection(data);
+        var options = new HeldObjectOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        var expected = new ConfigurationMismatch(
+            "Sample:Missing",
+            "ConvertibleRecord can't be created from configuration"
+        );
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(expected, mismatch);
+    }
+
+    [Fact]
+    public void Find_WhenSetterOfAHeldValueOfAConvertedTypeThrows_PropagatesInsideATargetInvocationException()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Map:a:Amount"] = "-1" };
+        var section = CreateSection(data);
+        var options = new HeldObjectOptions();
+
+        var exception = Assert.Throws<TargetInvocationException>(() =>
+            ConfigurationMismatchFinder.Find(section, options)
+        );
+
+        Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
+    }
+
+    [Theory]
+    [InlineData("Sample:Count", "Int32")]
+    [InlineData("Sample:Limit", "Int32?")]
+    [InlineData("Sample:Name", "String")]
+    public void Find_WhenKeyOfATypeBoundFromAValueHasChildKeys_ReturnsTheKey(
+        string key,
+        string typeName
+    )
+    {
+        var childKey = $"{key}:Bad";
+        var data = new Dictionary<string, string?> { [key] = "1", [childKey] = "2" };
+        var section = CreateSection(data);
+        var options = new SampleOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        var expected = new ConfigurationMismatch(
+            key,
+            $"{typeName} is bound from a value, not child keys"
+        );
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(expected, mismatch);
+    }
+
+    [Fact]
+    public void Find_WhenKeyOfATypeBoundFromChildKeysHasAValue_ReturnsTheValueAndTheMismatchesOfItsChildKeys()
+    {
+        var data = new Dictionary<string, string?>
+        {
+            ["Sample:Nested"] = "a",
+            ["Sample:Nested:Count"] = "4",
+            ["Sample:Nested:Bad"] = "1",
+        };
+        var section = CreateSection(data);
+        var options = new SampleOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        ConfigurationMismatch[] expected =
+        [
+            new("Sample:Nested", "NestedOptions is bound from child keys, not a value"),
+            new("Sample:Nested:Bad", "no property of NestedOptions takes this key"),
+        ];
+        var ordered = mismatches.OrderBy(mismatch => mismatch.Path, StringComparer.Ordinal);
+        Assert.Equal(expected, ordered);
+    }
+
+    [Fact]
+    public void Find_WhenDictionaryValueHasAValueAndChildKeys_ReturnsTheKey()
+    {
+        var data = new Dictionary<string, string?>
+        {
+            ["Sample:Boxes:a"] = "x",
+            ["Sample:Boxes:a:Port"] = "0",
+        };
+        var section = CreateSection(data);
+        var options = new HeldObjectOptions();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, options);
+
+        var expected = new ConfigurationMismatch(
+            "Sample:Boxes:a",
+            "Object is bound from a value, not child keys"
+        );
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(expected, mismatch);
+    }
+
     #endregion
 
     private static IConfigurationSection CreateSection(Dictionary<string, string?> data)
