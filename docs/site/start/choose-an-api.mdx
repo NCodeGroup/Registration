@@ -1,0 +1,50 @@
+---
+title: Choose an API
+description: Pick between the calls that look alike, to get a builder, ask whether a library is registered, bind configuration and register several of one service.
+---
+
+Several calls of the package do nearly the same thing. This page picks the one for what you write, and links the guide that shows it.
+
+## Get a builder
+
+| You write | Call | The marker |
+| --- | --- | --- |
+| A library's `Add…Library()`, called once | `NewBuilder<TMarker>()` | Registers it, and throws `InvalidOperationException` when it is registered already |
+| A registration called once per name, such as each named store | `GetOrAddBuilder<TMarker>()` | Registers it on the first call, and shares it on every later one |
+| Code that holds only the collection, such as a composition root | `GetBuilder<TMarker>()` | Registers nothing, and throws `InvalidOperationException` naming the marker when it isn't registered |
+| A composition root's builder of its own type | A class derived from `ServiceBuilder<TMarker>` | Its base constructor registers it, and throws when it is registered already |
+| A test that stands in for a prerequisite | `new ServiceBuilder<TMarker>(services)` | Registers it, and throws when it is registered already |
+
+A library's registration that needs another library never calls `GetBuilder` or `IsRegistered` for it: it extends that library's builder, so a host that leaves the library out doesn't compile. [Write a registration](/guides/write-a-library-registration/) shows the first four, [Require another library](/guides/require-another-library/) extending a builder, and [Test a registration](/guides/test-a-library-registration/) standing in for a prerequisite.
+
+## Ask whether a library is registered
+
+| You hold | Call | It answers |
+| --- | --- | --- |
+| The `IServiceCollection` | `services.IsRegistered<TMarker>()` | Whether the collection registers the marker |
+| The built `IServiceProvider`, such as a host as it starts | `provider.IsRegistered<TMarker>()` | Whether the provider resolves the marker |
+| The `IServiceCollection`, to log it | `services.GetRegistrationMarkers()` | Every marker type it registers, in the order they were registered |
+
+Each counts only the marker as `AddRegistrationMarker<TMarker>()` registers it, a service that isn't keyed. [Write a registration](/guides/write-a-library-registration/#check-whether-a-library-is-registered) shows them.
+
+## Bind configuration
+
+| You need | Call | On a key that doesn't match |
+| --- | --- | --- |
+| Options a library registers | `services.AddStrictOptions<TOptions>(section)`, or `(name, section)` for named options | The host stops as it starts; a reload that doesn't bind or validate is logged, and the options keep their values |
+| An object you bind yourself, such as in a tool or a test | `section.BindStrictly(instance)` | It throws `InvalidOperationException` listing every key |
+| A parent section whose children several options types bind | `section.ThrowOnUnknownChildren(allowedKeys)` | It throws `InvalidOperationException` listing every other child |
+| A validator of options | `services.AddOptionsValidator<TOptions, TValidator>()` | It registers once, and its failure stops the host as it starts |
+
+`AddOptions<TOptions>().Configure(options => section.BindStrictly(options))` with `ValidateOnStart()` stops the host too, but takes no reload, and with Microsoft's `ConfigurationChangeTokenSource<TOptions>` a reload that doesn't match throws from `Reload()` and leaves `IOptionsMonitor<TOptions>` throwing until the configuration matches again. [Bind strictly](/guides/bind-configuration-strictly/) and [Register options](/guides/register-strict-options/) show each call.
+
+## Register several of one service
+
+| You register | Call | A repeat is skipped for |
+| --- | --- | --- |
+| One more implementation type | `TryAddEnumerableSingleton<TService, TImplementation>()`, or `Scoped` or `Transient` | The same implementation type |
+| One more implementation type under a key | `TryAddEnumerableKeyedSingleton<TService, TImplementation>(serviceKey)`, or `KeyedScoped` or `KeyedTransient` | The same key and implementation type |
+| One more instance | `TryAddEnumerableInstance<TService>(instance)` | The same instance |
+| Several instances | `TryAddEnumerableInstances<TService>(instances)` | Each instance already registered |
+
+`TryAddEnumerable` itself keeps one registration per implementation type, so it drops a second instance of the same type, and Microsoft's `TryAddSingleton` registers nothing once the service has any registration, which suits the one implementation a host may replace. [Write a registration](/guides/write-a-library-registration/#register-several-implementations-of-one-service) shows each call.
