@@ -58,8 +58,9 @@ binds the property's section alone as it binds an element.**
    property's getter, as the binder does, on the object the binder binds the property's section onto: the bound
    instance, another property's value, or, for an object the binder creates, an instance the finder creates as the
    binder creates an element with an empty value and no child keys, with its constructor alone. A constructor
-   parameter holds no value. The finder reads a getter, and creates such an instance, only when a check of decision 1
-   or decision 5 needs it, and an exception a getter throws propagates as the binder raises it.
+   parameter holds no value. The finder reads a getter, and creates such an instance, only when a check of decision 1,
+   decision 5 or decision 8 needs it, and an exception a getter throws propagates as the binder raises it. A
+   `Nullable<T>` is created as its underlying type, which the binder creates from child keys.
 4. For a property that holds no value, the finder binds its section alone with `ConfigurationBinder.Get`, as the only
    element of a `List<T>` of the property's type, and judges the result as ADR-1016 decision 5 judges an element's:
    when the list holds it, the binder creates the value; when the binder refuses, the property is a mismatch; any
@@ -73,6 +74,11 @@ binds the property's section alone as it binds an element.**
 7. ADR-1016 decisions 2 and 4 and ADR-1017 decision 2 cover a property as decisions 1 and 4 say: the finder binds a
    property alone only when it found no mismatch in it, and the instance decision 3 creates binds no key, so no bind
    raises an exception that quotes a value. Their other decisions hold.
+8. The finder compares the child keys of a property that holds a value with the type of that value, not the property's
+   type, since the binder binds the keys onto the held object by its own type: a key that only a derived type takes,
+   for a property of an interface, an abstract type, a base class or `object`, is no mismatch, and a key that the
+   value's type doesn't take is a mismatch that names the value's type. Inside an object the finder can't create
+   without keys, it compares with the property's type, as decision 6 says.
 
 ## Options considered
 
@@ -90,14 +96,14 @@ binds the property's section alone as it binds an element.**
 ## Consequences
 
 - One start lists a property whose type the binder can't create, by its key path, with every other mismatch.
-- Before the bind, the finder reads the getter of a property it checks, and creates once more an object the binder
-  creates when a property of it needs checking. A property bound alone runs the constructors and setters of its keys
-  once more, before the bind, as an element's do (ADR-1016), so an exception one of them throws shows while other
-  mismatches are unreported. A setter or constructor of a class that isn't abstract and has a public parameterless
-  constructor, outside every collection, runs only once the section has no mismatch, as ADR-1017 says.
+- Before the bind, the finder reads the getter of each property whose section has child keys, and creates once more an
+  object the binder creates when such a property belongs to it. A property bound alone runs the constructors and
+  setters of its keys once more, before the bind, as an element's do (ADR-1016), so an exception one of them throws
+  shows while other mismatches are unreported. A setter or constructor of a class that isn't abstract and has a public
+  parameterless constructor, outside every collection, runs only once the section has no mismatch, as ADR-1017 says.
 - Inside an object of a type bound through its constructor, a property the binder can't create that holds no value is
   reported at that object's key path, with that object's type.
-- The keys under a property that holds a value are compared with the property's declared type, not the held value's.
+- The keys under a property that holds a value are compared with the value's own type, as the binder binds them.
 - Smell: a `catch` around `BindStrictly` that expects the binder's `Cannot create instance of type` message, or an
   interface property that holds no value and expects its keys to bind.
 
