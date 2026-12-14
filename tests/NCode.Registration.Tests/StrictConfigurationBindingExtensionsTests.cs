@@ -895,6 +895,143 @@ public sealed class StrictConfigurationBindingExtensionsTests
         Assert.Equal(5, shape.Radius);
     }
 
+    [Fact]
+    public void BindStrictly_WhenSetterOfAValueItsConstructorKeysCannotCreateThrows_PropagatesTheSetterException()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Endpoints:a:Port"] = "0" };
+        var section = CreateSection(data);
+        var options = new EndpointOptions();
+
+        var exception = Assert.Throws<TargetInvocationException>(() =>
+            section.BindStrictly(options)
+        );
+
+        Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenValueItsConstructorKeysCannotCreateTakesTheKey_BindsOntoIt()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Endpoints:a:Port"] = "5" };
+        var section = CreateSection(data);
+        var options = new EndpointOptions();
+
+        section.BindStrictly(options);
+
+        var port = options.Endpoints["a"].Port;
+        Assert.Equal(5, port);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenHeldValueCannotBeCopied_ListsItsKey()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Endpoints:a:Shared:Radius"] = "2" };
+        var section = CreateSection(data);
+        var options = new EndpointOptions();
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(options)
+        );
+
+        string[] expectedLines =
+        [
+            "The configuration section 'Sample' does not match EndpointOptions:",
+            "- 'Sample:Endpoints:a': the held EndpointRecord can't be copied to check its keys",
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenSetterUnderAParameterOfAValueItsConstructorKeysCannotCreateThrows_PropagatesTheSetterException()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Links:a:Guard:Port"] = "0" };
+        var section = CreateSection(data);
+        var options = new EndpointOptions();
+
+        var exception = Assert.Throws<TargetInvocationException>(() =>
+            section.BindStrictly(options)
+        );
+
+        Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenKeyBindsUnderAParameterOfAValueItsConstructorKeysCannotCreate_BindsOntoItsObject()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Links:a:Guard:Port"] = "5" };
+        var section = CreateSection(data);
+        var options = new EndpointOptions();
+
+        section.BindStrictly(options);
+
+        var port = options.Links["a"].Guard.Port;
+        Assert.Equal(5, port);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenKeyBindsUnderAnArrayAParameterOfAValueTakes_BindsItOntoANewArray()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Hosted:a:Hosts:0"] = "k" };
+        var section = CreateSection(data);
+        var options = new EndpointOptions();
+
+        section.BindStrictly(options);
+
+        var hosts = options.Hosted["a"].Hosts;
+        Assert.Equal(["z", "k"], hosts);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenPropertyWithNoSetterOfTypeObjectHoldsAnObject_BindsOntoIt()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Value:Radius"] = "2" };
+        var section = CreateSection(data);
+        var options = new HeldObjectOptions();
+
+        section.BindStrictly(options);
+
+        var circle = Assert.IsType<CircleShape>(options.Value);
+        Assert.Equal(2, circle.Radius);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenKeyOfATypeConvertedFromAStringHasAValue_ConvertsIt()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Held"] = "3" };
+        var section = CreateSection(data);
+        var options = new HeldObjectOptions();
+
+        section.BindStrictly(options);
+
+        var size = options.Held.Size;
+        Assert.Equal(3, size);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenKeyHasAValueAndChildKeys_ListsTheKey()
+    {
+        var data = new Dictionary<string, string?>
+        {
+            ["Sample:Boxes:a"] = "x",
+            ["Sample:Boxes:a:Port"] = "0",
+        };
+        var section = CreateSection(data);
+        var options = new HeldObjectOptions();
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(options)
+        );
+
+        string[] expectedLines =
+        [
+            "The configuration section 'Sample' does not match HeldObjectOptions:",
+            "- 'Sample:Boxes:a': Object is bound from a value, not child keys",
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
+    }
+
     #endregion
 
     #region ThrowOnUnknownChildren Tests

@@ -101,7 +101,7 @@ internal static class ConfigurationMemberMap
     /// </summary>
     /// <param name="property">The property to key.</param>
     /// <returns>The key that <see cref="ConfigurationKeyNameAttribute" /> names, else the property's name.</returns>
-    private static string GetKey(PropertyInfo property)
+    public static string GetKey(PropertyInfo property)
     {
         var attribute = property.GetCustomAttribute<ConfigurationKeyNameAttribute>();
         return attribute is null || string.IsNullOrWhiteSpace(attribute.Name)

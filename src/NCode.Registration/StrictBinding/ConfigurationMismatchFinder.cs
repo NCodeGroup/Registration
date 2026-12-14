@@ -12,7 +12,7 @@ namespace NCode.Registration.StrictBinding;
 /// section of a property whose value the binder creates, to find a type the binder can't create, and reads the value
 /// a dictionary holds under each key, as the binder does, to compare the keys under it with that value's own type.
 /// </summary>
-// See ADR-1013, ADR-1016, ADR-1018, ADR-1019, ADR-1020 and ADR-1021.
+// See ADR-1013, ADR-1016, ADR-1018, ADR-1019, ADR-1020, ADR-1021, ADR-1022 and ADR-1023.
 internal class ConfigurationMismatchFinder
 {
     /// <summary>
@@ -36,17 +36,16 @@ internal class ConfigurationMismatchFinder
     }
 
     /// <summary>
-    /// Says whether the binder can fill the object that a property with no setter already holds: it binds the keys of
-    /// a value type onto a copy that it discards, since it can't assign the copy to the property, and copies a
-    /// read-only collection interface, of which it keeps only the values a read-only dictionary holds.
+    /// Says whether the binder can fill the object that a property with no setter already holds, for a key with child
+    /// keys and no value, whatever converter the property's type has: it binds the keys of a value type onto a copy
+    /// that it discards, since it can't assign the copy to the property, and copies a read-only collection interface,
+    /// of which it keeps only the values a read-only dictionary holds.
     /// </summary>
     /// <param name="type">The type of the property.</param>
     /// <returns><see langword="true" /> when the binder binds child keys into the held object.</returns>
-    // See ADR-1020 decision 3 and ADR-1021 decision 4.
-    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
+    // See ADR-1020 decision 3, ADR-1021 decision 4 and ADR-1023 decision 1.
     private static bool CanFillInPlace(Type type) =>
         !type.IsValueType
-        && !BoundTypeRules.IsBoundFromValue(type)
         && (
             BoundTypeRules.CanAddInPlace(type) || BoundTypeRules.IsReadOnlyDictionaryInterface(type)
         );
@@ -101,18 +100,27 @@ internal class ConfigurationMismatchFinder
         $"the held {typeName} can't be added to";
 
     /// <summary>
+    /// Gets the reason for the key of a value that a dictionary holds, whose keys the finder can check on no copy.
+    /// </summary>
+    /// <param name="typeName">The name of the held value's type.</param>
+    /// <returns>The reason, as the mismatch message words it.</returns>
+    // See ADR-1022 decision 4.
+    private static string UncopiedReason(string typeName) =>
+        $"the held {typeName} can't be copied to check its keys";
+
+    /// <summary>
     /// Says whether the binder can refuse to create a member's value for the child keys of its key: a type that isn't
     /// a configuration section, that the binder doesn't create with a public parameterless constructor, and that it
-    /// binds neither from a value nor as a collection.
+    /// doesn't bind as a collection, whatever converter it has.
     /// </summary>
     /// <param name="section">The configuration section of the member's key.</param>
     /// <param name="type">The member's type.</param>
     /// <returns><see langword="true" /> when the key has child keys and the binder can refuse the type.</returns>
+    // See ADR-1023 decision 2.
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     private static bool CanRefuseToCreate(IConfigurationSection section, Type type) =>
         type != typeof(IConfigurationSection)
         && !BoundTypeRules.IsCreatedWithParameterlessConstructor(type)
-        && !BoundTypeRules.IsBoundFromValue(type)
         && !BoundTypeRules.TryGetElementType(type, out _)
         && section.GetChildren().Any();
 
@@ -195,15 +203,16 @@ internal class ConfigurationMismatchFinder
     }
 
     /// <summary>
-    /// Compares a section's value and child keys with the type they bind to: the child keys of a collection with the
-    /// section's own type, whatever its property holds, and the child keys of a property that holds any other object,
-    /// with that object's own type.
+    /// Compares a section's value and child keys with the type they bind to: a value with a type the binder converts it
+    /// to, the child keys of a collection with the section's own type, whatever its property holds, and the child keys
+    /// of a property that holds any other object with that object's own type, whatever converter it has.
     /// </summary>
     /// <param name="section">The configuration section to compare.</param>
     /// <param name="type">The type the section binds to, as its property, parameter or collection declares it.</param>
     /// <param name="target">
     /// The object the binder binds the section's child keys onto, which says whether the binder can assign it.
     /// </param>
+    // See ADR-1023 decisions 2 and 3.
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
     private void FindInSection(IConfigurationSection section, Type type, BindingTarget target)
@@ -214,27 +223,22 @@ internal class ConfigurationMismatchFinder
         }
 
         var value = section.Value;
-        var isBoundFromValue = BoundTypeRules.IsBoundFromValue(type);
-        if (value is not null && isBoundFromValue)
+        if (value is not null && BoundTypeRules.IsBoundFromValue(type))
         {
-            if (!BoundTypeRules.CanConvert(type, value))
-            {
-                var typeName = ConfigurationMismatchMessage.TypeName(type);
-                AddMismatch(section.Path, $"the value can't be converted to {typeName}");
-            }
-
+            FindInValue(section, type, value);
             return;
         }
 
         var children = section.GetChildren().ToList();
+        if (!string.IsNullOrEmpty(value))
+        {
+            // The binder binds the type from child keys and drops the value.
+            var typeName = ConfigurationMismatchMessage.TypeName(type);
+            AddMismatch(section.Path, $"{typeName} is bound from child keys, not a value");
+        }
+
         if (children.Count == 0)
         {
-            if (!string.IsNullOrEmpty(value))
-            {
-                var typeName = ConfigurationMismatchMessage.TypeName(type);
-                AddMismatch(section.Path, $"{typeName} is bound from child keys, not a value");
-            }
-
             return;
         }
 
@@ -246,20 +250,33 @@ internal class ConfigurationMismatchFinder
             return;
         }
 
+        // The binder binds child keys by the properties of the object it binds them onto, whatever its converter.
         var boundType = FindBoundType(type, target);
-        if (BoundTypeRules.IsBoundFromValue(boundType))
-        {
-            var typeName = ConfigurationMismatchMessage.TypeName(boundType);
-            foreach (var child in children)
-            {
-                var reason = UnknownKeyReason(typeName);
-                AddMismatch(child.Path, reason);
-            }
+        FindInMembers(children, boundType, target);
+    }
 
-            return;
+    /// <summary>
+    /// Compares a section's value with a type that the binder converts it to, and reports the section's child keys,
+    /// which the binder drops for the value.
+    /// </summary>
+    /// <param name="section">The configuration section, which has a value.</param>
+    /// <param name="type">The type the binder converts the value to.</param>
+    /// <param name="value">The section's value, which is never reported.</param>
+    // See ADR-1023 decision 3.
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
+    private void FindInValue(IConfigurationSection section, Type type, string value)
+    {
+        var typeName = ConfigurationMismatchMessage.TypeName(type);
+        if (!BoundTypeRules.CanConvert(type, value))
+        {
+            AddMismatch(section.Path, $"the value can't be converted to {typeName}");
         }
 
-        FindInMembers(children, boundType, target);
+        if (section.GetChildren().Any())
+        {
+            // The binder converts the value and drops the child keys.
+            AddMismatch(section.Path, $"{typeName} is bound from a value, not child keys");
+        }
     }
 
     /// <summary>
@@ -336,12 +353,13 @@ internal class ConfigurationMismatchFinder
 
     /// <summary>
     /// Compares a key that a dictionary holds a value under with that value's own type, which the binder binds onto
-    /// without a constructor, and binds the key onto a copy to raise a setter's exception, which the binder drops.
+    /// without a constructor, and binds the key onto a copy to raise a setter's exception, which the binder drops, or
+    /// reports the key when no copy can be made.
     /// </summary>
     /// <param name="section">The configuration section of the dictionary's key.</param>
     /// <param name="valueType">The dictionary's value type.</param>
     /// <param name="entry">The value the dictionary holds under the key.</param>
-    // See ADR-1021 decisions 2 and 5.
+    // See ADR-1021 decisions 2 and 5, ADR-1022 and ADR-1023 decision 4.
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
     private void FindInEntry(IConfigurationSection section, Type valueType, object entry)
@@ -356,18 +374,23 @@ internal class ConfigurationMismatchFinder
         }
 
         var entryType = entry.GetType();
-        if (
-            BoundTypeRules.IsBoundFromValue(entryType)
-            || BoundTypeRules.TryGetElementType(entryType, out _)
-        )
+        if (BoundTypeRules.TryGetElementType(entryType, out _))
         {
-            // The binder converts such a value, or binds its elements, which the finder checked.
+            // The binder binds a held collection's elements, which the finder checked.
             return;
         }
 
-        if (section.GetChildren().Any())
+        if (!section.GetChildren().Any())
         {
-            ConfigurationElementProbe.RaiseForEntry(section, entryType);
+            return;
+        }
+
+        if (!ConfigurationElementProbe.TryRaiseForEntry(section, entry))
+        {
+            // No copy can check the keys, and the binder drops each one whose setter throws.
+            var typeName = ConfigurationMismatchMessage.TypeName(entryType);
+            var reason = UncopiedReason(typeName);
+            AddMismatch(section.Path, reason);
         }
     }
 
