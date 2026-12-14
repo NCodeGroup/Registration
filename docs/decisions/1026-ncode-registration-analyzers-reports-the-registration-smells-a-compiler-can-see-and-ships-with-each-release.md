@@ -71,6 +71,13 @@ references `NCode.Registration`. `NCode.Registration` doesn't depend on it, and 
    - A marker in a package other than its library's, and a builder that implements `NewBuilder` only to delegate
      ([ADR-1011](1011-servicebuilder-is-unsealed-and-iservicebuilder-newbuilder-has-a-default-implementation.md)): the
      first is a package layout no compilation sees, and the second does what the default body does.
+   - A smell that shows in a log, an environment, a constructor's behavior or the text of a message, such as a
+     misspelled section name, a key that holds both a value and child keys, a search of a log for a value, a
+     constructor with a side effect that the binder calls, or a value a setter's own exception quotes: no call or
+     declaration shows what the data holds or what the code does.
+   - A smell that a test run or the compiler already reports: `new ServiceBuilder<TMarker>(services)` after the test
+     registered the library throws `InvalidOperationException`, and the default `NewBuilder` called through a
+     wrapper's own type doesn't compile.
    - A smell of this repository, such as a third package dependency
      ([ADR-1006](1006-the-package-holds-only-the-builder-and-strict-binding-and-each-librarys-marker-stays-in-that-librarys-package.md)):
      the repository's own checks find them.
