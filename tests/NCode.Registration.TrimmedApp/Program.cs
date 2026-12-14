@@ -61,12 +61,14 @@ internal static class Program
 
     /// <summary>
     /// Registers the greeting library, as the quick start's <c>AddGreetingLibrary</c> does. Strict binding requires
-    /// unreferenced code, so the app keeps the members it binds and takes the warning here.
+    /// unreferenced code, so the app keeps the properties of <see cref="GreetingOptions"/> with a
+    /// <see cref="DynamicDependencyAttribute"/> and suppresses strict binding's IL2026 warning at this call.
     /// </summary>
     /// <param name="builder">The clock library's builder, which the greeting library needs.</param>
     /// <param name="section">The configuration section to bind the greeting options to.</param>
     /// <returns>The greeting library's builder.</returns>
-    // ADR-1014 decision 5 lets an app keep what strict binding binds and take the warning at its own call.
+    // ADR-1014 decision 5 leaves the warnings strict binding raises to the app that calls it: this one keeps the bound
+    // properties with DynamicDependency and suppresses IL2026 at this call.
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(GreetingOptions))]
     [UnconditionalSuppressMessage(
         "Trimming",
