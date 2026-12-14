@@ -547,6 +547,19 @@ public sealed class StrictConfigurationBindingExtensionsTests
         Assert.Equal(expected, exception.Message);
     }
 
+    [Fact]
+    public void BindStrictly_WhenDictionaryValueIsAnEmptyArray_ListsNothing()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:Arrays:first"] = "" }
+        );
+        var instance = new SampleOptions();
+
+        section.BindStrictly(instance);
+
+        Assert.Empty(instance.Arrays);
+    }
+
     #endregion
 
     #region ThrowOnUnknownChildren Tests
@@ -677,6 +690,8 @@ public sealed class StrictConfigurationBindingExtensionsTests
         public Dictionary<Guid, int> ByGuid { get; set; } = [];
 
         public HashSet<string> Labels { get; set; } = [];
+
+        public Dictionary<string, string[]> Arrays { get; set; } = [];
     }
 
     private sealed class NestedOptions

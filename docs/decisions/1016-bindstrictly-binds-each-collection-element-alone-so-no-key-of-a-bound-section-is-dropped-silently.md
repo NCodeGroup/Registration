@@ -49,7 +49,9 @@ it binds the section.**
    keys miss a parameter without a default value, is a mismatch at the element's full key path with the reason
    `<type name> can't be created from configuration`, where `<type name>` is the element type, named as ADR-1013
    decision 2 names a type. It is listed in the same exception and order as every other mismatch, and the message
-   never holds its value.
+   never holds its value. An element that is a collection, such as an array, with no child keys and an empty or
+   null value, such as `[]` in a JSON file, is no mismatch: the binder binds it as an empty collection or leaves
+   it out, and either way it holds nothing the operator wrote.
 3. A key of a dictionary keyed by a type other than `string`, an enum or an integer type, and a key of an
    `ISet<T>` or `IReadOnlySet<T>` whose `T` is neither `string` nor an enum, is a mismatch with the reason
    `no property of <type name> takes this key`, as a key of an immutable or read-only collection is.

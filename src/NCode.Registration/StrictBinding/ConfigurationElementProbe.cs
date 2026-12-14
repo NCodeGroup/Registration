@@ -22,7 +22,10 @@ internal static class ConfigurationElementProbe
     /// </summary>
     /// <param name="element">The configuration section of the element.</param>
     /// <param name="elementType">The collection's element type, or a dictionary's value type.</param>
-    /// <returns><see langword="true" /> when the binder leaves the element out.</returns>
+    /// <returns>
+    /// <see langword="true" /> when the binder leaves the element out; <see langword="false" /> when it binds the
+    /// element or the element is an empty collection, which holds nothing to leave out.
+    /// </returns>
     /// <exception cref="TargetInvocationException">
     /// A setter, or a constructor with parameters, of the element threw, as the binder raises it for a property.
     /// </exception>
@@ -42,6 +45,14 @@ internal static class ConfigurationElementProbe
         }
 
         var hasChildKeys = element.GetChildren().Any();
+        var isEmpty = !hasChildKeys && string.IsNullOrEmpty(element.Value);
+        if (isEmpty && BoundTypeRules.TryGetElementType(elementType, out _))
+        {
+            // An empty collection holds nothing the operator wrote: the binder binds it as an empty collection or
+            // leaves it out.
+            return false;
+        }
+
         var exception = hasChildKeys
             ? RaiseWithChildKeys(element, elementType)
             : RaiseWithoutChildKeys(configuration, listType);

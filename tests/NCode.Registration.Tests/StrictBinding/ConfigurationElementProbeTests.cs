@@ -35,6 +35,16 @@ public sealed class ConfigurationElementProbeTests
     }
 
     [Fact]
+    public void IsLeftOut_WhenElementIsAnEmptyArray_ReturnsFalse()
+    {
+        var element = CreateElement("Sample:Items:0", "");
+
+        var isLeftOut = ConfigurationElementProbe.IsLeftOut(element, typeof(string[]));
+
+        Assert.False(isLeftOut);
+    }
+
+    [Fact]
     public void IsLeftOut_WhenElementMissesAConstructorParameter_ReturnsTrue()
     {
         var element = CreateElement("Sample:Items:0:X", "1");
