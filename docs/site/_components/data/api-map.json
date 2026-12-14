@@ -10,6 +10,10 @@
       "title": "Service collection extensions"
     },
     {
+      "id": "provider",
+      "title": "Service provider extensions"
+    },
+    {
       "id": "configuration",
       "title": "Configuration"
     }
@@ -139,6 +143,66 @@
       "api": [
         "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).IsRegistered<TMarker>() -> bool",
         "static NCode.Registration.ServiceCollectionExtensions.IsRegistered<TMarker>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> bool"
+      ]
+    },
+    {
+      "id": "servicecollectionextensions-getregistrationmarkers",
+      "group": "services",
+      "type": "ServiceCollectionExtensions",
+      "member": "GetRegistrationMarkers",
+      "signatures": [
+        "public static IReadOnlyList<Type> GetRegistrationMarkers(this IServiceCollection serviceCollection)"
+      ],
+      "summary": "Lists the marker types the collection registers, each once, in the order they were registered, such as for a host to log.",
+      "page": "/guides/write-a-library-registration/",
+      "api": [
+        "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).GetRegistrationMarkers() -> System.Collections.Generic.IReadOnlyList<System.Type!>!",
+        "static NCode.Registration.ServiceCollectionExtensions.GetRegistrationMarkers(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> System.Collections.Generic.IReadOnlyList<System.Type!>!"
+      ]
+    },
+    {
+      "id": "servicecollectionextensions-getbuilder",
+      "group": "services",
+      "type": "ServiceCollectionExtensions",
+      "member": "GetBuilder",
+      "signatures": [
+        "public static IServiceBuilder<TMarker> GetBuilder<TMarker>(this IServiceCollection serviceCollection) where TMarker : IRegistrationMarker<TMarker>, new()"
+      ],
+      "summary": "Returns the builder of a library registered elsewhere, without registering its marker; throws `InvalidOperationException` naming the marker when the library isn't registered.",
+      "page": "/guides/write-a-library-registration/",
+      "api": [
+        "NCode.Registration.ServiceCollectionExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).GetBuilder<TMarker>() -> NCode.Registration.IServiceBuilder<TMarker>!",
+        "static NCode.Registration.ServiceCollectionExtensions.GetBuilder<TMarker>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> NCode.Registration.IServiceBuilder<TMarker>!"
+      ]
+    },
+    {
+      "id": "serviceproviderextensions",
+      "group": "provider",
+      "type": "ServiceProviderExtensions",
+      "member": null,
+      "signatures": [
+        "public static class ServiceProviderExtensions"
+      ],
+      "summary": "A C# 14 `extension` block on `IServiceProvider`, compiled to an ordinary static extension method.",
+      "page": "/guides/write-a-library-registration/",
+      "api": [
+        "NCode.Registration.ServiceProviderExtensions",
+        "NCode.Registration.ServiceProviderExtensions.extension(System.IServiceProvider!)"
+      ]
+    },
+    {
+      "id": "serviceproviderextensions-isregistered",
+      "group": "provider",
+      "type": "ServiceProviderExtensions",
+      "member": "IsRegistered",
+      "signatures": [
+        "public static bool IsRegistered<TMarker>(this IServiceProvider serviceProvider) where TMarker : IRegistrationMarker<TMarker>, new()"
+      ],
+      "summary": "Says whether the provider resolves the library's marker, such as for a host that checks a library as it starts.",
+      "page": "/guides/write-a-library-registration/",
+      "api": [
+        "NCode.Registration.ServiceProviderExtensions.extension(System.IServiceProvider!).IsRegistered<TMarker>() -> bool",
+        "static NCode.Registration.ServiceProviderExtensions.IsRegistered<TMarker>(this System.IServiceProvider! serviceProvider) -> bool"
       ]
     },
     {

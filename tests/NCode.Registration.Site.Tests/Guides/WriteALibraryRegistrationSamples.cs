@@ -173,6 +173,23 @@ public sealed class WriteALibraryRegistrationSamples
         Assert.True(after);
     }
 
+    [Fact]
+    public async Task SiteWriteRegistrationMarkersSample_Runs()
+    {
+        // begin-snippet: SiteWriteRegistrationMarkers
+        var services = new ServiceCollection();
+        services.AddCacheLibrary();
+        services.AddStore("orders");
+
+        var markers = services.GetRegistrationMarkers(); // CacheLibrary, StoreLibrary
+        await using var provider = services.BuildServiceProvider();
+        var hasCache = provider.IsRegistered<CacheLibrary>(); // true
+        // end-snippet
+
+        Assert.Equal([typeof(CacheLibrary), typeof(StoreLibrary)], markers);
+        Assert.True(hasCache);
+    }
+
     #endregion
 
     #region Share One Marker Among Several Registrations Samples
@@ -320,6 +337,21 @@ public sealed class WriteALibraryRegistrationSamples
         Assert.True(serverRegistered);
         Assert.True(cacheRegistered);
         Assert.Same(services, cache.ServiceCollection);
+    }
+
+    [Fact]
+    public void SiteWriteGetBuilderSample_Runs()
+    {
+        // begin-snippet: SiteWriteGetBuilder
+        var services = new ServiceCollection();
+        services.AddReportingServer();
+
+        var cache = services.GetBuilder<CacheLibrary>(); // the server registered it
+        // end-snippet
+
+        var markers = services.GetRegistrationMarkers();
+        Assert.Same(services, cache.ServiceCollection);
+        Assert.Equal([typeof(CacheLibrary), typeof(ReportingServer)], markers);
     }
 
     [Fact]
