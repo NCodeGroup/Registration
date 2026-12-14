@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Microsoft.Extensions.Configuration;
 
@@ -19,6 +20,7 @@ internal static class ConfigurationMemberMap
     /// Whether the binder binds onto an instance that already exists, so it never calls a constructor.
     /// </param>
     /// <returns>The members by the configuration key that binds to each.</returns>
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     public static IReadOnlyDictionary<string, ConfigurationMember> Create(
         Type type,
         bool hasInstance
@@ -79,6 +81,7 @@ internal static class ConfigurationMemberMap
     /// </summary>
     /// <param name="type">The type a configuration section binds to.</param>
     /// <returns>The constructor's parameters, or none when the binder doesn't use a constructor.</returns>
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     private static ParameterInfo[] GetConstructorParameters(Type type)
     {
         if (type.IsValueType || type.IsAbstract)

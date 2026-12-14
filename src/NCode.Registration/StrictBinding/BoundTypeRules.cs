@@ -68,6 +68,7 @@ internal static class BoundTypeRules
     /// The collection's element type, or a dictionary's value type; null when the type isn't bound as a collection.
     /// </param>
     /// <returns>Whether the binder binds the type as a collection.</returns>
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     public static bool TryGetElementType(Type type, [NotNullWhen(true)] out Type? elementType)
     {
         if (type.IsArray)
@@ -132,6 +133,7 @@ internal static class BoundTypeRules
     /// </summary>
     /// <param name="type">The type a configuration section binds to.</param>
     /// <returns>Whether the binder converts a value to the type.</returns>
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     public static bool IsBoundFromValue(Type type)
     {
         var underlyingType = Nullable.GetUnderlyingType(type) ?? type;
@@ -150,6 +152,7 @@ internal static class BoundTypeRules
     /// <param name="type">The type a configuration value binds to.</param>
     /// <param name="value">The configuration value, which is never reported.</param>
     /// <returns>Whether the binder converts the value to the type.</returns>
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     public static bool CanConvert(Type type, string value)
     {
         var underlyingType = Nullable.GetUnderlyingType(type);
@@ -188,6 +191,7 @@ internal static class BoundTypeRules
     /// </summary>
     /// <param name="type">A type the binder binds as a collection.</param>
     /// <returns>Whether the binder adds no child key to the collection.</returns>
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     public static bool IsFixedCollection(Type type)
     {
         var interfaces = type.GetInterfaces();
@@ -214,6 +218,7 @@ internal static class BoundTypeRules
     /// <param name="type">A type the binder binds as a collection.</param>
     /// <param name="key">The child key.</param>
     /// <returns>Whether the binder adds the child key to the collection.</returns>
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     public static bool CanConvertKey(Type type, string key)
     {
         var keyType = FindDictionaryKeyType(type);
@@ -252,6 +257,7 @@ internal static class BoundTypeRules
     /// <param name="type">The type to search.</param>
     /// <param name="definition">The generic type definition of the interface to find.</param>
     /// <returns>The constructed interface, or null when the type doesn't implement it.</returns>
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     private static Type? FindGenericInterface(Type type, Type definition)
     {
         if (type.IsGenericType && type.GetGenericTypeDefinition() == definition)
@@ -286,6 +292,7 @@ internal static class BoundTypeRules
     /// </summary>
     /// <param name="type">A type the binder binds as a collection.</param>
     /// <returns>The dictionary's key type, or null when the binder doesn't bind the type as a dictionary.</returns>
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     private static Type? FindDictionaryKeyType(Type type)
     {
         if (
