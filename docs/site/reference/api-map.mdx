@@ -15,13 +15,17 @@ This page lists every public type and member of the one package `NCode.Registrat
 
 <ApiMap group="services" />
 
+## Service provider extensions
+
+<ApiMap group="provider" />
+
 ## Configuration
 
 <ApiMap group="configuration" />
 
 ## Extension members
 
-`ServiceCollectionExtensions` and `StrictConfigurationBindingExtensions` are C# 14 `extension` blocks compiled to ordinary static extension methods, so a project on an earlier C# version calls them the same way, or in their static form, `ServiceCollectionExtensions.IsRegistered<TMarker>(services)`.
+`ServiceCollectionExtensions`, `ServiceProviderExtensions` and `StrictConfigurationBindingExtensions` are C# 14 `extension` blocks compiled to ordinary static extension methods, so a project on an earlier C# version calls them the same way, or in their static form, `ServiceCollectionExtensions.IsRegistered<TMarker>(services)`.
 
 ## Package
 
