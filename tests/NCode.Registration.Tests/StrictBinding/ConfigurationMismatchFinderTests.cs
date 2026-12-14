@@ -774,16 +774,26 @@ public sealed class ConfigurationMismatchFinderTests
     }
 
     [Theory]
-    [InlineData("Sample:Held", "list")]
-    [InlineData("Sample:Held", "b")]
-    [InlineData("Sample:Items:0", "list")]
-    [InlineData("Sample:Items:0", "b")]
-    public void Find_WhenDictionaryHoldsACollectionTheBinderCanAddToOrNone_ReturnsNone(
-        string prefix,
-        string name
-    )
+    [InlineData("Sample:Held")]
+    [InlineData("Sample:Items:0")]
+    public void Find_WhenDictionaryHoldsACollectionThatCanBeAddedTo_ReturnsNone(string prefix)
     {
-        var key = $"{prefix}:Lookup:{name}:0";
+        var key = $"{prefix}:Lookup:list:0";
+        var data = new Dictionary<string, string?> { [key] = "5" };
+        var section = CreateSection(data);
+        var holder = new HeldEntryHolder();
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, holder);
+
+        Assert.Empty(mismatches);
+    }
+
+    [Theory]
+    [InlineData("Sample:Held")]
+    [InlineData("Sample:Items:0")]
+    public void Find_WhenDictionaryOfCollectionsDoesNotHoldTheKey_ReturnsNone(string prefix)
+    {
+        var key = $"{prefix}:Lookup:b:0";
         var data = new Dictionary<string, string?> { [key] = "5" };
         var section = CreateSection(data);
         var holder = new HeldEntryHolder();
