@@ -13,16 +13,6 @@ public readonly struct CacheLibrary : IRegistrationMarker<CacheLibrary>;
 
 // end-snippet
 
-public interface ICache
-{
-    string? Find(string key);
-}
-
-public sealed class InMemoryCache : ICache
-{
-    public string? Find(string key) => null;
-}
-
 // begin-snippet: SiteWriteRegistration
 public static class CacheLibraryRegistration
 {
