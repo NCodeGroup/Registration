@@ -844,6 +844,57 @@ public sealed class StrictConfigurationBindingExtensionsTests
         Assert.Empty(instance.Arrays);
     }
 
+    [Theory]
+    [InlineData("Sample:Sizes:a:Size", "Size has no setter")]
+    [InlineData("Sample:Lookup:a:0", "the held Int32[] can't be added to")]
+    public void BindStrictly_WhenKeyUnderAValueADictionaryHoldsIsDropped_ListsTheKey(
+        string key,
+        string reason
+    )
+    {
+        var data = new Dictionary<string, string?> { [key] = "5" };
+        var section = CreateSection(data);
+        var options = new HeldEntryOptions();
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(options)
+        );
+
+        string[] expectedLines =
+        [
+            "The configuration section 'Sample' does not match HeldEntryOptions:",
+            $"- '{key}': {reason}",
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenDictionaryHoldsAnInterfaceValue_BindsOntoIt()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Shapes:a:Radius"] = "5" };
+        var section = CreateSection(data);
+        var options = new HeldEntryOptions();
+
+        section.BindStrictly(options);
+
+        var shape = options.Shapes["a"];
+        Assert.Equal(5, shape.Radius);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenReadOnlyDictionaryHoldsTheKey_BindsOntoTheHeldValue()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Shapes:a:Radius"] = "5" };
+        var section = CreateSection(data);
+        var options = new ReadOnlyEntryOptions();
+
+        section.BindStrictly(options);
+
+        var shape = options.Shapes["a"];
+        Assert.Equal(5, shape.Radius);
+    }
+
     #endregion
 
     #region ThrowOnUnknownChildren Tests

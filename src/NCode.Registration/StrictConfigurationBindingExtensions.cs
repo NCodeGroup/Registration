@@ -14,7 +14,7 @@ namespace NCode.Registration;
 /// ignored. A misspelled or misplaced key otherwise looks exactly like an absent one: the host starts on its defaults
 /// and the operator has no signal that their setting never took effect.
 /// </summary>
-// See ADR-1005, ADR-1013, ADR-1016, ADR-1017, ADR-1018 and ADR-1020.
+// See ADR-1005, ADR-1013, ADR-1016, ADR-1017, ADR-1018, ADR-1020 and ADR-1021.
 [PublicAPI]
 public static class StrictConfigurationBindingExtensions
 {
@@ -28,8 +28,9 @@ public static class StrictConfigurationBindingExtensions
         /// that it can't bind, and so is each property that holds no value and whose type the binder can refuse to
         /// create. A list, set or dictionary is bound as its property's type, and a key under one that a property
         /// holds and that can't be added to, such as an array that an <c>IList&lt;T&gt;</c> property holds, is
-        /// reported, since the binder drops it. The keys under any other object that a property holds bind to that
-        /// object's own properties, since the binder never calls its constructor. An absent section binds nothing.
+        /// reported, since the binder drops it. The keys under any other object that a property holds, and under a
+        /// value that a dictionary already holds under a configured key, bind to that object's own properties, since
+        /// the binder never calls its constructor. An absent section binds nothing.
         /// </summary>
         /// <param name="instance">The object to bind the section onto.</param>
         /// <exception cref="InvalidOperationException">
@@ -45,8 +46,9 @@ public static class StrictConfigurationBindingExtensions
         /// <see cref="TargetInvocationException"/> that holds the constructor's exception.
         /// </exception>
         /// <exception cref="TargetInvocationException">
-        /// A getter, a setter, or a constructor with parameters, of a property or of an element threw; the
-        /// exception propagates as the binder raises it.
+        /// A getter, a setter, or a constructor with parameters, of a property, of an element or of a value that a
+        /// dictionary holds, or a dictionary's <c>TryGetValue</c>, threw; the exception it threw is this exception's
+        /// inner exception.
         /// </exception>
         [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
         [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
