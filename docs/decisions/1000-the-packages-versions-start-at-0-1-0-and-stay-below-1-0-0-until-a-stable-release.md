@@ -1,6 +1,6 @@
 # 1000. The package's versions start at 0.1.0 and stay below 1.0.0 until a stable release
 
-- **Status:** Superseded by 1024
+- **Status:** Superseded by 1024 (amended by 1015)
 - **Date:** 2026-12-05
 - **Deciders:** NCode Group
 
