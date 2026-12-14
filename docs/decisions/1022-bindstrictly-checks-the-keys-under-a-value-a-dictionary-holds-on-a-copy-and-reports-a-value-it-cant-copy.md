@@ -20,21 +20,32 @@ structs whose setters throw for some values, at depth and in an element, shows:
   exists only when they give every parameter without a default value, so that type, with no `Map:a:Host`, has none;
 - the type's only public constructor, called with what the held value's properties of its parameters' names hold,
   creates a copy, unless the type has no public constructor or several, or the constructor rejects those values;
+- for `["a"] = new Link("h", new Guard())`, a `record Link(string Host, Guard Guard)`, `Map:a:Guard:Port` binds onto
+  the held `Guard` itself, so a copy passed that `Guard` shares it, while one passed a copy of it holds its own;
+- the binder reads the getter of a held value's property whose key has child keys, and of one with a public setter
+  whose key has no value, to set back what it returns, and no other getter;
 - a copy whose property holds the held value's own object, such as a static one, passes a key bound under it on.
 
 ## Decision
 
 **The finder raises the exception of the keys under a held value on a copy that holds none of the held value's
 objects under which a key binds: from its constructor's keys, as ADR-1021 decision 5 creates it, else with the type's
-only public constructor from what the held value's properties hold. Without such a copy, the value's key is the
-mismatch `the held <type name> can't be copied to check its keys`.**
+only public constructor, passing each parameter what the key of the held value's property of its name gives, or what
+that property holds. Without such a copy, the value's key is the mismatch
+`the held <type name> can't be copied to check its keys`.**
 
-1. When the constructor's keys create no copy, the finder calls the held value's type's only public constructor,
-   passing each parameter what the held value's public property of the parameter's name holds, matched ignoring case
-   as the binder matches them, read with its getter. It makes no copy when the type has no public constructor or
-   several, when a parameter has no such property or its type can't take the property's type, or when the
-   constructor throws, whose exception it drops, since the binder calls no constructor for a held value. A getter's
-   exception propagates, as ADR-1018 decision 3 says.
+1. When the constructor's keys create no copy, the finder calls the held value's type's only public constructor. It
+   matches each parameter to the held value's public property of the parameter's name, ignoring case as the binder
+   matches them, whatever key the property has, and passes it what that key gives, as the binder binds it onto the
+   property: for child keys, a copy of the object the property holds, made as the held value's is, so the keys bind
+   onto an object of the copy's own, the object itself when it can't be copied, which decision 2 judges, or none
+   when the property holds none, which the binder creates on the copy as on the held value; for a value, the value
+   converted to the property's type; without the key, what the property holds, read with its getter. It makes no
+   copy when the type has no public constructor or several, when a parameter has no such property or its type can't
+   take the property's type, or when the constructor throws, whose exception it drops, since the binder calls no
+   constructor for a held value. A getter's exception propagates when the binder reads that getter too, as ADR-1018
+   decision 3 says; the exception of a getter with no public setter and no key, which the binder never reads, is
+   dropped, and no copy is made.
 2. A copy whose property, named by a key with child keys, holds the very object the held value's property holds isn't
    used, from the constructor's keys or not, since binding the key would change the held value before the bind; a
    property that holds no object in both shares none.
@@ -53,15 +64,23 @@ mismatch `the held <type name> can't be copied to check its keys`.**
 - **A memberwise clone.** Rejected: it shares every object of the held value, event handlers included.
 - **An instance created without a constructor.** Rejected: its initializers never run, so its setters can misbehave.
 - **The key dropped without a copy.** Rejected: the silent drop ADR-1016 rules out.
-- A copy from the keys, else from the held value's properties, sharing no keyed object, else a report (chosen).
+- **Each parameter passed what the held value's property holds.** Rejected: an object a parameter takes under which
+  a key binds is shared, so the `Link` above, which binds, would be reported.
+- **A parameter's object created from its key alone.** Rejected: an object its key can't create, such as an
+  `Endpoint` with no `Host` key, would make no copy where a copy made as the held value's is exists.
+- **Every getter's exception propagated.** Rejected: one the binder never reads would fail a start the binder binds.
+- A copy from the keys, else from what the keys of the held value's properties give and what they hold, sharing no
+  keyed object, else a report (chosen).
 
 ## Consequences
 
-- One start raises `Map:a:Port` with `0` above, at any depth and in an element, and binds `5`.
-- Before the bind, such a held value's constructor runs once more, with what its properties hold (ADR-1016).
-- A held value of a type with no public constructor or several, whose constructor rejects its own values, or whose
-  copy holds its object under a key, makes its key a mismatch even where every setter takes its value; configuring
-  every constructor parameter's key gives a copy from the keys.
+- One start raises `Map:a:Port` with `0` above, and `Map:a:Guard:Port` with `0` under the `Link` above, at any depth
+  and in an element, and binds `5`.
+- Before the bind, such a held value's constructor runs once more, as does the constructor of each object copied for
+  it (ADR-1016).
+- A held value of a type with no public constructor or several, whose constructor rejects what the copy passes it,
+  whose copy holds its object under a key, such as one an initializer shares, or whose getter with no public setter
+  and no key throws, makes its key a mismatch even where every setter takes its value.
 - A setter that changes an object the copy received from the held value changes the held value before the bind.
 - Smell: a dictionary initialized with a value a factory method makes, configured with keys under that value.
 
