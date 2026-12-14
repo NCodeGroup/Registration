@@ -19,14 +19,14 @@ The configuration binder ignores a key that maps to no property, so a misspelled
 
 ## A key no property takes
 
-A key at any depth that maps to no property throws `InvalidOperationException`, and so do a value its property's type can't take, such as `five` for an `int`, a value where the property's type is bound from child keys, and a value for a property with no setter. Keys match properties ignoring case, by a property's `[ConfigurationKeyName]` where it has one, in lists, arrays and dictionaries and in types bound through their constructor too. One exception lists every such key in the section, each by its full path with the reason, so one start shows them all; it never quotes a value, since a value can be a secret.
+A key at any depth that maps to no property throws `InvalidOperationException`, and so do a value its property's type can't take, such as `five` for an `int`, a value where the property's type is bound from child keys, and a value for a property with no setter. Keys match properties ignoring case, by a property's `[ConfigurationKeyName]` where it has one, in lists, arrays and dictionaries and in types bound through their constructor too. One exception lists every such key in the section, each by its full path with the reason, so one start shows them all. It never quotes a value, since a value can be a secret, and it has no inner exception, so it is safe to log whole, `ToString()` included, as a host does when it fails to start.
 
 ```cs snippet=SiteBindUnknownKey
 ```
 
 ## Lists, arrays, sets and dictionaries
 
-No key of the section is dropped silently: each one takes effect, is listed in the exception, or propagates the exception your own code throws. The binder leaves out an element of a list, array, set or dictionary when binding it throws, so `BindStrictly` binds each element alone first, at any depth, including a collection inside an element. An element whose type can't be created from configuration, such as an interface, an abstract type, a type with no usable constructor, or a type bound through its constructor whose keys miss a parameter without a default, is listed as `<type> can't be created from configuration`. A key of a dictionary keyed by anything but a string, an enum or an integer, and a key of an `ISet<T>` or `IReadOnlySet<T>` of anything but strings or enums, is listed as a key no property takes, since the binder binds none of them. An exception that a setter or constructor throws, of a property or of an element, propagates as the binder raises it, never inside the list.
+No key of the section is dropped silently: each one takes effect, is listed in the exception, or propagates the exception your own code throws. The binder leaves out an element of a list, array, set or dictionary when binding it throws, so `BindStrictly` binds each element alone first, at any depth, including a collection inside an element. An element whose type can't be created from configuration, such as an interface, an abstract type, a type with no usable constructor, or a type bound through its constructor whose keys miss a parameter without a default, is listed as `<type> can't be created from configuration`. A key of a dictionary keyed by anything but a string, an enum or an integer, and a key of an `ISet<T>` or `IReadOnlySet<T>` of anything but strings or enums, is listed as a key no property takes, since the binder binds none of them. An exception that a setter or constructor throws, of a property or of an element, propagates as the binder raises it, never inside the list: it comes from your own code, so what it holds is yours to treat, such as the value an `ArgumentOutOfRangeException` quotes.
 
 ## An absent section
 
@@ -66,5 +66,9 @@ Register options with `AddStrictOptions`, which binds them with `BindStrictly` a
   - *You write* `public List<IHandler> Handlers { get; set; }` and keys under `Mail:Handlers:0`.
   - *What happens:* the binder can't create an `IHandler`, so `BindStrictly` lists `Mail:Handlers:0` as `IHandler can't be created from configuration`.
   - *Write instead:* a list of a type the binder can create, such as `List<HandlerOptions>`.
+- **Quoting the value in your own exception.**
+  - *You write* a setter that throws `new ArgumentOutOfRangeException(nameof(value), value, "Port must be above 0.")`.
+  - *What happens:* `BindStrictly` propagates your exception inside a `TargetInvocationException`, as the binder raises it, and its text ends with `Actual value was 0.`, so a log of the failed start holds the value.
+  - *Write instead:* `new ArgumentOutOfRangeException(nameof(value), "Port must be above 0.")`, which quotes no value.
 
 </Pitfalls>

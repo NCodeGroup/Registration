@@ -21,14 +21,14 @@ A host built with Microsoft.Extensions.Hosting creates every such option as it s
 
 ## Take a reload
 
-A reload of the configuration reaches `IOptionsMonitor<TOptions>` only once the options bind and pass every validator. A reload that doesn't is logged at Error under the category `NCode.Registration.StrictOptions`, `Reload()` doesn't throw, and the options keep their previous values. `IOptions<TOptions>` keeps the values bound at start.
+A reload of the configuration reaches `IOptionsMonitor<TOptions>` only once the options bind and pass every validator. A reload that doesn't is logged at Error under the category `NCode.Registration.StrictOptions`, `Reload()` doesn't throw, and the options keep their previous values. The exception `BindStrictly` throws holds no configuration value, so the log holds none from it; what a validator's message or your own code's exception holds is yours. `IOptions<TOptions>` keeps the values bound at start.
 
 ```cs snippet=SiteStrictReload
 ```
 
 ## A section several options types read
 
-When several options types each bind one child of a parent section, a child that none of them takes binds to nothing. `section.ThrowOnUnknownChildren(allowedKeys)` compares the section's direct children with the keys, ignoring case, and throws one `InvalidOperationException` that lists every other child by its full path, never its value:
+When several options types each bind one child of a parent section, a child that none of them takes binds to nothing. `section.ThrowOnUnknownChildren(allowedKeys)` compares the section's direct children with the keys, ignoring case, and throws one `InvalidOperationException` that lists every other child by its full path, never its value, and has no inner exception, so it is safe to log whole:
 
 ```cs snippet=SiteStrictUnknownChildren
 ```

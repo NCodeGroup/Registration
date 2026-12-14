@@ -13,7 +13,7 @@ namespace NCode.Registration.StrictBinding;
 /// Binds one element of a list, array, set or dictionary alone, as the configuration binder binds each element into
 /// its collection, to find an element that the binder leaves out without raising the exception that binding it threw.
 /// </summary>
-// See ADR-1016 decision 5.
+// See ADR-1016 decision 5 and ADR-1017 decision 3.
 internal static class ConfigurationElementProbe
 {
     /// <summary>
