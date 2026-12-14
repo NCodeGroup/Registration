@@ -21,6 +21,11 @@ element when binding it throws, unless `BinderOptions.ErrorOnUnknownConfiguratio
   type the binder raises an `InvalidOperationException` of its own;
 - an element whose parameterless constructor throws is dropped, while for a property the binder raises an
   `InvalidOperationException` around a `TargetInvocationException`;
+- the binder raises its refusal to create a type, such as an interface, an abstract type, a type with no public
+  constructor or with several public constructors with parameters, or a type bound through its constructor whose
+  keys miss a parameter, as an `InvalidOperationException` that holds no inner exception, while it raises an
+  exception that a setter, a constructor or a type converter threw as it is or inside an `InvalidOperationException`
+  of its own;
 - an element with no child keys and an empty or null value, such as `{}` in a JSON array, is created with its
   constructor, while `ConfigurationBinder.Get` with its type creates nothing for it;
 - an element inside an element binds inside its own collection's `catch`, so binding the outer element raises
@@ -66,10 +71,14 @@ it binds the section.**
    exception the binder dropped: an element with child keys with `ConfigurationBinder.Get` and the element type,
    which binds it as a property, and an element with no child keys into the list again with
    `ErrorOnUnknownConfiguration` set, taking the inner exception, which is the one creating the element raised;
-   with no child key, the option judges no key. An exception that is or holds a `TargetInvocationException`, at
-   any depth of its inner exceptions, comes from code the caller owns and propagates as decision 4 says; any
-   other, or none, makes the element a mismatch as decision 2 says. The finder doesn't bind an element in which
-   it found a mismatch, since binding it raises that mismatch again.
+   with no child key, the option judges no key. An `InvalidOperationException` that holds no inner exception is
+   the binder's refusal to create the element and makes the element a mismatch as decision 2 says. Any other
+   exception propagates unchanged, as decision 4 says for a setter or constructor: the binder raises an exception
+   that code the caller owns threw, such as a setter, a constructor or a type converter, as it is or inside an
+   `InvalidOperationException` of its own. The binder raises an exception for every element it leaves out, so a
+   second bind that raises nothing comes only from code that behaves differently from one bind to the next; that
+   element is a mismatch too, so its key isn't dropped silently. The finder doesn't bind an element in which it
+   found a mismatch, since binding it raises that mismatch again.
 6. Configuration keys match ignoring case, so two keys that differ only in case are one key before the binder
    sees them, and a dictionary binds that key once. Each element binds alone, so an element equal to another by a
    set's comparer, and a key equal to another by a dictionary's comparer, takes effect: the set or dictionary
@@ -80,10 +89,6 @@ it binds the section.**
 8. ADR-1013 decision 1 gains the mismatches of decisions 2 and 3, its decision 2 their reasons, and its decision 4
    covers an element as decision 4 here says; its decision 5's section with no mismatch is one in which every
    element has bound alone. ADR-1013's other decisions hold.
-9. The rule holds in every release that ships this record. Below 1.0.0, a release promises no compatibility with
-   an earlier one
-   ([project-template ADR-0015](project-template/0015-a-pre-release-project-describes-the-product-as-it-is.md)),
-   so it holds with no deprecation.
 
 ## Options considered
 
@@ -116,6 +121,5 @@ it binds the section.**
 - `src/NCode.Registration/StrictBinding/ConfigurationMismatchFinder.cs`,
   `src/NCode.Registration/StrictBinding/ConfigurationElementProbe.cs`.
 - [ADR-1013](1013-bindstrictly-reports-every-mismatch-at-once-by-full-key-path-and-a-failed-reload-keeps-the-previous-options.md),
-  [ADR-1014](1014-the-package-is-aot-compatible-and-only-its-strict-binding-members-require-unreferenced-and-dynamic-code.md),
-  [project-template ADR-0015](project-template/0015-a-pre-release-project-describes-the-product-as-it-is.md).
+  [ADR-1014](1014-the-package-is-aot-compatible-and-only-its-strict-binding-members-require-unreferenced-and-dynamic-code.md).
 - [#55](https://github.com/NCodeGroup/Registration/issues/55).
