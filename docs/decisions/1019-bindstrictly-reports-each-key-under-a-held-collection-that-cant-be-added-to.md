@@ -1,6 +1,6 @@
 # 1019. BindStrictly reports each key under a held collection that can't be added to
 
-- **Status:** Accepted (amended by 1020)
+- **Status:** Accepted (amended by 1020 and 1021)
 - **Date:** 2026-12-14
 - **Deciders:** NCode Group
 - **Amends:** 1018
