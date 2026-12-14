@@ -67,7 +67,7 @@ records are indexed in [project-template/](project-template/README.md).
 
 | ADR | Decision | Status |
 | --- | --- | --- |
-| [1000](1000-the-packages-versions-start-at-0-1-0-and-stay-below-1-0-0-until-a-stable-release.md) | The package's versions start at 0.1.0 and stay below 1.0.0 until a stable release | Accepted (amended by 1015) |
+| [1000](1000-the-packages-versions-start-at-0-1-0-and-stay-below-1-0-0-until-a-stable-release.md) | The package's versions start at 0.1.0 and stay below 1.0.0 until a stable release | Superseded by 1024 |
 | [1001](1001-the-code-arrives-as-a-copy-at-an-ncodegroup-identity-release-tag-without-its-history.md) | The code arrives as a copy at an NCodeGroup/identity release tag, without its history | Accepted |
 | [1002](1002-the-package-is-published-by-publish-yml-through-nuget-org-trusted-publishing.md) | The package is published by publish.yml through nuget.org trusted publishing | Accepted |
 | [1003](1003-the-documentation-site-is-narrative-guides-built-by-ncodegroup-docs-and-served-at-registration-ncode-io.md) | The documentation site is narrative guides built by NCodeGroup/docs and served at registration.ncode.io | Accepted (amended by 1008) |
@@ -91,3 +91,4 @@ records are indexed in [project-template/](project-template/README.md).
 | [1021](1021-bindstrictly-reads-the-value-a-dictionary-holds-under-each-key-as-the-binder-does.md) | BindStrictly reads the value a dictionary holds under each key as the binder does | Accepted (amends 1016, 1019 and 1020; amended by 1022 and 1023) |
 | [1022](1022-bindstrictly-checks-the-keys-under-a-value-a-dictionary-holds-on-a-copy-and-reports-a-value-it-cant-copy.md) | BindStrictly checks the keys under a value a dictionary holds on a copy, and reports a value it can't copy | Accepted (amends 1013 and 1021) |
 | [1023](1023-bindstrictly-binds-a-keys-child-keys-by-its-objects-properties-and-its-value-by-conversion-whatever-its-type.md) | BindStrictly binds a key's child keys by its object's properties and its value by conversion, whatever its type | Accepted (amends 1013, 1018, 1020 and 1021) |
+| [1024](1024-v1-0-0-is-the-first-stable-release-and-every-compatibility-rule-binds-from-its-tag.md) | v1.0.0 is the first stable release, and every compatibility rule binds from its tag | Accepted (supersedes 1000) |
