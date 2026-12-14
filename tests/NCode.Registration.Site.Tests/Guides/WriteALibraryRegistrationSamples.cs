@@ -45,13 +45,6 @@ public static class StoreLibraryRegistration
 
 // end-snippet
 
-public interface IAuditSink
-{
-    string Name { get; }
-}
-
-public sealed record AuditSink(string Name) : IAuditSink;
-
 public sealed class FileAuditSink : IAuditSink
 {
     public string Name => "file";
