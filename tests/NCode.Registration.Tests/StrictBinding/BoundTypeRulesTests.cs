@@ -121,6 +121,7 @@ public sealed class BoundTypeRulesTests
     [InlineData(typeof(byte[]))]
     [InlineData(typeof(Uri))]
     [InlineData(typeof(DayOfWeek))]
+    [InlineData(typeof(ConvertibleRecord))]
     public void IsBoundFromValue_WhenBinderConvertsAValueToType_ReturnsTrue(Type type)
     {
         var isBoundFromValue = BoundTypeRules.IsBoundFromValue(type);
