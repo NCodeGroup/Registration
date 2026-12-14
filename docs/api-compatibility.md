@@ -58,7 +58,7 @@ To silence it anyway, add this to `Directory.Build.props` after the import, with
 
 ## The package's dependency floor
 
-The package depends on the `Microsoft.Extensions.*` packages at the patch release `Directory.Packages.props` pins: the newest patch of the target framework's release band that the tests ran against. A consumer that pins an older patch of that band restores with NU1605, a package downgrade that is an error under warnings as errors, until it raises its pin to that patch; a consumer that pins nothing restores the floor. The floor moves with the band's patch releases, which Dependabot proposes, and a raise of it is named in the notes of the release that ships it.
+The package depends on the `Microsoft.Extensions.*` packages at the patch release `Directory.Packages.props` pins, a patch of the target framework's release band that the tests ran against. A consumer that pins an older patch of that band fails to restore with NU1605, a package downgrade that NuGet reports as an error by default, until it raises its pin to that patch; a consumer that pins nothing restores the floor. Dependabot proposes each newer patch of the band, and merging its pull request moves the floor.
 
 ## Hand-editing PublicAPI files
 
