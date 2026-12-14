@@ -10,8 +10,8 @@ namespace NCode.Registration.StrictBinding;
 /// <summary>
 /// Creates the copy of a value a dictionary holds that the mismatch finder binds the value's keys onto, to raise an
 /// exception the configuration binder drops: from its constructor's keys, as the binder creates an object, else with
-/// its only public constructor from what the held value's properties hold, and never one that holds an object of the
-/// held value's under which a key binds.
+/// its only public constructor from what the keys of the held value's properties give, or what they hold, and never
+/// one that holds an object of the held value's under which a key binds.
 /// </summary>
 // See ADR-1022.
 internal static class HeldValueCopy
@@ -29,7 +29,7 @@ internal static class HeldValueCopy
     public static object? Create(IConfigurationSection section, object held)
     {
         var type = held.GetType();
-        var copy = ConfigurationElementProbe.Create(section, type) ?? CreateFromHeld(held);
+        var copy = ConfigurationElementProbe.Create(section, type) ?? CreateFromHeld(section, held);
         if (copy is null || SharesKeyedObject(section, held, copy))
         {
             return null;
@@ -39,18 +39,20 @@ internal static class HeldValueCopy
     }
 
     /// <summary>
-    /// Creates a copy with the held value's type's only public constructor, passing each parameter what the held
-    /// value's property of the parameter's name holds.
+    /// Creates a copy with the held value's type's only public constructor, passing each parameter what
+    /// <see cref="CreateArgument" /> creates from the key of the held value's property of the parameter's name.
     /// </summary>
+    /// <param name="section">The configuration section of the dictionary's key.</param>
     /// <param name="held">The value the dictionary holds.</param>
     /// <returns>
     /// The copy; <see langword="null" /> when the type has no public constructor or several, a parameter has no
-    /// property of its name whose type it takes, or the constructor throws.
+    /// property of its name whose type it takes, a getter the binder never reads throws, or the constructor throws.
     /// </returns>
-    /// <exception cref="TargetInvocationException">A getter of the held value threw.</exception>
+    /// <exception cref="TargetInvocationException">A getter that the binder reads too threw.</exception>
     // See ADR-1022 decision 1.
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
-    private static object? CreateFromHeld(object held)
+    [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
+    private static object? CreateFromHeld(IConfigurationSection section, object held)
     {
         var type = held.GetType();
         var constructors = type.GetConstructors(BindingFlags.Public | BindingFlags.Instance);
@@ -73,7 +75,20 @@ internal static class HeldValueCopy
                 return null;
             }
 
-            arguments[index] = property.GetValue(held);
+            var keyName = ConfigurationMemberMap.GetKey(property);
+            var key = section.GetSection(keyName);
+            try
+            {
+                arguments[index] = CreateArgument(key, property, held);
+            }
+            // The binder reads the getter of a property whose key has child keys, or that has a public setter, so
+            // that getter's exception propagates.
+            catch (TargetInvocationException)
+                when (!key.GetChildren().Any() && property.SetMethod is not { IsPublic: true })
+            {
+                // The binder never reads this getter, so its exception is dropped, and no copy is made.
+                return null;
+            }
         }
 
         try
@@ -113,6 +128,51 @@ internal static class HeldValueCopy
         }
 
         return property;
+    }
+
+    /// <summary>
+    /// Creates what a constructor parameter takes from the key of the held value's property that it takes, as the
+    /// binder binds that key onto the property: for child keys, a copy of the object the property holds, made as the
+    /// held value's is, so the keys bind onto an object of the copy's own; for a value, the value converted to the
+    /// property's type; without the key, what the property holds.
+    /// </summary>
+    /// <param name="key">The configuration section of the property's key.</param>
+    /// <param name="property">The held value's property that the parameter takes.</param>
+    /// <param name="held">The value the dictionary holds.</param>
+    /// <returns>
+    /// What the parameter takes; for child keys, <see langword="null" /> when the property holds no object, which the
+    /// binder creates on the copy as on the held value, and the object itself when it can't be copied, which
+    /// <see cref="SharesKeyedObject" /> finds.
+    /// </returns>
+    /// <exception cref="TargetInvocationException">The property's getter threw.</exception>
+    // See ADR-1022 decision 1.
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
+    [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
+    private static object? CreateArgument(
+        IConfigurationSection key,
+        PropertyInfo property,
+        object held
+    )
+    {
+        if (key.GetChildren().Any())
+        {
+            var heldValue = property.GetValue(held);
+            if (heldValue is null)
+            {
+                // The binder creates an object for the keys when it binds the copy, as it does on the held value.
+                return null;
+            }
+
+            return Create(key, heldValue) ?? heldValue;
+        }
+
+        if (key.Value is not null)
+        {
+            // The binder sets the property to the converted value without reading its getter.
+            return key.Get(property.PropertyType);
+        }
+
+        return property.GetValue(held);
     }
 
     /// <summary>
