@@ -50,4 +50,32 @@ internal sealed class ReadOnlyEntryOptions
     /// </summary>
     public IReadOnlyDictionary<string, SizeRecord> Copied { get; set; } =
         new Dictionary<string, SizeRecord>(StringComparer.OrdinalIgnoreCase) { ["A"] = new(1) };
+
+    /// <summary>
+    /// Gets or sets the objects, a read-only dictionary held as a dictionary of objects that holds a circle under a,
+    /// which the binder binds the child keys of a onto, and to which it assigns the value of a through the indexer.
+    /// </summary>
+    public IDictionary<string, object> Objects { get; set; } =
+        new Dictionary<string, object> { ["a"] = new CircleShape() }.AsReadOnly();
+
+    /// <summary>
+    /// Gets or sets the names, a read-only dictionary held as a dictionary of strings that holds a string under a, to
+    /// which the binder assigns the value of a through the indexer.
+    /// </summary>
+    public IDictionary<string, string> Names { get; set; } =
+        new Dictionary<string, string> { ["a"] = "x" }.AsReadOnly();
+
+    /// <summary>
+    /// Gets or sets the arrays, a read-only dictionary held as a dictionary of arrays that holds an array under a,
+    /// which the binder copies and assigns through the indexer.
+    /// </summary>
+    public IDictionary<string, int[]> Arrays { get; set; } =
+        new Dictionary<string, int[]> { ["a"] = [1] }.AsReadOnly();
+
+    /// <summary>
+    /// Gets or sets the read-only lists, a read-only dictionary held as a dictionary of read-only lists that holds a
+    /// list under a, which the binder copies and assigns through the indexer.
+    /// </summary>
+    public IDictionary<string, IReadOnlyList<int>> Lists { get; set; } =
+        new Dictionary<string, IReadOnlyList<int>> { ["a"] = [1] }.AsReadOnly();
 }

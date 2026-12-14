@@ -906,6 +906,7 @@ public sealed class ConfigurationMismatchFinderTests
     [InlineData("Sample:Declared:a:Radius")]
     [InlineData("Sample:Shared:a:Radius")]
     [InlineData("Sample:Copied:a:Size")]
+    [InlineData("Sample:Objects:a:Radius")]
     public void Find_WhenReadOnlyOrCopiedDictionaryTakesTheKey_ReturnsNone(string key)
     {
         var data = new Dictionary<string, string?> { [key] = "5" };
@@ -951,6 +952,26 @@ public sealed class ConfigurationMismatchFinderTests
         "Sample:Frozen:a:Count",
         "Sample:Frozen:a",
         "no property of FrozenDictionary<String, CounterStruct> takes this key"
+    )]
+    [InlineData(
+        "Sample:Objects:a",
+        "Sample:Objects:a",
+        "the held ReadOnlyDictionary<String, Object> can't be added to"
+    )]
+    [InlineData(
+        "Sample:Names:a",
+        "Sample:Names:a",
+        "the held ReadOnlyDictionary<String, String> can't be added to"
+    )]
+    [InlineData(
+        "Sample:Arrays:a:0",
+        "Sample:Arrays:a",
+        "the held ReadOnlyDictionary<String, Int32[]> can't be added to"
+    )]
+    [InlineData(
+        "Sample:Lists:a:0",
+        "Sample:Lists:a",
+        "the held ReadOnlyDictionary<String, IReadOnlyList<Int32>> can't be added to"
     )]
     public void Find_WhenReadOnlyDictionaryCannotKeepTheValue_ReturnsTheKey(
         string key,
