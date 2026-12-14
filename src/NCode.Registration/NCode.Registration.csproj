@@ -3,6 +3,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <Description>Dependency injection registration for .NET that proves each library's prerequisites at compile time: every AddLibrary() returns a marker builder that the libraries it needs extend, plus strict configuration binding.</Description>
     <PackageTags>dependency-injection registration builder marker configuration binding</PackageTags>
+    <!-- Trim, single-file and AOT analyzers at every build, and the package marked trimmable (ADR-1014). -->
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 
   <ItemGroup>
