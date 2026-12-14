@@ -26,19 +26,20 @@ public static class StrictConfigurationBindingExtensions
         /// type can't take, each named by its full configuration path, so that no key is dropped silently. Each
         /// element of a list, array, set or dictionary is bound alone first, since the binder leaves out an element
         /// that it can't bind, and so is each property that holds no value and whose type the binder can refuse to
-        /// create. An absent section binds nothing.
+        /// create. The keys under an object that a property holds bind to that object's own properties, since the
+        /// binder never calls its constructor. An absent section binds nothing.
         /// </summary>
         /// <param name="instance">The object to bind the section onto.</param>
         /// <exception cref="InvalidOperationException">
         /// The section contains a key that maps to no property, a value that cannot be converted to its property's
         /// type, a value where its property's type is bound from child keys, a value for a property with no
-        /// setter, child keys for a property with no setter that holds no object, a key of a collection that the
-        /// binder adds no key to, or a property, or an element of a list, array, set or dictionary, whose type
-        /// can't be created from configuration. The message lists each such key by its full configuration path
-        /// with the reason, and never its value. This exception has no inner exception, so no configuration value
-        /// reaches its <see cref="Exception.ToString"/>. The instance's state after the exception is unspecified.
-        /// A parameterless constructor of a property's or an element's type that throws instead raises the
-        /// binder's own exception, which names the type and no value, around a
+        /// setter, child keys for a property with no setter that holds no object or whose type is a value type, a
+        /// key of a collection that the binder adds no key to, or a property, or an element of a list, array, set
+        /// or dictionary, whose type can't be created from configuration. The message lists each such key by its
+        /// full configuration path with the reason, and never its value. This exception has no inner exception, so
+        /// no configuration value reaches its <see cref="Exception.ToString"/>. The instance's state after the
+        /// exception is unspecified. A parameterless constructor of a property's or an element's type that throws
+        /// instead raises the binder's own exception, which names the type and no value, around a
         /// <see cref="TargetInvocationException"/> that holds the constructor's exception.
         /// </exception>
         /// <exception cref="TargetInvocationException">

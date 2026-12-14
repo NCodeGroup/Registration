@@ -682,6 +682,40 @@ public sealed class StrictConfigurationBindingExtensionsTests
     }
 
     [Fact]
+    public void BindStrictly_WhenPropertyHoldsAnObject_ListsAKeyForItsPropertyWithNoSetter()
+    {
+        var section = CreateSection(new Dictionary<string, string?> { ["Sample:Held:Size"] = "5" });
+        var required = new SizeRecord(1);
+        var instance = new HeldRecordOptions { Required = required };
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(instance)
+        );
+
+        string[] expectedLines =
+        [
+            "The configuration section 'Sample' does not match HeldRecordOptions:",
+            "- 'Sample:Held:Size': Size has no setter",
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenPropertyHoldsNoObject_BindsTheConstructorParameter()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:Missing:Size"] = "5" }
+        );
+        var required = new SizeRecord(1);
+        var instance = new HeldRecordOptions { Required = required };
+
+        section.BindStrictly(instance);
+
+        Assert.Equal(5, instance.Missing?.Size);
+    }
+
+    [Fact]
     public void BindStrictly_WhenPropertyConstructorThrows_PropagatesTheConstructorException()
     {
         var section = CreateSection(
