@@ -42,7 +42,7 @@ suppresses no trim or AOT warning
 
 ## Documentation
 
-The site at <https://registration.ncode.io/> is built from `site/` by NCodeGroup/docs' toolchain through
+The site at <https://registration.ncode.io/> is built from `docs/site/` by NCodeGroup/docs' toolchain through
 `build/site.mjs`
 ([ADR-1003](decisions/1003-the-documentation-site-is-narrative-guides-built-by-ncodegroup-docs-and-served-at-registration-ncode-io.md),
 [ADR-1008](decisions/1008-the-repository-holds-a-copy-of-the-docs-toolchains-launcher-as-build-site-mjs.md)). Every C#
