@@ -131,7 +131,7 @@ services
 
 ### Binding configuration strictly
 
-`section.BindStrictly(instance)` binds an `IConfigurationSection` strictly: every key at any depth that maps to no property, whose value its property's type can't take, whose value stands where child keys are expected, or whose value is for a property with no setter, is listed in one `InvalidOperationException` by its full path, such as `Greeting:Items:0:Bad`, with the reason and never the value, and an absent section binds nothing. Register options with `AddStrictOptions`, as the quick start does, so the error stops the host as it starts.
+`section.BindStrictly(instance)` binds an `IConfigurationSection` strictly: every key at any depth that maps to no property, whose value its property's type can't take, whose value stands where child keys are expected, whose value is for a property with no setter, or that is an element of a list, array, set or dictionary whose type can't be created from configuration, is listed in one `InvalidOperationException` by its full path, such as `Greeting:Items:0:Bad`, with the reason and never the value, and an absent section binds nothing; an exception that a setter or constructor throws, of a property or of an element, propagates as the binder raises it. Register options with `AddStrictOptions`, as the quick start does, so the error stops the host as it starts.
 
 ### Registering strictly bound options
 
