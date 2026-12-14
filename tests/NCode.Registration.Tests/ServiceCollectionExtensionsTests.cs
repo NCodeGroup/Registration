@@ -644,6 +644,26 @@ public sealed partial class ServiceCollectionExtensionsTests
     }
 
     [Fact]
+    public async Task AddStrictOptions_WhenAValueCannotBeConverted_StopsTheHostWithoutTheValue()
+    {
+        var settings = new HostApplicationBuilderSettings();
+        var builder = Host.CreateEmptyApplicationBuilder(settings);
+        var data = new Dictionary<string, string?> { ["Strict:Port"] = "secret-port" };
+        builder.Configuration.AddInMemoryCollection(data);
+        var section = builder.Configuration.GetSection("Strict");
+        builder.Services.AddStrictOptions<StrictOptions>(section);
+        using var host = builder.Build();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            host.StartAsync(cancellationToken)
+        );
+
+        var text = exception.ToString();
+        Assert.DoesNotContain("secret-port", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task AddStrictOptions_WhenTheReloadBinds_ReachesTheOptionsMonitor()
     {
         var configuration = CreateOptionsConfiguration(new() { ["Strict:Name"] = "acme" });
@@ -684,6 +704,29 @@ public sealed partial class ServiceCollectionExtensionsTests
         Assert.Equal("NCode.Registration.StrictOptions", record.Category);
         Assert.Equal(EventIds.StrictOptionsReloadFailed, record.Id.Id);
         Assert.IsType<InvalidOperationException>(record.Exception);
+    }
+
+    [Fact]
+    public async Task AddStrictOptions_WhenTheReloadedValueCannotBeConverted_LogsTheFailureWithoutTheValue()
+    {
+        var configuration = CreateOptionsConfiguration(new() { ["Strict:Name"] = "acme" });
+        var section = configuration.GetSection("Strict");
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddLogging(logging => logging.AddFakeLogging());
+        serviceCollection.AddStrictOptions<StrictOptions>(section);
+        await using var serviceProvider = BuildServiceProvider(serviceCollection);
+        // Resolving the monitor creates the change token source, which follows the configuration's reloads.
+        _ = serviceProvider.GetRequiredService<IOptionsMonitor<StrictOptions>>();
+        var collector = serviceProvider.GetFakeLogCollector();
+
+        configuration["Strict:Port"] = "secret-port";
+        configuration.Reload();
+
+        var records = collector.GetSnapshot();
+        var record = Assert.Single(records);
+        var exception = Assert.IsType<InvalidOperationException>(record.Exception);
+        var text = exception.ToString();
+        Assert.DoesNotContain("secret-port", text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -894,6 +937,8 @@ public sealed partial class ServiceCollectionExtensionsTests
     private sealed class StrictOptions
     {
         public string Name { get; set; } = "";
+
+        public int Port { get; set; }
     }
 
     private sealed class StrictOptionsValidator : IValidateOptions<StrictOptions>
