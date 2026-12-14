@@ -273,6 +273,39 @@ public sealed class ConfigurationMismatchFinderTests
         Assert.Empty(mismatches);
     }
 
+    [Theory]
+    [InlineData("Sample:Held:Color")]
+    [InlineData("Sample:Nested:Held:Color")]
+    [InlineData("Sample:Missing:Held:Color")]
+    [InlineData("Sample:FixedShape:Color")]
+    [InlineData("Sample:BaseHeld:Extra")]
+    [InlineData("Sample:ObjectHeld:Color")]
+    public void Find_WhenPropertyHoldsAValueOfADerivedType_ReturnsNone(string key)
+    {
+        var section = CreateSection(new Dictionary<string, string?> { [key] = "red" });
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, new PropertyOptions());
+
+        Assert.Empty(mismatches);
+    }
+
+    [Fact]
+    public void Find_WhenPropertyHoldsAValueOfADerivedType_ReturnsAKeyItsTypeDoesNotTake()
+    {
+        var section = CreateSection(new Dictionary<string, string?> { ["Sample:Held:Bad"] = "1" });
+
+        var mismatches = ConfigurationMismatchFinder.Find(section, new PropertyOptions());
+
+        var mismatch = Assert.Single(mismatches);
+        Assert.Equal(
+            new ConfigurationMismatch(
+                "Sample:Held:Bad",
+                "no property of CircleShape takes this key"
+            ),
+            mismatch
+        );
+    }
+
     [Fact]
     public void Find_WhenPropertyTypeIsBoundThroughItsConstructor_ReturnsNone()
     {
@@ -441,6 +474,12 @@ public sealed class ConfigurationMismatchFinderTests
         public ShapeStruct Plain { get; set; }
 
         public ShapeStruct? Optional { get; set; }
+
+        public ShapeBase BaseHeld { get; set; } = new DerivedShape();
+
+        public IShape FixedShape { get; } = new CircleShape();
+
+        public object? ObjectHeld { get; set; } = new CircleShape();
     }
 
     private struct ShapeStruct
@@ -470,6 +509,13 @@ public sealed class ConfigurationMismatchFinderTests
     private sealed class CircleShape : IShape
     {
         public int Radius { get; set; }
+
+        public string? Color { get; set; }
+    }
+
+    private sealed class DerivedShape : ShapeBase
+    {
+        public string? Extra { get; set; }
     }
 
     private sealed record ShapeWrapper(int Size)

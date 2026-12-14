@@ -648,6 +648,20 @@ public sealed class StrictConfigurationBindingExtensionsTests
     }
 
     [Fact]
+    public void BindStrictly_WhenPropertyHoldsAValueOfADerivedType_BindsTheKeyItsTypeTakes()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:Holder:Held:Color"] = "red" }
+        );
+        var instance = new SampleOptions();
+
+        section.BindStrictly(instance);
+
+        var circle = Assert.IsType<CircleShape>(instance.Holder.Held);
+        Assert.Equal("red", circle.Color);
+    }
+
+    [Fact]
     public void BindStrictly_WhenPropertyWithNoSetterHoldsNoObject_ListsTheProperty()
     {
         var section = CreateSection(
@@ -891,6 +905,8 @@ public sealed class StrictConfigurationBindingExtensionsTests
     private sealed class CircleShape : IShape
     {
         public int Radius { get; set; }
+
+        public string? Color { get; set; }
     }
 
     private sealed class ShapeHolder

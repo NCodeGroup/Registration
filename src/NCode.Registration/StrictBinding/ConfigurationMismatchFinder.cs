@@ -83,6 +83,23 @@ internal class ConfigurationMismatchFinder
         && section.GetChildren().Any();
 
     /// <summary>
+    /// Gets the type the binder binds a section's child keys by: the type of the object that the section's property
+    /// holds before the bind, since the binder binds onto a held object by its own type, else the section's type.
+    /// </summary>
+    /// <param name="type">The type the section binds to.</param>
+    /// <param name="target">The object the binder binds the section's child keys onto.</param>
+    /// <returns>
+    /// The type of the held object; <paramref name="type"/> when the property holds none or the finder can't tell.
+    /// </returns>
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
+    [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
+    private static Type FindBoundType(Type type, BindingTarget target)
+    {
+        var held = target.HoldsValue == true ? target.Instance : null;
+        return held?.GetType() ?? type;
+    }
+
+    /// <summary>
     /// Gets or sets the mismatches found so far, in the order they were found; null until the first one, since a
     /// section that matches has none.
     /// </summary>
@@ -144,15 +161,16 @@ internal class ConfigurationMismatchFinder
             return;
         }
 
-        if (BoundTypeRules.TryGetElementType(type, out var elementType))
+        var boundType = FindBoundType(type, target);
+        if (BoundTypeRules.TryGetElementType(boundType, out var elementType))
         {
-            FindInElements(children, type, elementType);
+            FindInElements(children, boundType, elementType);
             return;
         }
 
-        if (isBoundFromValue)
+        if (BoundTypeRules.IsBoundFromValue(boundType))
         {
-            var typeName = ConfigurationMismatchMessage.TypeName(type);
+            var typeName = ConfigurationMismatchMessage.TypeName(boundType);
             foreach (var child in children)
             {
                 var reason = UnknownKeyReason(typeName);
@@ -162,7 +180,7 @@ internal class ConfigurationMismatchFinder
             return;
         }
 
-        FindInMembers(children, type, target);
+        FindInMembers(children, boundType, target);
     }
 
     /// <summary>
