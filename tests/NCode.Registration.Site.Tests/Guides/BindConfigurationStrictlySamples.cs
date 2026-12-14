@@ -126,10 +126,7 @@ public sealed class BindConfigurationStrictlySamples
         // begin-snippet: SiteBindOnStart
         var mailSection = configuration.GetSection("Mail");
 
-        services
-            .AddOptions<MailOptions>()
-            .Configure(options => mailSection.BindStrictly(options))
-            .ValidateOnStart();
+        services.AddStrictOptions<MailOptions>(mailSection);
         // end-snippet
 
         var providerOptions = new ServiceProviderOptions

@@ -36,10 +36,7 @@ public static class GreetingLibraryRegistration
     {
         public IServiceBuilder<GreetingLibrary> AddGreetingLibrary(IConfigurationSection section)
         {
-            builder
-                .ServiceCollection.AddOptions<GreetingOptions>()
-                .Configure(options => section.BindStrictly(options))
-                .ValidateOnStart();
+            builder.ServiceCollection.AddStrictOptions<GreetingOptions>(section);
             return builder.NewBuilder<GreetingLibrary>();
         }
     }

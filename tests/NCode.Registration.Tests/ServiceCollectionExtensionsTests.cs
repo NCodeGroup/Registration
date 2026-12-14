@@ -1,7 +1,12 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using NCode.Registration.Logging;
 using Xunit;
 
 namespace NCode.Registration.Tests;
@@ -564,6 +569,279 @@ public sealed class ServiceCollectionExtensionsTests
 
     #endregion
 
+    #region AddStrictOptions Tests
+
+    [Fact]
+    public void AddStrictOptions_WhenServiceCollectionIsNull_Throws()
+    {
+        var section = CreateOptionsConfiguration([]).GetSection("Strict");
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            ServiceCollectionExtensions.AddStrictOptions<StrictOptions>(null!, section)
+        );
+
+        Assert.Equal("serviceCollection", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddStrictOptions_WhenNamedAndServiceCollectionIsNull_Throws()
+    {
+        var section = CreateOptionsConfiguration([]).GetSection("Strict");
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            ServiceCollectionExtensions.AddStrictOptions<StrictOptions>(null!, "orders", section)
+        );
+
+        Assert.Equal("serviceCollection", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddStrictOptions_WhenNameIsNull_Throws()
+    {
+        var serviceCollection = new ServiceCollection();
+        var section = CreateOptionsConfiguration([]).GetSection("Strict");
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            serviceCollection.AddStrictOptions<StrictOptions>(null!, section)
+        );
+
+        Assert.Equal("name", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddStrictOptions_WhenSectionIsNull_Throws()
+    {
+        var serviceCollection = new ServiceCollection();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            serviceCollection.AddStrictOptions<StrictOptions>("orders", null!)
+        );
+
+        Assert.Equal("section", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task AddStrictOptions_WhenAKeyMapsToNothing_StopsTheHostAtStart()
+    {
+        var settings = new HostApplicationBuilderSettings();
+        var builder = Host.CreateEmptyApplicationBuilder(settings);
+        var data = new Dictionary<string, string?> { ["Strict:Nmae"] = "acme" };
+        builder.Configuration.AddInMemoryCollection(data);
+        var section = builder.Configuration.GetSection("Strict");
+        builder.Services.AddStrictOptions<StrictOptions>(section);
+        using var host = builder.Build();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            host.StartAsync(cancellationToken)
+        );
+
+        Assert.Contains(
+            "- 'Strict:Nmae': no property of StrictOptions takes this key",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public async Task AddStrictOptions_WhenTheReloadBinds_ReachesTheOptionsMonitor()
+    {
+        var configuration = CreateOptionsConfiguration(new() { ["Strict:Name"] = "acme" });
+        var section = configuration.GetSection("Strict");
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddStrictOptions<StrictOptions>(section);
+        await using var serviceProvider = BuildServiceProvider(serviceCollection);
+        var monitor = serviceProvider.GetRequiredService<IOptionsMonitor<StrictOptions>>();
+        var before = monitor.CurrentValue;
+
+        configuration["Strict:Name"] = "contoso";
+        configuration.Reload();
+
+        var after = monitor.CurrentValue;
+        Assert.Equal("acme", before.Name);
+        Assert.Equal("contoso", after.Name);
+    }
+
+    [Fact]
+    public async Task AddStrictOptions_WhenTheReloadDoesNotBind_LogsTheFailureAtError()
+    {
+        var configuration = CreateOptionsConfiguration(new() { ["Strict:Name"] = "acme" });
+        var section = configuration.GetSection("Strict");
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddLogging(logging => logging.AddFakeLogging());
+        serviceCollection.AddStrictOptions<StrictOptions>(section);
+        await using var serviceProvider = BuildServiceProvider(serviceCollection);
+        // Resolving the monitor creates the change token source, which follows the configuration's reloads.
+        _ = serviceProvider.GetRequiredService<IOptionsMonitor<StrictOptions>>();
+        var collector = serviceProvider.GetFakeLogCollector();
+
+        configuration["Strict:Nmae"] = "contoso";
+        configuration.Reload();
+
+        var records = collector.GetSnapshot();
+        var record = Assert.Single(records);
+        Assert.Equal(LogLevel.Error, record.Level);
+        Assert.Equal("NCode.Registration.StrictOptions", record.Category);
+        Assert.Equal(EventIds.StrictOptionsReloadFailed, record.Id.Id);
+        Assert.IsType<InvalidOperationException>(record.Exception);
+    }
+
+    [Fact]
+    public async Task AddStrictOptions_WhenTheReloadDoesNotBindWithoutLogging_KeepsThePreviousValues()
+    {
+        var configuration = CreateOptionsConfiguration(new() { ["Strict:Name"] = "acme" });
+        var section = configuration.GetSection("Strict");
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddStrictOptions<StrictOptions>(section);
+        await using var serviceProvider = BuildServiceProvider(serviceCollection);
+        var monitor = serviceProvider.GetRequiredService<IOptionsMonitor<StrictOptions>>();
+        var before = monitor.CurrentValue;
+        var loggerFactory = serviceProvider.GetService<ILoggerFactory>();
+        Assert.Null(loggerFactory);
+
+        configuration["Strict:Nmae"] = "contoso";
+        configuration.Reload();
+
+        var after = monitor.CurrentValue;
+        Assert.Same(before, after);
+    }
+
+    [Fact]
+    public async Task AddStrictOptions_WhenTheReloadFailsAValidator_KeepsThePreviousValues()
+    {
+        var configuration = CreateOptionsConfiguration(new() { ["Strict:Name"] = "acme" });
+        var section = configuration.GetSection("Strict");
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddStrictOptions<StrictOptions>(section);
+        serviceCollection.AddOptionsValidator<StrictOptions, StrictOptionsValidator>();
+        await using var serviceProvider = BuildServiceProvider(serviceCollection);
+        var monitor = serviceProvider.GetRequiredService<IOptionsMonitor<StrictOptions>>();
+        var before = monitor.CurrentValue;
+
+        configuration["Strict:Name"] = "";
+        configuration.Reload();
+
+        var after = monitor.CurrentValue;
+        Assert.Same(before, after);
+    }
+
+    [Fact]
+    public void AddStrictOptions_WhenNamed_ReturnsTheBuilderForTheName()
+    {
+        var section = CreateOptionsConfiguration([]).GetSection("Strict");
+        var serviceCollection = new ServiceCollection();
+
+        var optionsBuilder = serviceCollection.AddStrictOptions<StrictOptions>("orders", section);
+
+        Assert.Equal("orders", optionsBuilder.Name);
+    }
+
+    [Fact]
+    public async Task AddStrictOptions_WhenNamed_BindsTheNamedOptions()
+    {
+        var configuration = CreateOptionsConfiguration(new() { ["Strict:Name"] = "acme" });
+        var section = configuration.GetSection("Strict");
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddStrictOptions<StrictOptions>("orders", section);
+        await using var serviceProvider = BuildServiceProvider(serviceCollection);
+        var monitor = serviceProvider.GetRequiredService<IOptionsMonitor<StrictOptions>>();
+
+        var options = monitor.Get("orders");
+
+        Assert.Equal("acme", options.Name);
+    }
+
+    [Fact]
+    public async Task AddStrictOptions_WhenNamed_LeavesTheDefaultNameUnbound()
+    {
+        var configuration = CreateOptionsConfiguration(new() { ["Strict:Name"] = "acme" });
+        var section = configuration.GetSection("Strict");
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddStrictOptions<StrictOptions>("orders", section);
+        await using var serviceProvider = BuildServiceProvider(serviceCollection);
+        var monitor = serviceProvider.GetRequiredService<IOptionsMonitor<StrictOptions>>();
+
+        var options = monitor.Get(Options.DefaultName);
+
+        Assert.Equal("", options.Name);
+    }
+
+    [Fact]
+    public async Task AddStrictOptions_WhenNamed_ReloadsTheNamedOptions()
+    {
+        var configuration = CreateOptionsConfiguration(new() { ["Strict:Name"] = "acme" });
+        var section = configuration.GetSection("Strict");
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddStrictOptions<StrictOptions>("orders", section);
+        await using var serviceProvider = BuildServiceProvider(serviceCollection);
+        var monitor = serviceProvider.GetRequiredService<IOptionsMonitor<StrictOptions>>();
+        // Caches the named options, so only a reload that reaches the monitor changes them.
+        _ = monitor.Get("orders");
+
+        configuration["Strict:Name"] = "contoso";
+        configuration.Reload();
+
+        var after = monitor.Get("orders");
+        Assert.Equal("contoso", after.Name);
+    }
+
+    #endregion
+
+    #region AddOptionsValidator Tests
+
+    [Fact]
+    public void AddOptionsValidator_WhenServiceCollectionIsNull_Throws()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            ServiceCollectionExtensions.AddOptionsValidator<StrictOptions, StrictOptionsValidator>(
+                null!
+            )
+        );
+
+        Assert.Equal("serviceCollection", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddOptionsValidator_WhenCalledTwice_RegistersTheValidatorOnce()
+    {
+        var serviceCollection = new ServiceCollection();
+
+        serviceCollection.AddOptionsValidator<StrictOptions, StrictOptionsValidator>();
+        serviceCollection.AddOptionsValidator<StrictOptions, StrictOptionsValidator>();
+
+        var descriptor = Assert.Single(serviceCollection);
+        Assert.Equal(typeof(IValidateOptions<StrictOptions>), descriptor.ServiceType);
+        Assert.Equal(typeof(StrictOptionsValidator), descriptor.ImplementationType);
+        Assert.Equal(ServiceLifetime.Singleton, descriptor.Lifetime);
+    }
+
+    [Fact]
+    public async Task AddOptionsValidator_WhenTheOptionsFailTheValidator_FailsTheStartupValidation()
+    {
+        var section = CreateOptionsConfiguration([]).GetSection("Strict");
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddStrictOptions<StrictOptions>(section);
+        serviceCollection.AddOptionsValidator<StrictOptions, StrictOptionsValidator>();
+        await using var serviceProvider = BuildServiceProvider(serviceCollection);
+        var validator = serviceProvider.GetRequiredService<IStartupValidator>();
+
+        var exception = Assert.Throws<OptionsValidationException>(validator.Validate);
+
+        Assert.Equal(["Name is required."], exception.Failures);
+    }
+
+    #endregion
+
+    private static IConfigurationRoot CreateOptionsConfiguration(
+        Dictionary<string, string?> data
+    ) => new ConfigurationBuilder().AddInMemoryCollection(data).Build();
+
+    private static ServiceProvider BuildServiceProvider(IServiceCollection serviceCollection)
+    {
+        var options = new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true };
+        return serviceCollection.BuildServiceProvider(options);
+    }
+
     private static IServiceCollection TryAddEnumerableOfLifetime<TService, TImplementation>(
         IServiceCollection serviceCollection,
         ServiceLifetime lifetime
@@ -612,6 +890,19 @@ public sealed class ServiceCollectionExtensionsTests
         };
 
     private readonly struct SharedMarker : IRegistrationMarker<SharedMarker>;
+
+    private sealed class StrictOptions
+    {
+        public string Name { get; set; } = "";
+    }
+
+    private sealed class StrictOptionsValidator : IValidateOptions<StrictOptions>
+    {
+        public ValidateOptionsResult Validate(string? name, StrictOptions options) =>
+            options.Name.Length > 0
+                ? ValidateOptionsResult.Success
+                : ValidateOptionsResult.Fail("Name is required.");
+    }
 
     private sealed record Sample(string Name);
 

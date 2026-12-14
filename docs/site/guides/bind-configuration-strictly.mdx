@@ -33,7 +33,7 @@ A section with no keys binds nothing, and the object keeps its defaults:
 
 ## Stop the host as it starts
 
-Bind options in their `Configure` call and register them with `ValidateOnStart()`. A host built with Microsoft.Extensions.Hosting builds every such option as it starts, so a key no property takes stops it with the error, before it serves anything.
+Register options with `AddStrictOptions`, which binds them with `BindStrictly` and calls `ValidateOnStart()`. A host built with Microsoft.Extensions.Hosting builds every such option as it starts, so a key no property takes stops it with the error, before it serves anything. [Register strictly bound options](/guides/register-strict-options/) shows reloads, validators and named options.
 
 ```cs snippet=SiteBindOnStart
 ```
@@ -49,7 +49,7 @@ Bind options in their `Configure` call and register them with `ValidateOnStart()
 - **Leaving out `ValidateOnStart()`.**
   - *You write* `.Configure(options => section.BindStrictly(options))` alone.
   - *What happens:* the error waits until something first reads the options, after the host has started.
-  - *Write instead:* add `.ValidateOnStart()`.
+  - *Write instead:* `services.AddStrictOptions<MailOptions>(section)`, which adds it.
 - **Expecting a misspelled section name to fail.**
   - *You write* `configuration.GetSection("Mial")`.
   - *What happens:* the section is absent, so nothing is bound and nothing throws.

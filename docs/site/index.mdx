@@ -34,6 +34,7 @@ import { Badges, Card, CardGrid, LinkCard, Situations } from '@ncodegroup/docs/c
 - Make a library that needs another extend that library's builder, so a host calls them in order or doesn't compile.
 - Throw when a library's marker is registered twice, and tell with `IsRegistered` whether a library is there.
 - Fail, with `BindStrictly`, on a configuration key that no property takes, instead of starting on defaults.
+- Register options bound strictly and validated as the host starts in one call, with `AddStrictOptions`, and keep their last values that bound when a reload doesn't.
 
 </Card>
 <Card title="It does not">
@@ -56,6 +57,8 @@ import { Badges, Card, CardGrid, LinkCard, Situations } from '@ncodegroup/docs/c
 - **I configure a library, and I need to…**
   - [fail on a key no property takes](/guides/bind-configuration-strictly/)
   - [stop the host as it starts](/guides/bind-configuration-strictly/#stop-the-host-as-it-starts)
+  - [register options bound strictly in one call](/guides/register-strict-options/)
+  - [check a section that several options types read](/guides/register-strict-options/#a-section-several-options-types-read)
 - **I look up the API, and I need to…**
   - [find a public type or member](/reference/api-map/)
 
@@ -66,4 +69,4 @@ import { Badges, Card, CardGrid, LinkCard, Situations } from '@ncodegroup/docs/c
 <Badges />
 
 - One package, `NCode.Registration`, whose types are all in the namespace `NCode.Registration`.
-- Its dependencies are Microsoft.Extensions.DependencyInjection.Abstractions and Microsoft.Extensions.Configuration.Binder.
+- Its dependencies are Microsoft.Extensions.DependencyInjection.Abstractions, Microsoft.Extensions.Configuration.Binder, Microsoft.Extensions.Options and Microsoft.Extensions.Logging.Abstractions.

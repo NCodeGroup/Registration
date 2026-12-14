@@ -1,0 +1,49 @@
+---
+title: Register strictly bound options
+description: Register options bound strictly and validated as the host starts in one call, take a reload only once it binds and validates, and check a section that several options types read.
+---
+
+import { Pitfalls } from '@ncodegroup/docs/components';
+
+`AddStrictOptions` and `AddOptionsValidator` turn the registration a library repeats for each options type, binding with `BindStrictly`, validating as the host starts and registering each validator, into one call each, and `ThrowOnUnknownChildren` checks a section whose children several options types read.
+
+## Register options
+
+`services.AddStrictOptions<TOptions>(section)` adds the options under the default name, binds them from the section with `BindStrictly`, calls `ValidateOnStart()` and returns their `OptionsBuilder<TOptions>`; `services.AddStrictOptions<TOptions>(name, section)` does the same for the options of that name. `services.AddOptionsValidator<TOptions, TValidator>()` registers an `IValidateOptions<TOptions>` as a singleton, once however often it is called:
+
+```cs snippet=SiteStrictOptionsTypes
+```
+
+```cs snippet=SiteStrictRegister
+```
+
+A host built with Microsoft.Extensions.Hosting creates every such option as it starts, so a key no property takes, or a validator that fails, stops the host with the error before it serves anything.
+
+## Take a reload
+
+A reload of the configuration reaches `IOptionsMonitor<TOptions>` only once the options bind and pass every validator. A reload that doesn't is logged at Error under the category `NCode.Registration.StrictOptions`, `Reload()` doesn't throw, and the options keep their previous values. `IOptions<TOptions>` keeps the values bound at start.
+
+```cs snippet=SiteStrictReload
+```
+
+## A section several options types read
+
+When several options types each bind one child of a parent section, a child that none of them takes binds to nothing. `section.ThrowOnUnknownChildren(allowedKeys)` compares the section's direct children with the keys, ignoring case, and throws one `InvalidOperationException` that lists every other child by its full path, never its value:
+
+```cs snippet=SiteStrictUnknownChildren
+```
+
+## Pitfalls
+
+<Pitfalls>
+
+- **Reading a reload through `IOptionsSnapshot<TOptions>`.**
+  - *You write* `IOptionsSnapshot<QueueOptions>` in a service that reacts to a reload.
+  - *What happens:* each scope binds again, and throws while the configuration doesn't match.
+  - *Write instead:* `IOptionsMonitor<QueueOptions>`, which keeps the last values that bound.
+- **Leaving a parent section unchecked.**
+  - *You write* one `AddStrictOptions` call for each child of `Messaging`.
+  - *What happens:* a misspelled child, such as `Messaging:Qeues`, binds to no type, and nothing throws.
+  - *Write instead:* `messagingSection.ThrowOnUnknownChildren(["Queues", "Topics"])` before the calls.
+
+</Pitfalls>
