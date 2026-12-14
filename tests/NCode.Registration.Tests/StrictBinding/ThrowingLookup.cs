@@ -9,6 +9,7 @@ namespace NCode.Registration.Tests.StrictBinding;
 /// A dictionary whose <c>TryGetValue</c> throws, as a caller's can, for a test of a value the configuration binder
 /// reads from a dictionary.
 /// </summary>
+// IDictionary is listed again so the explicit TryGetValue below re-implements the one the binder calls (CS0540).
 internal sealed class ThrowingLookup
     : Dictionary<string, CircleShape>,
         IDictionary<string, CircleShape>

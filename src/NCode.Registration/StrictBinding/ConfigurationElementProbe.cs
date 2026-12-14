@@ -148,7 +148,9 @@ internal static class ConfigurationElementProbe
         // Any other exception, such as one that a setter, a constructor or a type converter threw, propagates.
         catch (InvalidOperationException exception) when (IsRefusal(exception))
         {
-            // The held value can hold the object the binder can't create inside the copy: no mismatch.
+            // The binder refused to create an object nested in the copy, which holds only what its constructor's
+            // keys set. The held value holds that object, or the finder would have listed its key, and the binder
+            // binds onto it: no mismatch.
         }
     }
 

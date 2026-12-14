@@ -45,8 +45,8 @@ internal sealed class ReadOnlyEntryOptions
         new Dictionary<string, CircleShape> { ["a"] = new() };
 
     /// <summary>
-    /// Gets or sets the copied sizes, a read-only dictionary that compares its keys without case and holds a record
-    /// under the key A, which the binder copies into a dictionary of its own.
+    /// Gets or sets the copied sizes, a read-only dictionary that compares its keys case-insensitively and holds a
+    /// record under the key A, which the binder copies into a dictionary of its own.
     /// </summary>
     public IReadOnlyDictionary<string, SizeRecord> Copied { get; set; } =
         new Dictionary<string, SizeRecord>(StringComparer.OrdinalIgnoreCase) { ["A"] = new(1) };

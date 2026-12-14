@@ -5,7 +5,7 @@ namespace NCode.Registration.Tests.StrictBinding;
 
 /// <summary>
 /// Options whose dictionary properties hold values from their initializers, which the configuration binder reads with
-/// <c>TryGetValue</c> and binds onto, or replaces when it can't.
+/// <c>TryGetValue</c> and binds onto, or, for a value type, binds a copy of and assigns through the indexer.
 /// </summary>
 internal sealed class HeldEntryOptions
 {
@@ -28,7 +28,8 @@ internal sealed class HeldEntryOptions
         new() { ["a"] = new[] { 1 }, ["list"] = new List<int>() };
 
     /// <summary>
-    /// Gets or sets the counters, a dictionary that holds a value type, which the binder replaces with a new one.
+    /// Gets or sets the counters, a dictionary that holds a value type, whose copy the binder binds and assigns through
+    /// the indexer.
     /// </summary>
     public Dictionary<string, CounterStruct> Counters { get; set; } = new() { ["a"] = new() };
 
@@ -39,8 +40,8 @@ internal sealed class HeldEntryOptions
         new() { [DayOfWeek.Monday] = new(1) };
 
     /// <summary>
-    /// Gets or sets the any-case sizes, a dictionary that compares its keys without case and holds a record under
-    /// the key A.
+    /// Gets or sets the any-case sizes, a dictionary that compares its keys case-insensitively and holds a record
+    /// under the key A.
     /// </summary>
     public Dictionary<string, SizeRecord> AnyCase { get; set; } =
         new(StringComparer.OrdinalIgnoreCase) { ["A"] = new(1) };
