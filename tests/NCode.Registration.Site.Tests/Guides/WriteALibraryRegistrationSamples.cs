@@ -28,8 +28,6 @@ public static class CacheLibraryRegistration
 
 // end-snippet
 
-public sealed record Store(string Name);
-
 // begin-snippet: SiteWriteSharedMarker
 public readonly struct StoreLibrary : IRegistrationMarker<StoreLibrary>;
 
@@ -91,8 +89,6 @@ public static class ReportingServerRegistration
 }
 
 // end-snippet
-
-public sealed record Report(string Name);
 
 // begin-snippet: SiteWriteGroupBuilder
 public sealed class ReportGroupBuilder(IServiceBuilder inner, string groupName)
