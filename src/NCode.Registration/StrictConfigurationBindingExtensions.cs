@@ -14,7 +14,7 @@ namespace NCode.Registration;
 /// ignored. A misspelled or misplaced key otherwise looks exactly like an absent one: the host starts on its defaults
 /// and the operator has no signal that their setting never took effect.
 /// </summary>
-// See ADR-1005, ADR-1013 and ADR-1016.
+// See ADR-1005, ADR-1013, ADR-1016 and ADR-1017.
 [PublicAPI]
 public static class StrictConfigurationBindingExtensions
 {
@@ -33,9 +33,10 @@ public static class StrictConfigurationBindingExtensions
         /// type, a value where its property's type is bound from child keys, a value for a property with no
         /// setter, a key of a collection that the binder adds no key to, or an element of a list, array, set or
         /// dictionary whose type can't be created from configuration. The message lists each such key by its full
-        /// configuration path with the reason, and never its value. The instance's state after the exception is
-        /// unspecified. A parameterless constructor of a property's or an element's type that throws also raises
-        /// this exception, from the binder, around a <see cref="TargetInvocationException"/>.
+        /// configuration path with the reason, and never its value, and the exception has no inner exception, so
+        /// no configuration value reaches its <see cref="Exception.ToString"/>. The instance's state after the
+        /// exception is unspecified. A parameterless constructor of a property's or an element's type that throws
+        /// also raises this exception, from the binder, around a <see cref="TargetInvocationException"/>.
         /// </exception>
         /// <exception cref="TargetInvocationException">
         /// A setter, or a constructor with parameters, of a property or of an element threw; the exception
@@ -56,13 +57,13 @@ public static class StrictConfigurationBindingExtensions
                 return;
             }
 
-            var binderException = BindReportingErrors(section, instance);
+            // A section with a mismatch never reaches the binder, whose exception would quote the value.
             var message = ConfigurationMismatchMessage.Format(
                 section.Path,
                 instanceType,
                 mismatches
             );
-            throw new InvalidOperationException(message, binderException);
+            throw new InvalidOperationException(message);
         }
 
         /// <summary>
@@ -72,7 +73,7 @@ public static class StrictConfigurationBindingExtensions
         /// <param name="allowedKeys">The child keys that the options types bound from this section take.</param>
         /// <exception cref="InvalidOperationException">
         /// The section has a child that isn't allowed. The message lists each such child by its full configuration
-        /// path and never its value.
+        /// path and never its value, and the exception has no inner exception.
         /// </exception>
         public void ThrowOnUnknownChildren(IEnumerable<string> allowedKeys)
         {
@@ -95,34 +96,6 @@ public static class StrictConfigurationBindingExtensions
                 unknownPaths
             );
             throw new InvalidOperationException(message);
-        }
-    }
-
-    /// <summary>
-    /// Binds the section onto the instance with the binder's <c>ErrorOnUnknownConfiguration</c> set, only to take the
-    /// binder's own exception as the inner exception of the mismatch exception. An exception a property setter throws
-    /// still propagates.
-    /// </summary>
-    /// <param name="section">The configuration section to bind.</param>
-    /// <param name="instance">The object to bind the section onto.</param>
-    /// <returns>The binder's exception, or null when the binder raised none.</returns>
-    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
-    [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
-    private static InvalidOperationException? BindReportingErrors(
-        IConfigurationSection section,
-        object instance
-    )
-    {
-        try
-        {
-            section.Bind(instance, binderOptions =>
-                binderOptions.ErrorOnUnknownConfiguration = true
-            );
-            return null;
-        }
-        catch (InvalidOperationException exception)
-        {
-            return exception;
         }
     }
 }

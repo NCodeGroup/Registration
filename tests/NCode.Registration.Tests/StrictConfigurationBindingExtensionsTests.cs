@@ -85,7 +85,6 @@ public sealed class StrictConfigurationBindingExtensionsTests
             exception.Message,
             StringComparison.Ordinal
         );
-        Assert.IsType<InvalidOperationException>(exception.InnerException);
     }
 
     [Fact]
@@ -147,7 +146,6 @@ public sealed class StrictConfigurationBindingExtensionsTests
         ];
         var expected = string.Join(Environment.NewLine, expectedLines);
         Assert.Equal(expected, exception.Message);
-        Assert.IsType<InvalidOperationException>(exception.InnerException);
     }
 
     [Fact]
@@ -266,6 +264,38 @@ public sealed class StrictConfigurationBindingExtensionsTests
     }
 
     [Fact]
+    public void BindStrictly_WhenSectionHasAMismatch_ThrowsWithNoInnerException()
+    {
+        var section = CreateSection(new Dictionary<string, string?> { ["Sample:Nmae"] = "acme" });
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(new SampleOptions())
+        );
+
+        Assert.Null(exception.InnerException);
+    }
+
+    [Theory]
+    [InlineData("Sample:Nested:Count", "secret-number")]
+    [InlineData("Sample:Nested", "secret-value")]
+    [InlineData("Sample:Items:0:Weight", "secret-weight")]
+    [InlineData("Sample:Items:0", "secret-item")]
+    public void BindStrictly_WhenAValueIsAMismatch_ThrowsWithoutTheValueInToString(
+        string key,
+        string value
+    )
+    {
+        var section = CreateSection(new Dictionary<string, string?> { [key] = value });
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(new SampleOptions())
+        );
+
+        var text = exception.ToString();
+        Assert.DoesNotContain(value, text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void BindStrictly_WhenKeyIsConfigurationKeyName_BindsTheProperty()
     {
         var section = CreateSection(
@@ -343,7 +373,6 @@ public sealed class StrictConfigurationBindingExtensionsTests
         ];
         var expected = string.Join(Environment.NewLine, expectedLines);
         Assert.Equal(expected, exception.Message);
-        Assert.IsType<InvalidOperationException>(exception.InnerException);
     }
 
     [Fact]
@@ -368,7 +397,6 @@ public sealed class StrictConfigurationBindingExtensionsTests
         ];
         var expected = string.Join(Environment.NewLine, expectedLines);
         Assert.Equal(expected, exception.Message);
-        Assert.IsType<InvalidOperationException>(exception.InnerException);
     }
 
     [Theory]
@@ -631,6 +659,22 @@ public sealed class StrictConfigurationBindingExtensionsTests
         ];
         var expected = string.Join(Environment.NewLine, expectedLines);
         Assert.Equal(expected, exception.Message);
+    }
+
+    [Fact]
+    public void ThrowOnUnknownChildren_WhenAChildIsNotAllowed_ThrowsWithoutItsValueInToString()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:Extra"] = "secret-extra" }
+        );
+        string[] allowedKeys = ["Mail"];
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.ThrowOnUnknownChildren(allowedKeys)
+        );
+
+        var text = exception.ToString();
+        Assert.DoesNotContain("secret-extra", text, StringComparison.Ordinal);
     }
 
     #endregion
