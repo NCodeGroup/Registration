@@ -860,6 +860,33 @@ public sealed class ConfigurationMismatchFinderTests
     }
 
     [Fact]
+    public void Find_WhenDictionaryHoldsAnObject_LeavesTheHeldValueUnchanged()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Guarded:a:Port"] = "5" };
+        var section = CreateSection(data);
+        var options = new HeldEntryOptions();
+
+        // Only the options are asserted here; the tests above assert the mismatches.
+        _ = ConfigurationMismatchFinder.Find(section, options);
+
+        var held = options.Guarded["a"];
+        Assert.Equal(1, held.Port);
+    }
+
+    [Fact]
+    public void Find_WhenDictionaryDoesNotHoldTheKey_LeavesTheDictionaryUnchanged()
+    {
+        var data = new Dictionary<string, string?> { ["Sample:Guarded:b:Port"] = "5" };
+        var section = CreateSection(data);
+        var options = new HeldEntryOptions();
+
+        // Only the options are asserted here; the tests above assert the mismatches.
+        _ = ConfigurationMismatchFinder.Find(section, options);
+
+        Assert.Single(options.Guarded);
+    }
+
+    [Fact]
     public void Find_WhenDictionaryTryGetValueThrows_PropagatesInsideATargetInvocationException()
     {
         var data = new Dictionary<string, string?> { ["Sample:Shapes:a:Radius"] = "2" };
