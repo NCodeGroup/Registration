@@ -370,6 +370,76 @@ public sealed class StrictConfigurationBindingExtensionsTests
         Assert.IsType<InvalidOperationException>(exception.InnerException);
     }
 
+    [Theory]
+    [InlineData("Sample:GuardedItems:0:Port")]
+    [InlineData("Sample:GuardedSlots:0:Port")]
+    [InlineData("Sample:GuardedSet:0:Port")]
+    [InlineData("Sample:GuardedLookup:first:Port")]
+    public void BindStrictly_WhenElementSetterThrows_PropagatesTheSetterException(string key)
+    {
+        var section = CreateSection(new Dictionary<string, string?> { [key] = "0" });
+
+        var exception = Assert.Throws<TargetInvocationException>(() =>
+            section.BindStrictly(new SampleOptions())
+        );
+
+        Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
+    }
+
+    [Theory]
+    [InlineData("Sample:ThrowingItems:0:Port", "1")]
+    [InlineData("Sample:ThrowingItems:0", "")]
+    public void BindStrictly_WhenElementConstructorThrows_PropagatesTheBinderExceptionAroundIt(
+        string key,
+        string value
+    )
+    {
+        var section = CreateSection(new Dictionary<string, string?> { [key] = value });
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(new SampleOptions())
+        );
+
+        var invocation = Assert.IsType<TargetInvocationException>(exception.InnerException);
+        Assert.IsType<NotSupportedException>(invocation.InnerException);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenSetElementsAreEqual_BindsOneElement()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?>
+            {
+                ["Sample:Labels:0"] = "blue",
+                ["Sample:Labels:1"] = "blue",
+            }
+        );
+        var instance = new SampleOptions();
+
+        section.BindStrictly(instance);
+
+        var label = Assert.Single(instance.Labels);
+        Assert.Equal("blue", label);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenDictionaryKeysDifferOnlyInCase_BindsOneValueFromTheLastProvider()
+    {
+        var first = new Dictionary<string, string?> { ["Sample:Lookup:First:Weight"] = "1" };
+        var second = new Dictionary<string, string?> { ["Sample:Lookup:first:Weight"] = "2" };
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(first)
+            .AddInMemoryCollection(second)
+            .Build();
+        var section = configuration.GetSection("Sample");
+        var instance = new SampleOptions();
+
+        section.BindStrictly(instance);
+
+        var entry = Assert.Single(instance.Lookup);
+        Assert.Equal(2, entry.Value.Weight);
+    }
+
     #endregion
 
     #region ThrowOnUnknownChildren Tests
@@ -472,6 +542,34 @@ public sealed class StrictConfigurationBindingExtensionsTests
         public ImmutableArray<string> Tags { get; set; } = [];
 
         public Dictionary<int, string> Ports { get; set; } = [];
+
+        public List<GuardedOptions> GuardedItems { get; set; } = [];
+
+        public GuardedOptions[] GuardedSlots { get; set; } = [];
+
+        public HashSet<GuardedOptions> GuardedSet { get; set; } = [];
+
+        public Dictionary<string, GuardedOptions> GuardedLookup { get; set; } = [];
+
+        public List<ThrowingOptions> ThrowingItems { get; set; } = [];
+
+        public List<IShape> Shapes { get; set; } = [];
+
+        public ShapeBase[] AbstractShapes { get; set; } = [];
+
+        public HashSet<IShape> ShapeSet { get; set; } = [];
+
+        public Dictionary<string, IShape> ShapeLookup { get; set; } = [];
+
+        public List<PointRecord> Points { get; set; } = [];
+
+        public List<GroupOptions> Groups { get; set; } = [];
+
+        public ISet<int>? Codes { get; set; }
+
+        public Dictionary<Guid, int> ByGuid { get; set; } = [];
+
+        public HashSet<string> Labels { get; set; } = [];
     }
 
     private sealed class NestedOptions
@@ -493,5 +591,27 @@ public sealed class StrictConfigurationBindingExtensionsTests
             get;
             set => field = value > 0 ? value : throw new ArgumentOutOfRangeException(nameof(value));
         } = 1;
+    }
+
+    private interface IShape
+    {
+        int Radius { get; set; }
+    }
+
+    private abstract class ShapeBase
+    {
+        public int Radius { get; set; }
+    }
+
+    private sealed class ThrowingOptions
+    {
+        public ThrowingOptions() => throw new NotSupportedException("The options can't be made.");
+
+        public int Port { get; set; }
+    }
+
+    private sealed class GroupOptions
+    {
+        public List<IShape> Shapes { get; set; } = [];
     }
 }
