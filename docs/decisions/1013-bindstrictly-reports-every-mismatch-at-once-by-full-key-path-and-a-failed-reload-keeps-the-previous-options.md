@@ -1,6 +1,6 @@
 # 1013. BindStrictly reports every mismatch at once by full key path, and a failed reload keeps the previous options
 
-- **Status:** Accepted (amended by 1016)
+- **Status:** Accepted (amended by 1016 and 1017)
 - **Date:** 2026-12-13
 - **Deciders:** NCode Group
 - **Amends:** 1005
