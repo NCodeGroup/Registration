@@ -80,6 +80,37 @@ public sealed class BoundTypeRulesTests
 
     #endregion
 
+    #region IsCreatedWithParameterlessConstructor Tests
+
+    [Theory]
+    [InlineData(typeof(int))]
+    [InlineData(typeof(int?))]
+    [InlineData(typeof(BoundTypeRulesTests))]
+    public void IsCreatedWithParameterlessConstructor_WhenTypeIsAValueTypeOrHasOne_ReturnsTrue(
+        Type type
+    )
+    {
+        var isCreated = BoundTypeRules.IsCreatedWithParameterlessConstructor(type);
+
+        Assert.True(isCreated);
+    }
+
+    [Theory]
+    [InlineData(typeof(IShape))]
+    [InlineData(typeof(Type))]
+    [InlineData(typeof(PointRecord))]
+    [InlineData(typeof(Func<int>))]
+    public void IsCreatedWithParameterlessConstructor_WhenTypeIsAbstractOrHasNone_ReturnsFalse(
+        Type type
+    )
+    {
+        var isCreated = BoundTypeRules.IsCreatedWithParameterlessConstructor(type);
+
+        Assert.False(isCreated);
+    }
+
+    #endregion
+
     #region IsBoundFromValue Tests
 
     [Theory]

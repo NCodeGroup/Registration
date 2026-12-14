@@ -129,6 +129,29 @@ internal static class BoundTypeRules
     }
 
     /// <summary>
+    /// Gets whether the binder creates the type with a public parameterless constructor, which it never refuses to
+    /// do: a value type, or a class that isn't abstract and has such a constructor.
+    /// </summary>
+    /// <param name="type">The type of a property or of a constructor parameter.</param>
+    /// <returns>Whether the binder creates the type without reading a key.</returns>
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
+    public static bool IsCreatedWithParameterlessConstructor(Type type)
+    {
+        if (type.IsValueType)
+        {
+            return true;
+        }
+
+        if (type.IsAbstract)
+        {
+            return false;
+        }
+
+        var constructor = type.GetConstructor(Type.EmptyTypes);
+        return constructor is not null;
+    }
+
+    /// <summary>
     /// Gets whether the binder binds the type from a configuration value rather than from child keys.
     /// </summary>
     /// <param name="type">The type a configuration section binds to.</param>

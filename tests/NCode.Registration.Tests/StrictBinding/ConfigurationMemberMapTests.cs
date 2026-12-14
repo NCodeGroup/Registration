@@ -14,11 +14,21 @@ public sealed class ConfigurationMemberMapTests
     [Fact]
     public void Create_WhenTypeHasPublicProperties_KeysThemIgnoringCase()
     {
+        var name = typeof(SampleOptions).GetProperty(nameof(SampleOptions.Name));
+        var fixedProperty = typeof(SampleOptions).GetProperty(nameof(SampleOptions.Fixed));
+        var hidden = typeof(SampleOptions).GetProperty(nameof(SampleOptions.Hidden));
+
         var members = ConfigurationMemberMap.Create(typeof(SampleOptions), hasInstance: true);
 
-        Assert.Equal(new ConfigurationMember("Name", typeof(string), true), members["NAME"]);
-        Assert.Equal(new ConfigurationMember("Fixed", typeof(int), false), members["fixed"]);
-        Assert.Equal(new ConfigurationMember("Hidden", typeof(int), false), members["Hidden"]);
+        Assert.Equal(new ConfigurationMember("Name", typeof(string), true, name), members["NAME"]);
+        Assert.Equal(
+            new ConfigurationMember("Fixed", typeof(int), false, fixedProperty),
+            members["fixed"]
+        );
+        Assert.Equal(
+            new ConfigurationMember("Hidden", typeof(int), false, hidden),
+            members["Hidden"]
+        );
     }
 
     [Fact]
@@ -44,17 +54,19 @@ public sealed class ConfigurationMemberMapTests
     {
         var members = ConfigurationMemberMap.Create(typeof(PointRecord), hasInstance: false);
 
-        Assert.Equal(new ConfigurationMember("X", typeof(int), true), members["x"]);
-        Assert.Equal(new ConfigurationMember("Y", typeof(int), true), members["y"]);
+        Assert.Equal(new ConfigurationMember("X", typeof(int), true, null), members["x"]);
+        Assert.Equal(new ConfigurationMember("Y", typeof(int), true, null), members["y"]);
         Assert.Equal(2, members.Count);
     }
 
     [Fact]
     public void Create_WhenTypeHasParameterlessConstructor_KeysItsProperties()
     {
+        var text = typeof(LabelRecord).GetProperty(nameof(LabelRecord.Text));
+
         var members = ConfigurationMemberMap.Create(typeof(LabelRecord), hasInstance: false);
 
-        Assert.Equal(new ConfigurationMember("Text", typeof(string), true), members["Text"]);
+        Assert.Equal(new ConfigurationMember("Text", typeof(string), true, text), members["Text"]);
     }
 
     [Fact]

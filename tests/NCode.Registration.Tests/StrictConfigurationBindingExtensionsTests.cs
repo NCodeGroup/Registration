@@ -576,6 +576,139 @@ public sealed class StrictConfigurationBindingExtensionsTests
         Assert.Equal(expected, exception.Message);
     }
 
+    [Theory]
+    [InlineData(
+        "Sample:Shape:Radius",
+        "- 'Sample:Shape': IShape can't be created from configuration"
+    )]
+    [InlineData(
+        "Sample:Holder:Shape:Radius",
+        "- 'Sample:Holder:Shape': IShape can't be created from configuration"
+    )]
+    [InlineData(
+        "Sample:Holders:0:Inner:Shape:Radius",
+        "- 'Sample:Holders:0:Inner:Shape': IShape can't be created from configuration"
+    )]
+    public void BindStrictly_WhenPropertyTypeCannotBeCreated_ListsOnlyThatProperty(
+        string key,
+        string expectedLine
+    )
+    {
+        var section = CreateSection(new Dictionary<string, string?> { [key] = "2" });
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(new SampleOptions())
+        );
+
+        string[] expectedLines =
+        [
+            "The configuration section 'Sample' does not match SampleOptions:",
+            expectedLine,
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenPropertyCannotBeCreatedBesideAnUnknownKey_ListsBothInPathOrder()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?>
+            {
+                ["Sample:Shape:Radius"] = "2",
+                ["Sample:Nmae"] = "acme",
+            }
+        );
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(new SampleOptions())
+        );
+
+        string[] expectedLines =
+        [
+            "The configuration section 'Sample' does not match SampleOptions:",
+            "- 'Sample:Nmae': no property of SampleOptions takes this key",
+            "- 'Sample:Shape': IShape can't be created from configuration",
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenPropertyOfAnInterfaceTypeHoldsAValue_BindsOntoIt()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:Holder:Held:Radius"] = "3" }
+        );
+        var instance = new SampleOptions();
+
+        section.BindStrictly(instance);
+
+        Assert.Equal(3, instance.Holder.Held.Radius);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenPropertyHoldsAValueOfADerivedType_BindsTheKeyItsTypeTakes()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:Holder:Held:Color"] = "red" }
+        );
+        var instance = new SampleOptions();
+
+        section.BindStrictly(instance);
+
+        var circle = Assert.IsType<CircleShape>(instance.Holder.Held);
+        Assert.Equal("red", circle.Color);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenPropertyWithNoSetterHoldsNoObject_ListsTheProperty()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:Absent:Held:Radius"] = "3" }
+        );
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            section.BindStrictly(new SampleOptions())
+        );
+
+        string[] expectedLines =
+        [
+            "The configuration section 'Sample' does not match SampleOptions:",
+            "- 'Sample:Absent': Absent has no setter",
+        ];
+        var expected = string.Join(Environment.NewLine, expectedLines);
+        Assert.Equal(expected, exception.Message);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenPropertyConstructorThrows_PropagatesTheConstructorException()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:ThrowingPoint:X"] = "1" }
+        );
+
+        var exception = Assert.Throws<TargetInvocationException>(() =>
+            section.BindStrictly(new SampleOptions())
+        );
+
+        Assert.IsType<NotSupportedException>(exception.InnerException);
+    }
+
+    [Fact]
+    public void BindStrictly_WhenPropertyGetterThrows_PropagatesTheGetterException()
+    {
+        var section = CreateSection(
+            new Dictionary<string, string?> { ["Sample:Shape:Radius"] = "2" }
+        );
+
+        var exception = Assert.Throws<TargetInvocationException>(() =>
+            section.BindStrictly(new BrokenOptions())
+        );
+
+        Assert.IsType<NotSupportedException>(exception.InnerException);
+    }
+
     [Fact]
     public void BindStrictly_WhenDictionaryValueIsAnEmptyArray_ListsNothing()
     {
@@ -737,6 +870,16 @@ public sealed class StrictConfigurationBindingExtensionsTests
         public HashSet<string> Labels { get; set; } = [];
 
         public Dictionary<string, string[]> Arrays { get; set; } = [];
+
+        public IShape? Shape { get; set; }
+
+        public ShapeHolder Holder { get; set; } = new();
+
+        public ShapeHolder? Absent { get; }
+
+        public List<HolderGroup> Holders { get; set; } = [];
+
+        public ThrowingPoint? ThrowingPoint { get; set; }
     }
 
     private sealed class NestedOptions
@@ -749,13 +892,31 @@ public sealed class StrictConfigurationBindingExtensionsTests
         public int Weight { get; set; }
     }
 
-    private abstract class ShapeBase
-    {
-        public int Radius { get; set; }
-    }
-
     private sealed class GroupOptions
     {
         public List<IShape> Shapes { get; set; } = [];
+    }
+
+    private sealed class HolderGroup
+    {
+        public ShapeHolder? Inner { get; set; }
+    }
+
+    private sealed class ThrowingPoint
+    {
+        public ThrowingPoint(int x) =>
+            throw new NotSupportedException($"The point {x} can't be made.");
+
+        public int X { get; }
+    }
+
+    private sealed class BrokenOptions
+    {
+        public IShape? Shape
+        {
+            get => throw new NotSupportedException("The getter fails.");
+            // The value is dropped: only the getter matters to the test.
+            set => _ = value;
+        }
     }
 }

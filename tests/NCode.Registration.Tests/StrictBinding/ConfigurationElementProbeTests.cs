@@ -104,6 +104,45 @@ public sealed class ConfigurationElementProbeTests
 
     #endregion
 
+    #region CreateEmpty Tests
+
+    [Fact]
+    public void CreateEmpty_WhenTypeHasAParameterlessConstructor_ReturnsTheInstanceItCreates()
+    {
+        var instance = ConfigurationElementProbe.CreateEmpty(typeof(GuardedOptions));
+
+        var options = Assert.IsType<GuardedOptions>(instance);
+        Assert.Equal(1, options.Port);
+    }
+
+    [Theory]
+    [InlineData(typeof(IShape))]
+    [InlineData(typeof(PointRecord))]
+    public void CreateEmpty_WhenBinderCannotCreateTypeWithoutKeys_ReturnsNull(Type type)
+    {
+        var instance = ConfigurationElementProbe.CreateEmpty(type);
+
+        Assert.Null(instance);
+    }
+
+    [Fact]
+    public void CreateEmpty_WhenConstructorThrows_ReturnsNull()
+    {
+        var instance = ConfigurationElementProbe.CreateEmpty(typeof(ThrowingOptions));
+
+        Assert.Null(instance);
+    }
+
+    [Fact]
+    public void CreateEmpty_WhenTypeIsANullableValueType_ReturnsTheInstanceOfTheUnderlyingType()
+    {
+        var instance = ConfigurationElementProbe.CreateEmpty(typeof(ShapeStruct?));
+
+        Assert.IsType<ShapeStruct>(instance);
+    }
+
+    #endregion
+
     private static IConfigurationSection CreateElement(string key, string value)
     {
         var data = new Dictionary<string, string?> { [key] = value };

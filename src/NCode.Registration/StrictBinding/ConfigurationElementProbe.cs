@@ -12,16 +12,46 @@ namespace NCode.Registration.StrictBinding;
 /// <summary>
 /// Binds one element of a list, array, set or dictionary alone, as the configuration binder binds each element into
 /// its collection, to find an element that the binder leaves out without raising the exception that binding it threw.
+/// It binds a property's section alone the same way, to find a property whose value the binder can't create.
 /// </summary>
-// See ADR-1016 decision 5 and ADR-1017 decision 3.
+// See ADR-1016 decision 5, ADR-1017 decision 3 and ADR-1018 decisions 3 and 4.
 internal static class ConfigurationElementProbe
 {
+    /// <summary>
+    /// Gets an element with an empty value and no child keys, which the binder creates with its constructor alone.
+    /// </summary>
+    private static EmptyConfigurationSection EmptyElement { get; } = new("0", "0", string.Empty);
+
+    /// <summary>
+    /// Creates an instance of a type as the binder creates an element with an empty value and no child keys: with its
+    /// constructor alone, binding no key.
+    /// </summary>
+    /// <param name="type">
+    /// The type to create; for a nullable value type, the underlying type, which the binder creates from child keys.
+    /// </param>
+    /// <returns>
+    /// The instance; <see langword="null" /> when the binder creates none, such as for a type it can't create without
+    /// keys or whose constructor throws.
+    /// </returns>
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
+    [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
+    public static object? CreateEmpty(Type type)
+    {
+        var configuration = new SingleElementConfiguration(EmptyElement);
+        var createdType = Nullable.GetUnderlyingType(type) ?? type;
+        var listType = typeof(List<>).MakeGenericType(createdType);
+        var bound = configuration.Get(listType);
+        return bound is IList { Count: 1 } list ? list[0] : null;
+    }
+
     /// <summary>
     /// Says whether the binder leaves an element out of its collection for a reason of its own, such as a type it
     /// can't create from configuration.
     /// </summary>
-    /// <param name="element">The configuration section of the element.</param>
-    /// <param name="elementType">The collection's element type, or a dictionary's value type.</param>
+    /// <param name="element">The configuration section of the element, or of a property bound as one.</param>
+    /// <param name="elementType">
+    /// The collection's element type, a dictionary's value type, or the type of a property bound as an element.
+    /// </param>
     /// <returns>
     /// <see langword="true" /> when the binder leaves the element out; <see langword="false" /> when it binds the
     /// element or the element is an empty collection, which holds nothing to leave out.
@@ -74,8 +104,10 @@ internal static class ConfigurationElementProbe
     /// binding it in its collection threw, and lets every exception but the binder's refusal to create the element
     /// propagate unchanged.
     /// </summary>
-    /// <param name="element">The configuration section of the element.</param>
-    /// <param name="elementType">The collection's element type, or a dictionary's value type.</param>
+    /// <param name="element">The configuration section of the element, or of a property bound as one.</param>
+    /// <param name="elementType">
+    /// The collection's element type, a dictionary's value type, or the type of a property bound as an element.
+    /// </param>
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
     private static void RaiseWithChildKeys(IConfigurationSection element, Type elementType)

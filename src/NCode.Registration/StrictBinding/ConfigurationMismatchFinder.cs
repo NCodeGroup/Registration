@@ -8,26 +8,29 @@ namespace NCode.Registration.StrictBinding;
 
 /// <summary>
 /// Finds every key of a configuration section, at any depth, that a bound type can't take as the configuration binder
-/// binds it. It binds each element of a collection alone, to find an element that the binder leaves out.
+/// binds it. It binds each element of a collection alone, to find an element that the binder leaves out, and the
+/// section of a property whose value the binder creates, to find a type the binder can't create.
 /// </summary>
-// See ADR-1013 and ADR-1016.
+// See ADR-1013, ADR-1016 and ADR-1018.
 internal class ConfigurationMismatchFinder
 {
     /// <summary>
-    /// Finds every mismatch of a section with the type of an instance that already exists.
+    /// Finds every mismatch of a section with an instance that already exists.
     /// </summary>
     /// <param name="section">The configuration section to compare.</param>
-    /// <param name="boundType">The type of the instance the section binds to.</param>
+    /// <param name="instance">The instance the section binds onto.</param>
     /// <returns>The mismatches, in the order they were found.</returns>
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
     public static IReadOnlyList<ConfigurationMismatch> Find(
         IConfigurationSection section,
-        Type boundType
+        object instance
     )
     {
         var finder = new ConfigurationMismatchFinder();
-        finder.FindInSection(section, boundType, hasInstance: true);
+        var boundType = instance.GetType();
+        var target = BindingTarget.Existing(instance);
+        finder.FindInSection(section, boundType, target);
         return finder.Mismatches ?? (IReadOnlyList<ConfigurationMismatch>)[];
     }
 
@@ -49,12 +52,53 @@ internal class ConfigurationMismatchFinder
         $"no property of {typeName} takes this key";
 
     /// <summary>
-    /// Gets the reason for an element that the binder leaves out because it can't create the element's type.
+    /// Gets the reason for an element that the binder leaves out, or a property whose value it can't create, because
+    /// it can't create the type.
     /// </summary>
-    /// <param name="typeName">The name of the element's type.</param>
+    /// <param name="typeName">The name of the element's or the property's type.</param>
     /// <returns>The reason, as the mismatch message words it.</returns>
     private static string CannotCreateReason(string typeName) =>
         $"{typeName} can't be created from configuration";
+
+    /// <summary>
+    /// Gets the reason for a key of a property that the binder can neither assign nor fill in place.
+    /// </summary>
+    /// <param name="memberName">The name of the property.</param>
+    /// <returns>The reason, as the mismatch message words it.</returns>
+    private static string NoSetterReason(string memberName) => $"{memberName} has no setter";
+
+    /// <summary>
+    /// Says whether the binder can refuse to create a member's value for the child keys of its key: a type that isn't
+    /// a configuration section, that the binder doesn't create with a public parameterless constructor, and that it
+    /// binds neither from a value nor as a collection.
+    /// </summary>
+    /// <param name="section">The configuration section of the member's key.</param>
+    /// <param name="type">The member's type.</param>
+    /// <returns><see langword="true" /> when the key has child keys and the binder can refuse the type.</returns>
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
+    private static bool CanRefuseToCreate(IConfigurationSection section, Type type) =>
+        type != typeof(IConfigurationSection)
+        && !BoundTypeRules.IsCreatedWithParameterlessConstructor(type)
+        && !BoundTypeRules.IsBoundFromValue(type)
+        && !BoundTypeRules.TryGetElementType(type, out _)
+        && section.GetChildren().Any();
+
+    /// <summary>
+    /// Gets the type the binder binds a section's child keys by: the type of the object that the section's property
+    /// holds before the bind, since the binder binds onto a held object by its own type, else the section's type.
+    /// </summary>
+    /// <param name="type">The type the section binds to.</param>
+    /// <param name="target">The object the binder binds the section's child keys onto.</param>
+    /// <returns>
+    /// The type of the held object; <paramref name="type"/> when the property holds none or the finder can't tell.
+    /// </returns>
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
+    [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
+    private static Type FindBoundType(Type type, BindingTarget target)
+    {
+        var held = target.HoldsValue == true ? target.Instance : null;
+        return held?.GetType() ?? type;
+    }
 
     /// <summary>
     /// Gets or sets the mismatches found so far, in the order they were found; null until the first one, since a
@@ -79,14 +123,15 @@ internal class ConfigurationMismatchFinder
     }
 
     /// <summary>
-    /// Compares a section's value and child keys with the type they bind to.
+    /// Compares a section's value and child keys with the type they bind to: the child keys of a property that holds
+    /// an object, with that object's own type.
     /// </summary>
     /// <param name="section">The configuration section to compare.</param>
-    /// <param name="type">The type the section binds to.</param>
-    /// <param name="hasInstance">Whether the binder binds onto an instance that already exists.</param>
+    /// <param name="type">The type the section binds to, as its property, parameter or collection declares it.</param>
+    /// <param name="target">The object the binder binds the section's child keys onto.</param>
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
-    private void FindInSection(IConfigurationSection section, Type type, bool hasInstance)
+    private void FindInSection(IConfigurationSection section, Type type, BindingTarget target)
     {
         if (type == typeof(IConfigurationSection))
         {
@@ -118,15 +163,16 @@ internal class ConfigurationMismatchFinder
             return;
         }
 
-        if (BoundTypeRules.TryGetElementType(type, out var elementType))
+        var boundType = FindBoundType(type, target);
+        if (BoundTypeRules.TryGetElementType(boundType, out var elementType))
         {
-            FindInElements(children, type, elementType);
+            FindInElements(children, boundType, elementType);
             return;
         }
 
-        if (isBoundFromValue)
+        if (BoundTypeRules.IsBoundFromValue(boundType))
         {
-            var typeName = ConfigurationMismatchMessage.TypeName(type);
+            var typeName = ConfigurationMismatchMessage.TypeName(boundType);
             foreach (var child in children)
             {
                 var reason = UnknownKeyReason(typeName);
@@ -136,7 +182,7 @@ internal class ConfigurationMismatchFinder
             return;
         }
 
-        FindInMembers(children, type, hasInstance);
+        FindInMembers(children, boundType, target);
     }
 
     /// <summary>
@@ -165,7 +211,8 @@ internal class ConfigurationMismatchFinder
             }
 
             var countBefore = MismatchCount;
-            FindInSection(child, elementType, hasInstance: false);
+            var elementTarget = BindingTarget.Created(elementType);
+            FindInSection(child, elementType, elementTarget);
             if (MismatchCount != countBefore)
             {
                 // Binding an element that holds a mismatch raises that mismatch again, so it isn't bound alone.
@@ -186,13 +233,17 @@ internal class ConfigurationMismatchFinder
     /// </summary>
     /// <param name="children">The child keys to compare.</param>
     /// <param name="type">The type the keys bind to.</param>
-    /// <param name="hasInstance">Whether the binder binds onto an instance that already exists.</param>
+    /// <param name="target">The object the binder binds the keys onto.</param>
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
-    private void FindInMembers(List<IConfigurationSection> children, Type type, bool hasInstance)
+    private void FindInMembers(
+        List<IConfigurationSection> children,
+        Type type,
+        BindingTarget target
+    )
     {
         var memberType = Nullable.GetUnderlyingType(type) ?? type;
-        var members = ConfigurationMemberMap.Create(memberType, hasInstance);
+        var members = ConfigurationMemberMap.Create(memberType, target.HasInstance);
         var typeName = ConfigurationMismatchMessage.TypeName(type);
         foreach (var child in children)
         {
@@ -203,19 +254,91 @@ internal class ConfigurationMismatchFinder
                 continue;
             }
 
+            var memberTarget = target.ForMember(member);
             if (member.HasSetter)
             {
-                FindInSection(child, member.MemberType, hasInstance: false);
+                FindInSettableMember(child, member, memberTarget);
             }
             else if (child.Value is null && CanFillInPlace(member.MemberType))
             {
-                // The binder fills the object that a property with no setter already holds.
-                FindInSection(child, member.MemberType, hasInstance: true);
+                FindInHeldMember(child, member, memberTarget);
             }
             else if (child.Value is not null || child.GetChildren().Any())
             {
-                AddMismatch(child.Path, $"{member.Name} has no setter");
+                var reason = NoSetterReason(member.Name);
+                AddMismatch(child.Path, reason);
             }
         }
+    }
+
+    /// <summary>
+    /// Compares the value and child keys of a member that the binder assigns with the member's type, or with the type
+    /// of the object the member holds, and reports the member's key when the member holds no value and the binder
+    /// can't create one for its child keys.
+    /// </summary>
+    /// <param name="section">The configuration section of the member's key.</param>
+    /// <param name="member">The member: a property with a setter, or a constructor parameter.</param>
+    /// <param name="target">The object the binder binds the section's child keys onto.</param>
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
+    [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
+    private void FindInSettableMember(
+        IConfigurationSection section,
+        ConfigurationMember member,
+        BindingTarget target
+    )
+    {
+        var countBefore = MismatchCount;
+        FindInSection(section, member.MemberType, target);
+        if (MismatchCount != countBefore)
+        {
+            // Binding a member that holds a mismatch raises that mismatch again, so it isn't bound alone.
+            return;
+        }
+
+        if (!CanRefuseToCreate(section, member.MemberType))
+        {
+            return;
+        }
+
+        if (target.HoldsValue != false)
+        {
+            // The binder binds onto a value the property holds; inside an object the finder can't create, it can't
+            // tell, and that object's own check reports what the binder refuses.
+            return;
+        }
+
+        if (ConfigurationElementProbe.IsLeftOut(section, member.MemberType))
+        {
+            var typeName = ConfigurationMismatchMessage.TypeName(member.MemberType);
+            var reason = CannotCreateReason(typeName);
+            AddMismatch(section.Path, reason);
+        }
+    }
+
+    /// <summary>
+    /// Compares the child keys of a property with no setter with the type of the object it holds, and reports the
+    /// property's key when it holds no object, since the binder then binds none of them.
+    /// </summary>
+    /// <param name="section">The configuration section of the property's key.</param>
+    /// <param name="member">The property, which has no setter.</param>
+    /// <param name="target">The object the property holds.</param>
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
+    [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
+    private void FindInHeldMember(
+        IConfigurationSection section,
+        ConfigurationMember member,
+        BindingTarget target
+    )
+    {
+        var hasChildKeys = section.GetChildren().Any();
+        if (hasChildKeys && target.HoldsValue == false)
+        {
+            var reason = NoSetterReason(member.Name);
+            AddMismatch(section.Path, reason);
+            return;
+        }
+
+        // The binder fills the object that a property with no setter already holds.
+        FindInSection(section, member.MemberType, target);
     }
 }

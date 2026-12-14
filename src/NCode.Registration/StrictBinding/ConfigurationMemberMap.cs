@@ -40,7 +40,8 @@ internal static class ConfigurationMemberMap
             var parameterMember = new ConfigurationMember(
                 name,
                 parameter.ParameterType,
-                HasSetter: true
+                HasSetter: true,
+                Property: null
             );
             // A key two members share keeps the first one added, here and below, so a constructor parameter wins over
             // a property with the same key.
@@ -67,7 +68,8 @@ internal static class ConfigurationMemberMap
             var propertyMember = new ConfigurationMember(
                 property.Name,
                 property.PropertyType,
-                hasSetter
+                hasSetter,
+                property
             );
             // A property whose key an earlier member has is left out.
             members.TryAdd(key, propertyMember);
