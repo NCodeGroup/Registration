@@ -62,10 +62,11 @@ binds.**
    api-compatibility.md lists is a major release (project-template ADR-0131 and ADR-0136).
 4. Strict binding's behavior is validation and security behavior (project-template ADR-0136). A 1.x release never
    refuses a section that an earlier 1.x release binds with `BindStrictly`, `ThrowOnUnknownChildren` or
-   `AddStrictOptions`, and keeps the exception types they throw, a message's first line and its
-   `- '<full key path>': <reason>` lines (ADR-1013 decision 2), that nothing they throw holds a configuration value
-   (ADR-1017), and the event ID 1001 and category `NCode.Registration.StrictOptions` of the Error log of a reload that
-   doesn't bind. A reason's wording isn't part of it: a minor release may reword one, and its changelog entry says so.
+   `AddStrictOptions`, and keeps the exception types they throw, the first line of a message and its lines, each
+   `- '<full key path>': <reason>` for `BindStrictly` and `- '<full key path>'` for `ThrowOnUnknownChildren`
+   (ADR-1013 decisions 2 and 6), that nothing they throw holds a configuration value (ADR-1017), and the event ID 1001
+   and category `NCode.Registration.StrictOptions` of the Error log of a reload that doesn't bind. A reason's wording
+   isn't part of it: a minor release may reword one, and its changelog entry says so.
 5. The baseline. The release sets no `PackageValidationBaselineVersion`, since nuget.org lists 1.0.0 only once the
    release publishes it (project-template ADR-0157). The first change after nuget.org lists 1.0.0 sets it to `1.0.0`
    in `Directory.Build.props` (project-template ADR-0147), and from then `raise-baseline.yml` raises it after each
