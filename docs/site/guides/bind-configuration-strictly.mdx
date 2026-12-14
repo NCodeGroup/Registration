@@ -38,6 +38,21 @@ A dictionary binds each key onto the value it already holds under that key, whic
 
 A property whose type can't be created from configuration, such as an interface, an abstract type, a type with no usable constructor, or a type bound through its constructor whose keys miss a parameter without a default, is listed as `<type> can't be created from configuration` when its section has keys and the property holds no value, at any depth, as an element is, inside an object bound through its constructor too. So is a parameter of the constructor that a type is bound through, which holds no value. A property that holds a value, from its initializer, its constructor or your code before the bind, with a setter, or with no setter and a type that isn't a struct, is bound onto by the properties of the value's own type, whatever the property's type, `object` and a type converted from a string included, unless that type is a list, array, set or dictionary, which is bound as that collection, as above: the binder calls no constructor for it, so a key that names a constructor parameter whose property has no setter is listed as `<name> has no setter`, at any depth and in an element too. A property with a setter that holds no value is created through its type's constructor, so the constructor's parameters take their keys. To tell what the properties of an object the binder creates hold, `BindStrictly` creates it as the binder does, from the keys of its constructor's parameters alone; when those keys can't create it, the reason is listed, such as a value a parameter can't take or `<type> can't be created from configuration` at the object's path, or your constructor's exception propagates, and the properties inside the object are checked once that is fixed. Keys under a property with no setter that holds no object, or whose type is a struct, are listed as `<name> has no setter` at the property's path, since the binder can't bind them. To tell whether a property holds a value, `BindStrictly` reads its getter, as the binder does, so an exception your getter throws propagates as the binder raises it.
 
+## What each reason means
+
+Each line of the exception names a key by its full path and gives one of these reasons, where `<type>` is a type's name without its namespace, such as `Int32` or `List<String>`:
+
+| Reason | The key |
+| --- | --- |
+| `no property of <type> takes this key` | No property, `[ConfigurationKeyName]` or constructor parameter of the type takes it, or the binder binds no key there, such as under a dictionary keyed by a type other than a string, an enum or an integer, a set of a type other than strings or enums, or a declared immutable, frozen or read-only collection type |
+| `the value can't be converted to <type>` | Its value is one the property's type can't take, such as `five` for an `Int32` |
+| `<type> is bound from child keys, not a value` | It has a value where its type is bound from child keys |
+| `<type> is bound from a value, not child keys` | It has both a value and child keys, and its type is converted from a value, so the binder drops the child keys |
+| `<name> has no setter` | It sets a property with no setter: a value, child keys of a property that holds no object or whose type is a struct, or a key that an `IReadOnlyDictionary<TKey, TValue>` property with no setter holds no value under |
+| `<type> can't be created from configuration` | It is an element, or a property or constructor parameter that holds no value, whose type the binder can't create |
+| `the held <type> can't be added to` | It is under a collection that a property or a dictionary holds and that can't be added to, or it is a key of an array you bind itself |
+| `the held <type> can't be copied to check its keys` | It is a value that a dictionary holds, whose type `BindStrictly` can't copy to raise an exception that one of its setters throws |
+
 ## An absent section
 
 A section with no keys binds nothing, and the object keeps its defaults:
@@ -51,6 +66,10 @@ Register options with `AddStrictOptions`, which binds them with `BindStrictly` a
 
 ```cs snippet=SiteBindOnStart
 ```
+
+## Trimming and native AOT
+
+The package is trimmable and native AOT compatible. `BindStrictly` and both `AddStrictOptions` overloads use the reflection-based configuration binder, so they carry `RequiresUnreferencedCode` and `RequiresDynamicCode`, and a trimmed or AOT app sees the warnings IL2026 and IL3050 at its own calls to them; every other member of the package is trim and AOT safe. An app that must bind without reflection binds its options through the configuration binding source generator in its own code and registers them with `AddOptions`, since a strict check needs the bound type's members at run time.
 
 ## Pitfalls
 
@@ -128,5 +147,9 @@ Register options with `AddStrictOptions`, which binds them with `BindStrictly` a
   - *You write* a setter that throws `new ArgumentOutOfRangeException(nameof(value), value, "Port must be above 0.")`.
   - *What happens:* `BindStrictly` propagates your exception inside a `TargetInvocationException`, as the binder raises it, and its text ends with `Actual value was 0.`, so a log of the failed start holds the value.
   - *Write instead:* `new ArgumentOutOfRangeException(nameof(value), "Port must be above 0.")`, which quotes no value.
+- **Suppressing the trimming warnings at a call to `BindStrictly`.**
+  - *You write* `[UnconditionalSuppressMessage("Trimming", "IL2026")]` on a method that calls `BindStrictly` or `AddStrictOptions` in a trimmed app.
+  - *What happens:* the warning's message says it: members of the bound type can be trimmed away.
+  - *Write instead:* keep the warning, or bind through the configuration binding source generator and register the options with `AddOptions`.
 
 </Pitfalls>
