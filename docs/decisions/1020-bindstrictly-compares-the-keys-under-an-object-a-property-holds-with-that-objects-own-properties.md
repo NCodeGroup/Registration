@@ -110,7 +110,7 @@ properties hold.**
   dropped, and the object's own check raises it.
 - Known gap: a key that the binder drops under a value a dictionary already holds, such as one that names a constructor
   parameter whose property is get-only, isn't reported, since decision 6 keeps ADR-1016 decision 7; a later record
-  decides how the finder reads a dictionary's entries.
+  decides how the finder reads a dictionary's entries ([#74](https://github.com/NCodeGroup/Registration/issues/74)).
 - Smell: a property with an initializer, of a type whose constructor sets a get-only property, configured with a key
   meant for that constructor parameter.
 
