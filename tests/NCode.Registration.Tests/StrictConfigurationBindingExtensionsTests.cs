@@ -902,13 +902,6 @@ public sealed class StrictConfigurationBindingExtensionsTests
         public List<IShape> Shapes { get; set; } = [];
     }
 
-    private sealed class ShapeHolder
-    {
-        public IShape? Shape { get; set; }
-
-        public IShape Held { get; set; } = new CircleShape();
-    }
-
     private sealed class HolderGroup
     {
         public ShapeHolder? Inner { get; set; }

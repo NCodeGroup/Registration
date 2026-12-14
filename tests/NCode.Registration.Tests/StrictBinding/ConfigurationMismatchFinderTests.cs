@@ -490,13 +490,6 @@ public sealed class ConfigurationMismatchFinderTests
         public IShape? Shape { get; set; }
     }
 
-    private sealed class ShapeHolder
-    {
-        public IShape? Shape { get; set; }
-
-        public IShape Held { get; set; } = new CircleShape();
-    }
-
     private abstract class ShapeBase
     {
         public int Radius { get; set; }
