@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Configuration;
 using NCode.Registration.StrictBinding;
@@ -30,6 +31,8 @@ public static class StrictConfigurationBindingExtensions
         /// setter. The message lists each such key by its full configuration path with the reason, and never its
         /// value. The instance's state after the exception is unspecified.
         /// </exception>
+        [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
+        [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
         public void BindStrictly(object instance)
         {
             ArgumentNullException.ThrowIfNull(section);
@@ -93,6 +96,8 @@ public static class StrictConfigurationBindingExtensions
     /// <param name="section">The configuration section to bind.</param>
     /// <param name="instance">The object to bind the section onto.</param>
     /// <returns>The binder's exception, or null when the binder raised none.</returns>
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
+    [RequiresDynamicCode(StrictBindingRequirements.DynamicCodeMessage)]
     private static InvalidOperationException? BindReportingErrors(
         IConfigurationSection section,
         object instance

@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Configuration;
 
 namespace NCode.Registration.StrictBinding;
@@ -17,6 +18,7 @@ internal class ConfigurationMismatchFinder
     /// <param name="section">The configuration section to compare.</param>
     /// <param name="boundType">The type of the instance the section binds to.</param>
     /// <returns>The mismatches, in the order they were found.</returns>
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     public static IReadOnlyList<ConfigurationMismatch> Find(
         IConfigurationSection section,
         Type boundType
@@ -32,6 +34,7 @@ internal class ConfigurationMismatchFinder
     /// </summary>
     /// <param name="type">The type of the property.</param>
     /// <returns><see langword="true" /> when the binder binds child keys into the held object.</returns>
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     private static bool CanFillInPlace(Type type) =>
         !BoundTypeRules.IsBoundFromValue(type) && BoundTypeRules.CanAddInPlace(type);
 
@@ -66,6 +69,7 @@ internal class ConfigurationMismatchFinder
     /// <param name="section">The configuration section to compare.</param>
     /// <param name="type">The type the section binds to.</param>
     /// <param name="hasInstance">Whether the binder binds onto an instance that already exists.</param>
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     private void FindInSection(IConfigurationSection section, Type type, bool hasInstance)
     {
         if (type == typeof(IConfigurationSection))
@@ -126,6 +130,7 @@ internal class ConfigurationMismatchFinder
     /// <param name="children">The child keys to compare.</param>
     /// <param name="type">The collection type the keys bind into.</param>
     /// <param name="elementType">The collection's element type, or a dictionary's value type.</param>
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     private void FindInElements(List<IConfigurationSection> children, Type type, Type elementType)
     {
         var isFixed = BoundTypeRules.IsFixedCollection(type);
@@ -150,6 +155,7 @@ internal class ConfigurationMismatchFinder
     /// <param name="children">The child keys to compare.</param>
     /// <param name="type">The type the keys bind to.</param>
     /// <param name="hasInstance">Whether the binder binds onto an instance that already exists.</param>
+    [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
     private void FindInMembers(List<IConfigurationSection> children, Type type, bool hasInstance)
     {
         var memberType = Nullable.GetUnderlyingType(type) ?? type;
