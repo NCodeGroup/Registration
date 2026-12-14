@@ -125,7 +125,7 @@ internal class ConfigurationMismatchFinder
     /// </returns>
     // See ADR-1019 decisions 2 and 3.
     [RequiresUnreferencedCode(StrictBindingRequirements.UnreferencedCodeMessage)]
-    private static Type? FindFixedHeldType(Type type, BindingTarget target, bool canAssign)
+    private static Type? FindReadOnlyHeldType(Type type, BindingTarget target, bool canAssign)
     {
         if (canAssign && !BoundTypeRules.CanAddInPlace(type))
         {
@@ -218,8 +218,8 @@ internal class ConfigurationMismatchFinder
         if (BoundTypeRules.TryGetElementType(type, out var elementType))
         {
             // The binder binds a collection by the section's own type, whatever the object its property holds.
-            var fixedHeldType = FindFixedHeldType(type, target, canAssign);
-            FindInElements(children, type, elementType, fixedHeldType);
+            var readOnlyHeldType = FindReadOnlyHeldType(type, target, canAssign);
+            FindInElements(children, type, elementType, readOnlyHeldType);
             return;
         }
 
@@ -247,7 +247,7 @@ internal class ConfigurationMismatchFinder
     /// <param name="children">The child keys to compare.</param>
     /// <param name="type">The collection type the keys bind into.</param>
     /// <param name="elementType">The collection's element type, or a dictionary's value type.</param>
-    /// <param name="fixedHeldType">
+    /// <param name="readOnlyHeldType">
     /// The type of the held collection that the binder adds the keys to and can't add to; <see langword="null" /> when
     /// it can add them.
     /// </param>
@@ -257,16 +257,16 @@ internal class ConfigurationMismatchFinder
         List<IConfigurationSection> children,
         Type type,
         Type elementType,
-        Type? fixedHeldType
+        Type? readOnlyHeldType
     )
     {
         var takesNoKey =
             BoundTypeRules.IsFixedCollection(type) || BoundTypeRules.IsUnboundSet(type);
         var typeName = ConfigurationMismatchMessage.TypeName(type);
         string? heldReason = null;
-        if (fixedHeldType is not null)
+        if (readOnlyHeldType is not null)
         {
-            var heldTypeName = ConfigurationMismatchMessage.TypeName(fixedHeldType);
+            var heldTypeName = ConfigurationMismatchMessage.TypeName(readOnlyHeldType);
             heldReason = HeldCollectionReason(heldTypeName);
         }
 
