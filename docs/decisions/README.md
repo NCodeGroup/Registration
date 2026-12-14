@@ -37,6 +37,16 @@ record, and the old record's status and index row say so. When the new record ch
 old one stays `Accepted` with a note, "Accepted (amended by NNNN)", and the new one's index row says "(amends NNNN)".
 The old record's text is not edited beyond its status line.
 
+A record that several later records amend names them all in one note, in ascending order, separated by commas, with
+"and" and no comma before the last: "Accepted (amended by 1010 and 1012)" or "Accepted (amended by 1016, 1017, 1022
+and 1023)". A later amendment adds its number to the note and keeps every number already there. An amending record
+names each record it amends the same way, on its `**Amends:**` line, such as "1016 and 1017", and in its index row,
+such as "(amends 1016 and 1017)". The index row of a record that both amends and is amended joins the two, amends
+first, such as "Accepted (amends 1005; amended by 1016, 1017, 1022 and 1023)", while its status line holds only the
+amended-by note. A superseded record keeps the amended-by note it held, such as "Superseded by 1024 (amended by
+1015)", and the superseding record's index row says "(supersedes 1000)". Apart from the amends part, a record's
+status line and the status in its index row are the same text.
+
 ## What a Record Is
 
 A record is a decision the project made, not an authority. Where an external standard or current security practice
@@ -74,7 +84,7 @@ records are indexed in [project-template/](project-template/README.md).
 | [1004](1004-every-library-registration-returns-a-marker-builder-so-a-missing-prerequisite-fails-to-compile.md) | Every library registration returns a marker builder, so a missing prerequisite fails to compile | Accepted |
 | [1005](1005-bindstrictly-fails-on-a-configuration-key-that-no-property-takes.md) | BindStrictly fails on a configuration key that no property takes | Accepted (amended by 1013) |
 | [1006](1006-the-package-holds-only-the-builder-and-strict-binding-and-each-librarys-marker-stays-in-that-librarys-package.md) | The package holds only the builder and strict binding, and each library's marker stays in that library's package | Accepted (amended by 1010 and 1012) |
-| [1007](1007-every-csharp-sample-in-the-readmes-and-on-the-site-is-a-compiled-test.md) | Every C# sample in the READMEs and on the site is a compiled test | Accepted |
+| [1007](1007-every-csharp-sample-in-the-readmes-and-on-the-site-is-a-compiled-test.md) | Every C# sample in the READMEs and on the site is a compiled test | Accepted (amended by 1025) |
 | [1008](1008-the-repository-holds-a-copy-of-the-docs-toolchains-launcher-as-build-site-mjs.md) | The repository holds a copy of the docs toolchain's launcher as build/site.mjs | Accepted (amends 1003) |
 | [1009](1009-one-more-implementation-of-a-service-is-registered-in-one-call-for-each-lifetime-and-key.md) | One more implementation of a service is registered in one call, for each lifetime and key | Accepted |
 | [1010](1010-the-package-references-microsoft-extensions-options-and-holds-the-options-registration-helpers.md) | The package references Microsoft.Extensions.Options and holds the options registration helpers | Accepted (amends 1006) |
@@ -92,3 +102,4 @@ records are indexed in [project-template/](project-template/README.md).
 | [1022](1022-bindstrictly-checks-the-keys-under-a-value-a-dictionary-holds-on-a-copy-and-reports-a-value-it-cant-copy.md) | BindStrictly checks the keys under a value a dictionary holds on a copy, and reports a value it can't copy | Accepted (amends 1013 and 1021) |
 | [1023](1023-bindstrictly-binds-a-keys-child-keys-by-its-objects-properties-and-its-value-by-conversion-whatever-its-type.md) | BindStrictly binds a key's child keys by its object's properties and its value by conversion, whatever its type | Accepted (amends 1013, 1018, 1020 and 1021) |
 | [1024](1024-v1-0-0-is-the-first-stable-release-and-every-compatibility-rule-binds-from-its-tag.md) | v1.0.0 is the first stable release, and every compatibility rule binds from its tag | Accepted (supersedes 1000) |
+| [1025](1025-a-sample-file-declares-the-types-its-snippets-show-and-every-other-type-has-a-file-of-its-own.md) | A sample file declares the types its snippets show, and every other type has a file of its own | Accepted (amends 1007) |
