@@ -18,8 +18,9 @@
     <PackageVersion Include="Nerdbank.GitVersioning" Version="3.10.94" />
   </ItemGroup>
 
-  <!-- The Microsoft.Extensions packages stay on the target framework's release band, so a consumer on that band restores
-       without a downgrade; their major moves with the target framework. -->
+  <!-- The Microsoft.Extensions packages stay on the target framework's release band at the patch the tests ran against, so a
+       consumer on that patch or a newer one restores without a downgrade, and one pinned to an older patch raises its pin
+       (docs/api-compatibility.md); their major moves with the target framework. -->
   <ItemGroup>
     <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
     <PackageVersion Include="Microsoft.Extensions.Configuration" Version="10.0.16" />
