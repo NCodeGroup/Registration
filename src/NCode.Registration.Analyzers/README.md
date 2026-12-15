@@ -19,5 +19,8 @@ A library or host references it beside `NCode.Registration`, at the same version
 | ID | Reports | Write instead |
 | --- | --- | --- |
 | NCR0001 | A call to a `Bind` overload of `ConfigurationBinder` | `BindStrictly` |
+| NCR0003 | `TryAddEnumerable` of a descriptor that `ServiceDescriptor.Singleton`, `Scoped`, `Transient` or a keyed form of one makes from a service type and an implementation type | `TryAddEnumerableSingleton<TService, TImplementation>()` or the call of its lifetime and key |
+| NCR0004 | `TryAddEnumerable` of a descriptor that `ServiceDescriptor.Singleton<TService>` makes from an instance | `TryAddEnumerableInstance<TService>(instance)` |
+| NCR0005 | A `TryAddEnumerable…<TService, TImplementation>` call whose two type arguments are one type, which throws `ArgumentException` | The service the callers resolve as `TService` |
 
 Each rule is a warning, and a project lowers one in `.editorconfig`, such as `dotnet_diagnostic.NCR0001.severity = suggestion`. [Analyzers](https://registration.ncode.io/reference/analyzers/) says what each rule reports, what to write instead and the decision behind it.
