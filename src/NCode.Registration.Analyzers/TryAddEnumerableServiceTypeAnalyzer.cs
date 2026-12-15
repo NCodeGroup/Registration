@@ -47,6 +47,10 @@ internal sealed class TryAddEnumerableServiceTypeAnalyzer : DiagnosticAnalyzer
     /// NCode.Registration, with the compilation's <c>ServiceCollectionExtensions</c> type, and registers nothing in any
     /// other compilation.
     /// </summary>
+    /// <param name="context">
+    /// The context of the compilation, which resolves <c>ServiceCollectionExtensions</c> and on which the invocation
+    /// action is registered.
+    /// </param>
     private static void OnCompilationStart(CompilationStartAnalysisContext context)
     {
         var registrationType = context.Compilation.GetTypeByMetadataName(
@@ -96,6 +100,10 @@ internal sealed class TryAddEnumerableServiceTypeAnalyzer : DiagnosticAnalyzer
     /// </summary>
     /// <param name="method">The invoked method.</param>
     /// <param name="registrationType">The compilation's <c>ServiceCollectionExtensions</c> type.</param>
+    /// <returns>
+    /// <see langword="true"/> when the containing type of <paramref name="method"/>, or the type that contains it, is
+    /// <paramref name="registrationType"/>; otherwise, <see langword="false"/>.
+    /// </returns>
     private static bool IsDeclaredBy(IMethodSymbol method, INamedTypeSymbol registrationType)
     {
         var containingType = method.ContainingType;

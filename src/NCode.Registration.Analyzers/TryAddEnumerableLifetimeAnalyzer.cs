@@ -39,6 +39,9 @@ internal sealed class TryAddEnumerableLifetimeAnalyzer : DiagnosticAnalyzer
     /// NCode.Registration, with the compilation's <see cref="DescriptorFactoryFinder"/>, and registers nothing in any
     /// other compilation.
     /// </summary>
+    /// <param name="context">
+    /// The context of the compilation, whose types the finder reads and on which the invocation action is registered.
+    /// </param>
     private static void OnCompilationStart(CompilationStartAnalysisContext context)
     {
         var finder = DescriptorFactoryFinder.Create(context.Compilation);
@@ -86,6 +89,10 @@ internal sealed class TryAddEnumerableLifetimeAnalyzer : DiagnosticAnalyzer
     /// method of NCode.Registration takes one.
     /// </summary>
     /// <param name="factory">The <c>ServiceDescriptor</c> method whose call is the descriptor.</param>
+    /// <returns>
+    /// <see langword="true"/> when every parameter of <paramref name="factory"/> is an <see cref="object"/>, or it has
+    /// none; otherwise, <see langword="false"/>.
+    /// </returns>
     private static bool TakesOnlyKeys(IMethodSymbol factory)
     {
         foreach (var parameter in factory.Parameters)

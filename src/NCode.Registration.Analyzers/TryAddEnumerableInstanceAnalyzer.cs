@@ -33,6 +33,9 @@ internal sealed class TryAddEnumerableInstanceAnalyzer : DiagnosticAnalyzer
     /// NCode.Registration, with the compilation's <see cref="DescriptorFactoryFinder"/>, and registers nothing in any
     /// other compilation.
     /// </summary>
+    /// <param name="context">
+    /// The context of the compilation, whose types the finder reads and on which the invocation action is registered.
+    /// </param>
     private static void OnCompilationStart(CompilationStartAnalysisContext context)
     {
         var finder = DescriptorFactoryFinder.Create(context.Compilation);
@@ -75,6 +78,10 @@ internal sealed class TryAddEnumerableInstanceAnalyzer : DiagnosticAnalyzer
     /// delegate, or a key before the instance, doesn't count: <c>TryAddEnumerableInstance</c> takes neither.
     /// </summary>
     /// <param name="factory">The <c>ServiceDescriptor</c> method whose call is the descriptor.</param>
+    /// <returns>
+    /// <see langword="true"/> when <paramref name="factory"/> takes one parameter whose type is its own type parameter;
+    /// otherwise, <see langword="false"/>.
+    /// </returns>
     private static bool TakesOneInstance(IMethodSymbol factory)
     {
         var parameters = factory.OriginalDefinition.Parameters;
