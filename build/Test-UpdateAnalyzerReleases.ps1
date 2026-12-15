@@ -7,14 +7,16 @@
     Tests build/Update-AnalyzerReleases.ps1 against fixture repositories, offline.
 .DESCRIPTION
     Each case commits one or more states of version.json and the analyzer's two release files to a fixture repository,
-    tagging a state where the case says, runs the script in a child pwsh and checks its exit code, every line it
-    prints and, where the case gives them, both files as it leaves them. Covers -Release moving every entry, only a
-    tag's entries, the New and Changed tables together, and nothing, and refusing a version that isn't newer or isn't a
-    version, one that holds a digit that isn't ASCII included, and a shipped list with a heading that isn't a version;
-    and -Check passing on entries a tag lists as unshipped or as shipped under its heading, on the heading of an
-    untagged release and past a tag that isn't a version, and failing on an unshipped entry a tag shipped, an entry
-    under a release whose tag didn't ship it, an untagged heading that isn't version.json's version, headings out of
-    order, a heading that isn't a version and a table of another name. Exits 1 on the first failed check.
+    tagging a state or starting a branch for it where the case says, runs the script in a child pwsh and checks its
+    exit code, every line it prints and, where the case gives them, both files as it leaves them. Covers -Release
+    moving every entry, only a tag's entries, the New and Changed tables together, and nothing, and refusing a version
+    that isn't newer or isn't a version, one that holds a digit that isn't ASCII included, a version a run already
+    moved entries into, and a shipped list with a heading that isn't a version; and -Check passing on entries a tag
+    lists as unshipped or as shipped under its heading, Notes that differ included, on the heading of an untagged
+    release, past a tag that isn't a version and past a tag HEAD doesn't contain, and failing on an unshipped entry a
+    tag shipped, an entry under a release whose tag didn't ship it, an untagged heading that isn't version.json's
+    version, headings out of order, a heading that isn't a version, a table of another name, a missing shipped list, a
+    version.json that isn't JSON and a root that isn't a git repository. Exits 1 on the first failed check.
     build/gate.ps1 runs it before the check.
 #>
 $ErrorActionPreference = 'Stop'
@@ -30,6 +32,7 @@ $one = 'NCR0001 | Usage | Warning | OneAnalyzer'
 $two = 'NCR0002 | Usage | Warning | TwoAnalyzer'
 $three = 'NCR0003 | Usage | Warning | ThreeAnalyzer'
 $oneChanged = 'NCR0001 | Usage | Error | Usage | Warning | OneAnalyzer'
+$oneRenamed = 'NCR0001 | Usage | Warning | FirstAnalyzer'
 
 # A file's text: its lines, each ended by a line feed.
 function Join-Line([string[]]$Lines) { ($Lines -join "`n") + "`n" }
@@ -37,11 +40,19 @@ function Join-Line([string[]]$Lines) { ($Lines -join "`n") + "`n" }
 # A '## Release' section of AnalyzerReleases.Shipped.md that holds the rows as new rules.
 function Release([string]$Version, [string[]]$Rows) { @('', "## Release $Version") + $newRules + $Rows }
 
-# One committed state of the fixture: the version version.json gives, the two files' text, and the tag it gets, if any.
+# One committed state of the fixture: version.json's text, which gives the version, the two files' text, the tag it
+# gets, if any, and the branch it starts, if any. A case sets Json to write another version.json, sets a text to $null
+# to leave its file out, or sets Branch to commit the state on a new branch with no parent, which holds no earlier
+# commit or tag.
 function State([string]$Version, [string[]]$Shipped, [string[]]$Unshipped, [string]$Tag) {
-    [pscustomobject]@{ Version = $Version; Shipped = (Join-Line $Shipped); Unshipped = (Join-Line $Unshipped); Tag = $Tag }
+    $json = "{ `"version`": `"$Version`" }`n"
+    $shippedText = Join-Line $Shipped
+    $unshippedText = Join-Line $Unshipped
+    [pscustomobject]@{ Json = $json; Shipped = $shippedText; Unshipped = $unshippedText; Tag = $Tag; Branch = '' }
 }
 
+# Writes the states to a fixture repository, or with -NoRepository to a folder with no repository, runs the script
+# there and checks its exit code, what it prints and, where the case gives them, the two files as it leaves them.
 function Invoke-Case {
     param(
         [string]$Name,
@@ -50,20 +61,31 @@ function Invoke-Case {
         [int]$Code = 0,
         [string[]]$Printed = @(),
         [string]$Shipped,
-        [string]$Unshipped
+        [string]$Unshipped,
+        [switch]$NoRepository
     )
     $root = Join-Path ([IO.Path]::GetTempPath()) "analyzer-releases-test-$([guid]::NewGuid().ToString('N'))"
+    $versionFile = Join-Path $root 'version.json'
+    $shippedFile = Join-Path $root $shippedPath
+    $unshippedFile = Join-Path $root $unshippedPath
     New-Item -ItemType Directory -Path (Join-Path $root 'src/NCode.Registration.Analyzers') -Force | Out-Null
     try {
-        git init -q $root
-        if ($LASTEXITCODE) { throw 'git init failed' }
-        # The fixture's files keep their line feeds, whatever the machine's Git settings.
-        git -C $root config core.autocrlf false
-        if ($LASTEXITCODE) { throw 'git config failed' }
+        if (-not $NoRepository) {
+            git init -q $root
+            if ($LASTEXITCODE) { throw 'git init failed' }
+            # The fixture's files keep their line feeds, whatever the machine's Git settings.
+            git -C $root config core.autocrlf false
+            if ($LASTEXITCODE) { throw 'git config failed' }
+        }
         foreach ($state in $States) {
-            [IO.File]::WriteAllText((Join-Path $root 'version.json'), "{ `"version`": `"$($state.Version)`" }`n", $utf8)
-            [IO.File]::WriteAllText((Join-Path $root $shippedPath), $state.Shipped, $utf8)
-            [IO.File]::WriteAllText((Join-Path $root $unshippedPath), $state.Unshipped, $utf8)
+            if ($state.Branch) {
+                git -C $root checkout -q --orphan $state.Branch
+                if ($LASTEXITCODE) { throw "git checkout --orphan $($state.Branch) failed" }
+            }
+            if ($null -ne $state.Json) { [IO.File]::WriteAllText($versionFile, $state.Json, $utf8) }
+            if ($null -ne $state.Shipped) { [IO.File]::WriteAllText($shippedFile, $state.Shipped, $utf8) }
+            if ($null -ne $state.Unshipped) { [IO.File]::WriteAllText($unshippedFile, $state.Unshipped, $utf8) }
+            if ($NoRepository) { continue }
             git -C $root add --all
             if ($LASTEXITCODE) { throw 'git add failed' }
             git -C $root -c user.name=Fixture -c user.email=fixture@example.com -c commit.gpgsign=false commit -q -m Fixture
@@ -80,11 +102,11 @@ function Invoke-Case {
         if ($LASTEXITCODE -ne $Code) { throw "exited $LASTEXITCODE instead of $Code, printing:`n$($output -join "`n")" }
         if (($output -join "`n") -cne ($Printed -join "`n")) { throw "printed:`n$($output -join "`n")" }
         if ($PSBoundParameters.ContainsKey('Shipped')) {
-            $text = [IO.File]::ReadAllText((Join-Path $root $shippedPath))
+            $text = [IO.File]::ReadAllText($shippedFile)
             if ($text -cne $Shipped) { throw "left $shippedPath as:`n$text" }
         }
         if ($PSBoundParameters.ContainsKey('Unshipped')) {
-            $text = [IO.File]::ReadAllText((Join-Path $root $unshippedPath))
+            $text = [IO.File]::ReadAllText($unshippedFile)
             if ($text -cne $Unshipped) { throw "left $unshippedPath as:`n$text" }
         }
     }
@@ -131,6 +153,13 @@ Invoke-Case 'release with a digit that is not ASCII' `
     -States (State '1.0.0' $shippedTop ($unshippedTop + $newRules + $one)) `
     -Arguments '-Release', "1.$arabicTwo.0" -Code 1 -Printed "$failed '1.$printedTwo.0' isn't a version such as 1.2.3." `
     -Shipped (Join-Line $shippedTop) -Unshipped (Join-Line ($unshippedTop + $newRules + $one))
+# The two files as the first case's run leaves them: a second run for 1.0.0 finds the section it wrote.
+$firstRunList = Release '1.0.0' $one, $two
+$firstRun = State '1.0.0' ($shippedTop + $firstRunList) $unshippedTop
+Invoke-Case 'release run again for a version it listed' `
+    -States $firstRun -Arguments '-Release', '1.0.0' -Code 1 `
+    -Printed "$failed $shippedPath already lists ## Release 1.0.0, which isn't older than 1.0.0." `
+    -Shipped $firstRun.Shipped -Unshipped $firstRun.Unshipped
 
 # The tag v1.0.0 lists NCR0001 as unshipped, and the release change of 1.1.0, not tagged yet, moved NCR0002.
 Invoke-Case 'check passes on entries an unshipped list tagged' `
@@ -140,6 +169,16 @@ Invoke-Case 'check passes on entries a shipped list tagged' `
 # A tag that isn't major.minor.patch, such as a pre-release's, is no release the check compares.
 Invoke-Case 'check ignores a tag that is not a version' `
     -States (State '1.0.0' $shippedTop ($unshippedTop + $newRules + $one) 'v1.0.0-beta')
+# The tag v1.0.0 lists NCR0001 as unshipped, and the change that moved it under ## Release 1.0.0 gave it other Notes:
+# two entries are the same whatever their Notes.
+$oneTagged = State '1.0.0' $shippedTop ($unshippedTop + $newRules + $one) 'v1.0.0'
+$renamedList = Release '1.0.0' $oneRenamed
+$renamed = State '1.1.0' ($shippedTop + $renamedList) $unshippedTop
+Invoke-Case 'check passes on an entry whose Notes changed' -States $oneTagged, $renamed
+# HEAD's branch starts apart from the tag v1.0.0, so the tag's unshipped list says nothing about HEAD's.
+$apart = State '1.1.0' $shippedTop ($unshippedTop + $newRules + $one)
+$apart.Branch = 'apart'
+Invoke-Case 'check ignores a tag HEAD does not contain' -States $oneTagged, $apart
 Invoke-Case 'unshipped entry a tag shipped' `
     -States (State '1.0.0' $shippedTop ($unshippedTop + $newRules + $one + $two) 'v1.0.0'), (State '1.1.0' $shippedTop ($unshippedTop + $newRules + $one + $two + $three)) `
     -Code 1 -Printed $failed, "$unshippedPath lists NCR0001, which v1.0.0 shipped: run ./build/Update-AnalyzerReleases.ps1 -Release 1.0.0.", `
@@ -163,5 +202,24 @@ Invoke-Case 'release heading that is not a version' `
 Invoke-Case 'table of another name' `
     -States (State '1.0.0' $shippedTop ($unshippedTop + '' + '### Other Rules' + '' + 'Rule ID | Notes' + '--------|------' + 'NCR0001 | OneAnalyzer')) `
     -Code 1 -Printed "$failed $unshippedPath has the table ### Other Rules, which isn't New Rules, Removed Rules or Changed Rules."
-# Every case passed. The last one left the script's exit code, 1, in $LASTEXITCODE, which build/gate.ps1 reads.
+$noShipped = State '1.0.0' $shippedTop $unshippedTop
+$noShipped.Shipped = $null
+Invoke-Case 'check with no shipped list' -States $noShipped -Code 1 -Printed "$failed $shippedPath is missing."
+$notJson = State '1.0.0' $shippedTop $unshippedTop
+$notJson.Json = "not json`n"
+Invoke-Case 'check with a version.json that is not JSON' -States $notJson -Code 1 `
+    -Printed "$failed Conversion from JSON failed with error: Unexpected character encountered while parsing value: n. Path '', line 0, position 0."
+# Git's error outside a repository, as this machine's git words it for a folder in the temp folder, where the case's
+# folder is too; the script stops at its first git call, which reads the tags because the unshipped list has an entry.
+$tempFolder = [IO.Path]::GetTempPath()
+$nowhereName = 'analyzer-releases-test-' + [guid]::NewGuid().ToString('N')
+$nowhere = Join-Path $tempFolder $nowhereName
+New-Item -ItemType Directory -Path $nowhere | Out-Null
+$notRepository = @(git -C $nowhere tag --list --merged HEAD 2>&1 | ForEach-Object { "$_" })
+Remove-Item -LiteralPath $nowhere -Recurse -Force
+$outside = State '1.0.0' $shippedTop ($unshippedTop + $newRules + $one)
+Invoke-Case 'check outside a git repository' -States $outside -NoRepository -Code 1 `
+    -Printed ($notRepository + "$failed git tag --list --merged HEAD failed with exit code 128.")
+# Every case passed. A case's child pwsh leaves its exit code, 1 where the case expects a failure, in $LASTEXITCODE,
+# which build/gate.ps1 reads after it runs this script in its own session: exit 0 resets $LASTEXITCODE to 0.
 exit 0
