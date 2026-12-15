@@ -17,7 +17,8 @@ namespace NCode.Registration.Analyzers;
 internal sealed class TryAddEnumerableServiceTypeAnalyzer : DiagnosticAnalyzer
 {
     /// <summary>
-    /// The names of the <c>TryAddEnumerable…</c> methods of two type arguments, one of which the invoked method has.
+    /// Gets the names of the <c>TryAddEnumerable…</c> methods of two type arguments, one of which the invoked method
+    /// must have.
     /// </summary>
     private static ImmutableHashSet<string> MethodNames { get; } =
     [

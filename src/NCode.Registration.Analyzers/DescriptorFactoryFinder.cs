@@ -38,8 +38,16 @@ internal sealed class DescriptorFactoryFinder(
     private const string DescriptorTypeName =
         "Microsoft.Extensions.DependencyInjection.ServiceDescriptor";
 
+    /// <summary>
+    /// Gets the compilation's <c>ServiceCollectionDescriptorExtensions</c>, which must declare the invoked method, or
+    /// <see langword="null"/> when the compilation doesn't resolve it, so that no call matches.
+    /// </summary>
     private INamedTypeSymbol? DescriptorExtensionsType { get; } = descriptorExtensionsType;
 
+    /// <summary>
+    /// Gets the compilation's <c>ServiceDescriptor</c>, which must declare the method whose call is the descriptor, or
+    /// <see langword="null"/> when the compilation doesn't resolve it, so that no argument matches.
+    /// </summary>
     private INamedTypeSymbol? DescriptorType { get; } = descriptorType;
 
     /// <summary>
