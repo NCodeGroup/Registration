@@ -55,4 +55,21 @@ internal static class DiagnosticDescriptors
             description: "TryAddEnumerable with a descriptor that ServiceDescriptor makes from a service type and an implementation type builds by hand what one call of NCode.Registration builds. TryAddEnumerableSingleton, TryAddEnumerableScoped, TryAddEnumerableTransient and their keyed forms build the descriptor of their lifetime and key and pass it to TryAddEnumerable.",
             helpLinkUri: HelpLinkBase + "ncr0003"
         );
+
+    /// <summary>
+    /// Describes NCR0004, a warning on <c>TryAddEnumerable</c> of a descriptor that <c>ServiceDescriptor.Singleton</c>
+    /// makes from an instance, which drops another instance of the same type, with a help link to the advice to call
+    /// <c>TryAddEnumerableInstance</c>, which keeps each instance.
+    /// </summary>
+    public static readonly DiagnosticDescriptor InstanceDescriptorInsteadOfTryAddEnumerableInstance =
+        new(
+            id: "NCR0004",
+            title: "Call TryAddEnumerableInstance instead of passing TryAddEnumerable an instance's descriptor",
+            messageFormat: "TryAddEnumerable keeps one registration per implementation type, so it drops another instance of the same type: call TryAddEnumerableInstance, which keeps each instance",
+            category: "Usage",
+            defaultSeverity: DiagnosticSeverity.Warning,
+            isEnabledByDefault: true,
+            description: "TryAddEnumerable skips a descriptor whose implementation type is already registered for its service, so a second instance of the same type is dropped without an error. TryAddEnumerableInstance skips only the same instance.",
+            helpLinkUri: HelpLinkBase + "ncr0004"
+        );
 }
