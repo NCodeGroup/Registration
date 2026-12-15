@@ -13,12 +13,15 @@
     twice, also in another letter case, a site sample's key without the Site prefix, any other key with it, and no key
     at all. How each tool reads each fixture's marker lines was tested with MarkdownSnippets 30.0.1, the version
     .config/dotnet-tools.json pins, and the site's build (ADR-1007): test them again when that pin moves. Each failing
-    fixture breaks one rule, and each case checks the exit code and every line the check prints. Exits 1 on the first
-    failed check. build/gate.ps1 runs it before the check.
+    fixture breaks one rule, and each case checks the exit code and every line the check prints. A case runs with
+    GIT_DIR and the other variables that point Git at one repository cleared, and its search for a repository stopped at
+    the temp folder, as build/GitIsolation.psm1 sets them, so a fixture never reaches the repository that runs the gate.
+    Exits 1 on the first failed check. build/gate.ps1 runs it before the check.
 #>
 $ErrorActionPreference = 'Stop'
 $script = Join-Path $PSScriptRoot 'Assert-SampleKeys.ps1'
 $utf8 = [Text.UTF8Encoding]::new($false)
+Import-Module (Join-Path $PSScriptRoot 'GitIsolation.psm1') -Force
 $tab = "`t"
 $readme = 'tests/NCode.Registration.Tests/ReadmeSamplesTests.cs'
 $signatures = 'tests/NCode.Registration.Tests/ReadmeSamples/Signatures.cs'
@@ -50,6 +53,7 @@ function Invoke-Case {
     )
     $root = Join-Path ([IO.Path]::GetTempPath()) "sample-keys-test-$([guid]::NewGuid().ToString('N'))"
     New-Item -ItemType Directory -Path $root | Out-Null
+    $savedGit = Enter-GitIsolation
     try {
         git init -q $root
         if ($LASTEXITCODE) { throw 'git init failed' }
@@ -79,7 +83,7 @@ function Invoke-Case {
         if (($printed -join "`n") -cne ($expected -join "`n")) { throw "printed:`n$($printed -join "`n")" }
     }
     catch { Write-Host "FAILED: $Name`n$_"; exit 1 }
-    finally { Remove-Item -LiteralPath $root -Recurse -Force }
+    finally { Exit-GitIsolation $savedGit; Remove-Item -LiteralPath $root -Recurse -Force }
     Write-Host "ok: $Name"
 }
 
