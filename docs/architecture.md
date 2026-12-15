@@ -31,6 +31,15 @@ on no test framework, and `GetRejectedKeys` reads the lines of the message that 
 1.x release keeps
 ([ADR-1027](decisions/1027-ncode-registration-testing-holds-a-validated-provider-a-startup-check-and-a-reader-of-rejected-keys-for-any-test-framework.md)).
 
+`NCode.Registration.Analyzers`, a third package that each release ships beside `NCode.Registration` at the same
+version, reports the registration smells a compiler can see as warnings in a C# project that references
+`NCode.Registration`. It targets netstandard2.0, references only Microsoft.CodeAnalysis.CSharp, at the version
+`Directory.Packages.props` pins, holds its assembly under `analyzers/dotnet/cs/`, is a development dependency and
+depends on no package. Each rule is an internal analyzer of its own, such as `BindStrictlyAnalyzer` for NCR0001,
+whose descriptor `DiagnosticDescriptors` holds with a help link to the rule's section of the site's analyzers page,
+and `AnalyzerReleases.Shipped.md` and `AnalyzerReleases.Unshipped.md` list the rules
+([ADR-1026](decisions/1026-ncode-registration-analyzers-reports-the-registration-smells-a-compiler-can-see-and-ships-with-each-release.md)).
+
 ## Design Rules
 
 - Decisions the design rests on are recorded in [decisions/](decisions/README.md).
