@@ -1,6 +1,6 @@
 # 1007. Every C# sample in the READMEs and on the site is a compiled test
 
-- **Status:** Accepted (amended by 1025)
+- **Status:** Accepted (amended by 1025 and 1029)
 - **Date:** 2026-12-05
 - **Deciders:** NCode Group
 
