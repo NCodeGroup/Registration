@@ -50,6 +50,7 @@ internal sealed class StrictBindingSuppressionAnalyzer : DiagnosticAnalyzer
     /// Registers <see cref="AnalyzeOperationBlock"/> for every member, and <see cref="OnTypeStart"/> for every type,
     /// of a compilation that references NCode.Registration, and registers nothing in any other compilation.
     /// </summary>
+    /// <param name="context">The context of the compilation, through which the actions are registered.</param>
     private static void OnCompilationStart(CompilationStartAnalysisContext context)
     {
         var compilation = context.Compilation;
@@ -151,6 +152,11 @@ internal sealed class StrictBindingSuppressionAnalyzer : DiagnosticAnalyzer
     /// Returns <paramref name="owner"/> when it is a property or event, the property or event whose accessor it is,
     /// or <see langword="null"/> for any other member.
     /// </summary>
+    /// <param name="owner">The member that owns an operation block.</param>
+    /// <returns>
+    /// The property or event that <paramref name="owner"/> is or whose accessor it is, or <see langword="null"/>
+    /// when it is neither, such as a method or a field.
+    /// </returns>
     private static ISymbol? FindPropertyOrEvent(ISymbol owner) =>
         owner switch
         {
@@ -162,6 +168,12 @@ internal sealed class StrictBindingSuppressionAnalyzer : DiagnosticAnalyzer
     /// <summary>
     /// Returns whether the body the context holds calls <c>BindStrictly</c> or <c>AddStrictOptions</c>.
     /// </summary>
+    /// <param name="context">The context of a member's body, whose operation blocks are searched.</param>
+    /// <param name="methods">The compilation's strict binding methods.</param>
+    /// <returns>
+    /// <see langword="true"/> when an invocation in one of the context's operation blocks calls
+    /// NCode.Registration's <c>BindStrictly</c> or <c>AddStrictOptions</c>; otherwise, <see langword="false"/>.
+    /// </returns>
     private static bool CallsStrictBinding(
         OperationBlockAnalysisContext context,
         StrictBindingMethods methods
@@ -175,6 +187,12 @@ internal sealed class StrictBindingSuppressionAnalyzer : DiagnosticAnalyzer
     /// <summary>
     /// Returns an NCR0010 diagnostic at each of <paramref name="suppressions"/>.
     /// </summary>
+    /// <param name="suppressions">The suppressions of <c>IL2026</c> or <c>IL3050</c> to report.</param>
+    /// <param name="cancellationToken">The token that cancels reading each suppression's syntax.</param>
+    /// <returns>
+    /// An NCR0010 diagnostic at each suppression's attribute in source, in the order of
+    /// <paramref name="suppressions"/>, leaving out a suppression that has no syntax.
+    /// </returns>
     private static IEnumerable<Diagnostic> CreateDiagnostics(
         ImmutableArray<AttributeData> suppressions,
         CancellationToken cancellationToken
@@ -198,6 +216,15 @@ internal sealed class StrictBindingSuppressionAnalyzer : DiagnosticAnalyzer
     /// <summary>
     /// Returns the suppressions of <c>IL2026</c> or <c>IL3050</c> that <paramref name="symbol"/> carries.
     /// </summary>
+    /// <param name="symbol">The member whose attributes are read.</param>
+    /// <param name="suppressionType">
+    /// The compilation's <c>UnconditionalSuppressMessageAttribute</c> type, or <see langword="null"/> when the
+    /// compilation doesn't resolve it, so that no attribute matches it.
+    /// </param>
+    /// <returns>
+    /// The attributes of <paramref name="symbol"/> that suppress <c>IL2026</c> or <c>IL3050</c>, in the order it
+    /// carries them, or an empty array when it carries none.
+    /// </returns>
     private static ImmutableArray<AttributeData> FindSuppressions(
         ISymbol symbol,
         INamedTypeSymbol? suppressionType
@@ -211,6 +238,16 @@ internal sealed class StrictBindingSuppressionAnalyzer : DiagnosticAnalyzer
     /// Returns whether <paramref name="attribute"/> is an <c>UnconditionalSuppressMessage</c> whose check ID, before
     /// an optional <c>:</c> and its justification, is <c>IL2026</c> or <c>IL3050</c>.
     /// </summary>
+    /// <param name="attribute">An attribute a member carries.</param>
+    /// <param name="suppressionType">
+    /// The compilation's <c>UnconditionalSuppressMessageAttribute</c> type, or <see langword="null"/> when the
+    /// compilation doesn't resolve it, so that no attribute matches it.
+    /// </param>
+    /// <returns>
+    /// <see langword="true"/> when <paramref name="attribute"/> is an <c>UnconditionalSuppressMessage</c> whose
+    /// check ID is <c>IL2026</c> or <c>IL3050</c>, with or without a justification; otherwise,
+    /// <see langword="false"/>.
+    /// </returns>
     private static bool IsSuppression(AttributeData attribute, INamedTypeSymbol? suppressionType)
     {
         if (!SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, suppressionType))

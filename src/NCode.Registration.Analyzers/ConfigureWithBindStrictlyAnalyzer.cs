@@ -43,6 +43,7 @@ internal sealed class ConfigureWithBindStrictlyAnalyzer : DiagnosticAnalyzer
     /// Registers <see cref="AnalyzeInvocation"/> for every invocation of a compilation that references
     /// NCode.Registration, and registers nothing in any other compilation.
     /// </summary>
+    /// <param name="context">The context of the compilation, through which the action is registered.</param>
     private static void OnCompilationStart(CompilationStartAnalysisContext context)
     {
         var compilation = context.Compilation;
@@ -98,6 +99,12 @@ internal sealed class ConfigureWithBindStrictlyAnalyzer : DiagnosticAnalyzer
     /// <summary>
     /// Returns whether <paramref name="value"/> is a lambda whose body calls <c>BindStrictly</c>.
     /// </summary>
+    /// <param name="value">The value of an argument of the <c>Configure</c> call.</param>
+    /// <param name="methods">The compilation's strict binding methods.</param>
+    /// <returns>
+    /// <see langword="true"/> when <paramref name="value"/> creates a delegate from a lambda whose body calls
+    /// NCode.Registration's <c>BindStrictly</c>; otherwise, <see langword="false"/>, as for a method group.
+    /// </returns>
     /// <remarks>
     /// A method group's body belongs to another member, which this rule doesn't follow.
     /// </remarks>

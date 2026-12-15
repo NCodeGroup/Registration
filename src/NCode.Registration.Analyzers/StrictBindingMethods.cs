@@ -58,6 +58,11 @@ internal sealed class StrictBindingMethods(
     /// Returns the strict binding methods of <paramref name="compilation"/>, or <see langword="null"/> when it doesn't
     /// reference NCode.Registration.
     /// </summary>
+    /// <param name="compilation">The compilation in which the types are resolved.</param>
+    /// <returns>
+    /// The methods that recognize the compilation's calls to <c>BindStrictly</c> and <c>AddStrictOptions</c>, or
+    /// <see langword="null"/> when the compilation doesn't resolve <c>StrictConfigurationBindingExtensions</c>.
+    /// </returns>
     public static StrictBindingMethods? Find(Compilation compilation)
     {
         var bindingType = compilation.GetTypeByMetadataName(BindingTypeName);
@@ -71,6 +76,12 @@ internal sealed class StrictBindingMethods(
     /// <summary>
     /// Returns whether <paramref name="method"/> is NCode.Registration's <c>BindStrictly</c>.
     /// </summary>
+    /// <param name="method">The method a call invokes.</param>
+    /// <returns>
+    /// <see langword="true"/> when <paramref name="method"/> is named <c>BindStrictly</c> and the compilation's
+    /// <c>StrictConfigurationBindingExtensions</c> declares it, as an extension member or as a method of the static
+    /// class; otherwise, <see langword="false"/>.
+    /// </returns>
     public bool IsBindStrictly(IMethodSymbol method) =>
         IsDeclaredBy(method, BindStrictlyName, BindingType);
 
@@ -78,6 +89,12 @@ internal sealed class StrictBindingMethods(
     /// Returns whether <paramref name="method"/> is NCode.Registration's <c>BindStrictly</c> or
     /// <c>AddStrictOptions</c>.
     /// </summary>
+    /// <param name="method">The method a call invokes.</param>
+    /// <returns>
+    /// <see langword="true"/> when <paramref name="method"/> is NCode.Registration's <c>BindStrictly</c>, or is
+    /// named <c>AddStrictOptions</c> and the compilation's <c>ServiceCollectionExtensions</c> declares it;
+    /// otherwise, <see langword="false"/>.
+    /// </returns>
     public bool IsBindStrictlyOrAddStrictOptions(IMethodSymbol method) =>
         IsBindStrictly(method) || IsDeclaredBy(method, AddStrictOptionsName, ServiceCollectionType);
 
@@ -85,6 +102,17 @@ internal sealed class StrictBindingMethods(
     /// Returns whether <paramref name="method"/> is named <paramref name="name"/> and <paramref name="type"/>
     /// declares it.
     /// </summary>
+    /// <param name="method">The method a call invokes.</param>
+    /// <param name="name">The name the method must have.</param>
+    /// <param name="type">
+    /// The static class that must declare the method, or <see langword="null"/> when the compilation doesn't
+    /// resolve it, so that no method matches.
+    /// </param>
+    /// <returns>
+    /// <see langword="true"/> when <paramref name="method"/> is named <paramref name="name"/> and
+    /// <paramref name="type"/> declares it, as a member of one of its extension blocks or as its own method;
+    /// otherwise, <see langword="false"/>.
+    /// </returns>
     private static bool IsDeclaredBy(IMethodSymbol method, string name, INamedTypeSymbol? type)
     {
         if (method.Name != name)
