@@ -110,6 +110,10 @@ Each call to `NewBuilder<TMarker>()` registers the marker, so the second call th
   - *You write* `return services.NewBuilder<StoreLibrary>();` in a registration called once per name.
   - *What happens:* the second call throws `InvalidOperationException`.
   - *Write instead:* `return services.GetOrAddBuilder<StoreLibrary>();`.
+- **Passing `TryAddEnumerable` a descriptor of two types.**
+  - *You write* `services.TryAddEnumerable(ServiceDescriptor.Singleton<IAuditSink, FileAuditSink>())`.
+  - *What happens:* it registers the sink, but builds by hand the descriptor that one call builds, and hides the lifetime inside it.
+  - *Write instead:* `services.TryAddEnumerableSingleton<IAuditSink, FileAuditSink>()`, or the call of the lifetime and key.
 - **Adding instances with `TryAddEnumerable`.**
   - *You write* `services.TryAddEnumerable(ServiceDescriptor.Singleton<IAuditSink>(console))` after the `file` sink.
   - *What happens:* the console sink is dropped, because both are `AuditSink`.

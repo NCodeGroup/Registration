@@ -24,3 +24,45 @@ Write `BindStrictly` instead, which throws on each key that no property takes an
 ```
 
 [ADR-1005](https://github.com/NCodeGroup/Registration/blob/main/docs/decisions/1005-bindstrictly-fails-on-a-configuration-key-that-no-property-takes.md) records why strict binding fails on such a key, and [Bind configuration strictly](/guides/bind-configuration-strictly/) shows what else `BindStrictly` fails on and how to stop the host with it as it starts.
+
+## NCR0003
+
+NCR0003 reports `TryAddEnumerable` of a descriptor that `ServiceDescriptor.Singleton`, `Scoped`, `Transient`, `KeyedSingleton`, `KeyedScoped` or `KeyedTransient` makes from a service type and an implementation type. It works, but builds by hand the descriptor one call builds, with the lifetime out of sight inside it:
+
+```cs snippet=SiteAnalyzersTryAddEnumerableDescriptor
+```
+
+Write the `TryAddEnumerable…` call of its lifetime and key instead, which builds the same descriptor:
+
+```cs snippet=SiteAnalyzersTryAddEnumerableLifetime
+```
+
+A factory's descriptor isn't reported: no `TryAddEnumerable…` call takes a factory. [ADR-1009](https://github.com/NCodeGroup/Registration/blob/main/docs/decisions/1009-one-more-implementation-of-a-service-is-registered-in-one-call-for-each-lifetime-and-key.md) records a call for each lifetime and key, and [Write a library registration](/guides/write-a-library-registration/#register-several-implementations-of-one-service) shows each one.
+
+## NCR0004
+
+NCR0004 reports `TryAddEnumerable` of a descriptor that `ServiceDescriptor.Singleton<TService>` makes from an instance. `TryAddEnumerable` keeps one registration per implementation type, so it drops a second instance of the same type without an error:
+
+```cs snippet=SiteAnalyzersTryAddEnumerableInstanceDescriptor
+```
+
+Write `TryAddEnumerableInstance<TService>(instance)` instead, which skips only an instance already registered:
+
+```cs snippet=SiteAnalyzersTryAddEnumerableInstance
+```
+
+A keyed instance's descriptor, which `ServiceDescriptor.KeyedSingleton` makes, isn't reported, since `TryAddEnumerableInstance` has no keyed form. [Write a library registration](/guides/write-a-library-registration/#pitfalls) names this pitfall.
+
+## NCR0005
+
+NCR0005 reports a `TryAddEnumerable…<TService, TImplementation>` call whose two type arguments are one type. `TryAddEnumerable` can't tell one implementation of a service from another when the implementation type is the service type, so the call throws `ArgumentException`:
+
+```cs snippet=SiteAnalyzersImplementationAsService
+```
+
+Write the service the callers resolve as `TService`, such as the interface the implementation implements:
+
+```cs snippet=SiteAnalyzersServiceType
+```
+
+[ADR-1009](https://github.com/NCodeGroup/Registration/blob/main/docs/decisions/1009-one-more-implementation-of-a-service-is-registered-in-one-call-for-each-lifetime-and-key.md) records that the call throws, and [Write a library registration](/guides/write-a-library-registration/#pitfalls) names this pitfall.
