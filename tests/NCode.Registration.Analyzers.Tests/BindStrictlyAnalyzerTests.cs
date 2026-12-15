@@ -109,5 +109,50 @@ public sealed class BindStrictlyAnalyzerTests
         Assert.Empty(diagnostics);
     }
 
+    [Fact]
+    public async Task Initialize_WhenAnotherConfigurationBinderMethodIsCalled_ReportsNothing()
+    {
+        const string source = """
+            using Microsoft.Extensions.Configuration;
+
+            public static class MailRegistration
+            {
+                public static int ReadPort(IConfiguration configuration) =>
+                    configuration.GetValue<int>("Mail:Port");
+            }
+            """;
+        var analyzer = new BindStrictlyAnalyzer();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        var diagnostics = await AnalyzerRunner.AnalyzeAsync(analyzer, source, cancellationToken);
+
+        Assert.Empty(diagnostics);
+    }
+
+    [Fact]
+    public async Task Initialize_WhenAnotherTypesBindIsCalled_ReportsNothing()
+    {
+        const string source = """
+            using Microsoft.Extensions.Configuration;
+
+            public static class SectionExtensions
+            {
+                public static void Bind(this IConfiguration configuration, object instance) { }
+            }
+
+            public static class MailRegistration
+            {
+                public static void Configure(IConfiguration configuration) =>
+                    SectionExtensions.Bind(configuration.GetSection("Mail"), new object());
+            }
+            """;
+        var analyzer = new BindStrictlyAnalyzer();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        var diagnostics = await AnalyzerRunner.AnalyzeAsync(analyzer, source, cancellationToken);
+
+        Assert.Empty(diagnostics);
+    }
+
     #endregion
 }
