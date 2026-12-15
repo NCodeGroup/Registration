@@ -128,7 +128,7 @@ Each call to `NewBuilder<TMarker>()` registers the marker, so the second call th
   - *Write instead:* declare each marker in its own library's package.
 - **Registering the marker in a derived builder's constructor.**
   - *You write* `services.AddRegistrationMarker<ReportingServer>();` in `ReportingServerBuilder`, in a member initializer or a constructor body.
-  - *What happens:* it throws `InvalidOperationException`, because the base constructor registered the marker first.
+  - *What happens:* it throws `InvalidOperationException`, because the marker is registered twice: the base constructor registers it too.
   - *Write instead:* nothing: the `ServiceBuilder<ReportingServer>(services)` call in the class's base list registers it.
 - **Calling the default `NewBuilder` through a wrapper's own type.**
   - *You write* `daily.NewBuilder<ExportLibrary>()` with `daily` declared as `ReportGroupBuilder`.

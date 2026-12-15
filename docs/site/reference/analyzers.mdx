@@ -81,6 +81,58 @@ Write the service the callers resolve as `TService`, such as the interface the i
 
 [ADR-1009](https://github.com/NCodeGroup/Registration/blob/main/docs/decisions/1009-one-more-implementation-of-a-service-is-registered-in-one-call-for-each-lifetime-and-key.md) records that the call throws, and [Write a library registration](/guides/write-a-library-registration/#pitfalls) names this pitfall.
 
+## NCR0006
+
+NCR0006 reports a call to `IsRegistered<TMarker>()` or `GetBuilder<TMarker>()` on an `IServiceCollection` in a method that returns an `IServiceBuilder<T>`, as a library's registration does, including a call in a lambda or local function inside that method. It compiles in a host that leaves the prerequisite out, and fails only when it runs:
+
+```cs snippet=SiteAnalyzersIsRegistered
+```
+
+Extend the prerequisite's `IServiceBuilder<TMarker>` instead, so such a host fails to compile, as [Require another library](/guides/require-another-library/#extend-the-prerequisites-builder) shows:
+
+```cs snippet=SiteRequireExtend
+```
+
+A method that returns anything else, such as a host's own check, isn't reported, even in a lambda inside it that returns an `IServiceBuilder<T>`. [ADR-1012](https://github.com/NCodeGroup/Registration/blob/main/docs/decisions/1012-a-registered-library-is-queried-listed-and-its-builder-recovered-at-run-time-outside-a-librarys-registration.md) records where the run-time queries belong.
+
+## NCR0007
+
+NCR0007 reports a call to `NewBuilder<TMarker>()` on a builder whose own marker is `TMarker`. The registration that returned the builder registered that marker, so `NewBuilder` throws `InvalidOperationException`:
+
+```cs snippet=SiteAnalyzersNewBuilderOfOwnMarker
+```
+
+Write `return builder;` instead, as [Require another library](/guides/require-another-library/#add-to-a-library) shows:
+
+```cs snippet=SiteRequireAddTo
+```
+
+## NCR0008
+
+NCR0008 reports a call to `AddRegistrationMarker<TMarker>()` in a constructor or member initializer of a class derived from `ServiceBuilder<TMarker>`. The base constructor registers the marker too, so one of them throws `InvalidOperationException`:
+
+```cs snippet=SiteAnalyzersRegisterMarkerAgain
+```
+
+Write nothing instead: the base list's `ServiceBuilder<TMarker>(services)` registers the marker, as [Write a library registration](/guides/write-a-library-registration/#derive-a-composition-roots-builder) shows:
+
+```cs snippet=SiteWriteCompositionRoot
+```
+
+## NCR0009
+
+NCR0009 reports a parameter whose type implements `IRegistrationMarker<T>`. Any caller can pass a marker's `default` value, so the call compiles in a host that never registered the library:
+
+```cs snippet=SiteAnalyzersMarkerParameter
+```
+
+Take a parameter of type `IServiceBuilder<T>` instead, which only the library's registration returns, as [Require another library](/guides/require-another-library/#require-two-libraries) shows:
+
+```cs snippet=SiteRequireTwo
+```
+
+An implicitly typed lambda's parameter, whose type its delegate gives, isn't reported.
+
 ## NCR0010
 
 NCR0010 reports an `UnconditionalSuppressMessage` for `IL2026` or `IL3050` on a member that calls `BindStrictly` or `AddStrictOptions`, or on the property or event whose accessor calls them. Both read the bound type's members through reflection, so they carry `RequiresUnreferencedCode` and `RequiresDynamicCode`, and the suppression hides that trimming or native AOT can remove the members the keys bind to:

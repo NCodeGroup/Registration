@@ -106,6 +106,66 @@ internal static class DiagnosticDescriptors
     );
 
     /// <summary>
+    /// Describes NCR0006, a warning on <c>IsRegistered</c> or <c>GetBuilder</c> in a library's registration, whose
+    /// help link advises extending the prerequisite's builder; its message takes the method's and the marker's names.
+    /// </summary>
+    public static readonly DiagnosticDescriptor RunTimePrerequisiteCheck = new(
+        id: "NCR0006",
+        title: "Extend the prerequisite's builder instead of checking for it when the registration runs",
+        messageFormat: "{0}<{1}>() finds a missing prerequisite only when the registration runs: extend IServiceBuilder<{1}>, so a host without it fails to compile",
+        category: "Usage",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "A library registration that calls IsRegistered or GetBuilder to find its prerequisite compiles in a host that leaves the prerequisite out. A registration that extends the prerequisite's IServiceBuilder<TMarker> doesn't.",
+        helpLinkUri: HelpLinkBase + "ncr0006"
+    );
+
+    /// <summary>
+    /// Describes NCR0007, a warning on <c>NewBuilder</c> of a builder's own marker, whose help link advises returning
+    /// the builder; its message takes the marker's name.
+    /// </summary>
+    public static readonly DiagnosticDescriptor NewBuilderOfOwnMarker = new(
+        id: "NCR0007",
+        title: "Return the builder instead of making a new builder of its own marker",
+        messageFormat: "NewBuilder<{0}>() on the builder of {0} throws InvalidOperationException, since {0} is registered: return the builder",
+        category: "Usage",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "The registration that returned a builder registered its marker, so NewBuilder of that marker throws. A registration that adds to a library returns the builder it extends.",
+        helpLinkUri: HelpLinkBase + "ncr0007"
+    );
+
+    /// <summary>
+    /// Describes NCR0008, a warning on <c>AddRegistrationMarker</c> of a derived builder's own marker, whose help link
+    /// advises removing the call; its message takes the marker's name.
+    /// </summary>
+    public static readonly DiagnosticDescriptor MarkerRegisteredByDerivedBuilder = new(
+        id: "NCR0008",
+        title: "Let the ServiceBuilder constructor register the marker",
+        messageFormat: "AddRegistrationMarker<{0}>() throws InvalidOperationException, since the ServiceBuilder<{0}> constructor registers {0} too: remove the call",
+        category: "Usage",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "The ServiceBuilder<TMarker> constructor registers its marker, so a derived builder that registers it in its constructor or a member initializer registers it twice.",
+        helpLinkUri: HelpLinkBase + "ncr0008"
+    );
+
+    /// <summary>
+    /// Describes NCR0009, a warning on a parameter of a marker's type, whose help link advises taking the library's
+    /// builder; its message takes the marker's name.
+    /// </summary>
+    public static readonly DiagnosticDescriptor MarkerParameter = new(
+        id: "NCR0009",
+        title: "Take the library's builder instead of its marker",
+        messageFormat: "A {0} parameter proves nothing, since any caller can pass default({0}): take IServiceBuilder<{0}>, which only its registration returns",
+        category: "Usage",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "Any caller can create a registration marker, so a parameter of its type proves nothing. Only the library's registration returns its IServiceBuilder<TMarker>.",
+        helpLinkUri: HelpLinkBase + "ncr0009"
+    );
+
+    /// <summary>
     /// Describes NCR0010, a warning on an <c>UnconditionalSuppressMessage</c> for <c>IL2026</c> or <c>IL3050</c> on a
     /// member that calls <c>BindStrictly</c> or <c>AddStrictOptions</c>, which hides that trimming can remove members
     /// of the bound type, with a help link to the advice to keep the warning.
