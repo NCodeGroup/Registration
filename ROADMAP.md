@@ -22,8 +22,11 @@ maintainers say whether it fits.
   ([#12](https://github.com/NCodeGroup/Registration/issues/12)).
 - **The consumers.** NCode.Jose, NCode.Secrets and NCode.Identity take 1.0.0 and replace their own registration
   helpers with the package's, each in its own repository.
-- **Companion packages.** A Roslyn analyzer package for the registration smells, and a testing package for a library's
-  registration, each planned in an issue of its own.
+- **Companion packages.** A Roslyn analyzer package for the registration smells that a compiler can see
+  ([ADR-1026](docs/decisions/1026-ncode-registration-analyzers-reports-the-registration-smells-a-compiler-can-see-and-ships-with-each-release.md),
+  [#88](https://github.com/NCodeGroup/Registration/issues/88)), and a testing package for a library's registration
+  ([ADR-1027](docs/decisions/1027-ncode-registration-testing-holds-a-validated-provider-a-startup-check-and-a-reader-of-rejected-keys-for-any-test-framework.md),
+  [#89](https://github.com/NCodeGroup/Registration/issues/89)).
 - **Supply chain.** Keep external inputs pinned and current
   ([ADR-0008](docs/decisions/project-template/0008-external-inputs-are-pinned-and-kept-current.md)),
   and raise the OpenSSF Scorecard score where the repository controls it
