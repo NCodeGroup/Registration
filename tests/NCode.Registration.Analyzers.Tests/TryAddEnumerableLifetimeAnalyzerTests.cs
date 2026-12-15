@@ -67,7 +67,8 @@ public sealed class TryAddEnumerableLifetimeAnalyzerTests
         var diagnostic = Assert.Single(diagnostics);
         Assert.Equal("NCR0003", diagnostic.Id);
         var span = diagnostic.Location.SourceSpan;
-        Assert.Equal(call, source[span.Start..span.End]);
+        var reported = source[span.Start..span.End];
+        Assert.Equal(call, reported);
         var message = diagnostic.GetMessage(CultureInfo.InvariantCulture);
         Assert.StartsWith($"Call TryAddEnumerable{lifetime}, ", message, StringComparison.Ordinal);
     }

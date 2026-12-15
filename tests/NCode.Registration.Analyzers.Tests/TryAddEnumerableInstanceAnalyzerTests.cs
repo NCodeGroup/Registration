@@ -43,7 +43,8 @@ public sealed class TryAddEnumerableInstanceAnalyzerTests
         var diagnostic = Assert.Single(diagnostics);
         Assert.Equal("NCR0004", diagnostic.Id);
         var span = diagnostic.Location.SourceSpan;
-        Assert.Equal(InstanceDescriptorCall, source[span.Start..span.End]);
+        var reported = source[span.Start..span.End];
+        Assert.Equal(InstanceDescriptorCall, reported);
     }
 
     [Fact]

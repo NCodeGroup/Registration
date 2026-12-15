@@ -74,7 +74,8 @@ public sealed class TryAddEnumerableServiceTypeAnalyzerTests
         var diagnostic = Assert.Single(diagnostics);
         Assert.Equal("NCR0005", diagnostic.Id);
         var span = diagnostic.Location.SourceSpan;
-        Assert.Equal(call, source[span.Start..span.End]);
+        var reported = source[span.Start..span.End];
+        Assert.Equal(call, reported);
         var message = diagnostic.GetMessage(CultureInfo.InvariantCulture);
         Assert.EndsWith(
             ": register FileAuditSink as the service its callers resolve",
