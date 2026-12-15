@@ -90,6 +90,10 @@ A line that `ThrowOnUnknownChildren` writes, such as `- 'Queue:Size'`, gives a k
   - *You write* `Assert.NotNull(exception.InnerException)`, or a check for the configuration binder's own message.
   - *What happens:* the exception that lists the keys has no inner exception, and its message is `BindStrictly`'s own list of key paths and reasons, so the test fails.
   - *Write instead:* `exception.GetRejectedKeys()`, and a check of each key's `Path` and `Reason`.
+- **Asserting a reason for a key that ThrowOnUnknownChildren rejected.**
+  - *You write* `Assert.Equal("no property of QueueOptions takes this key", rejectedKey.Reason)` for a key read from the exception of `queueSection.ThrowOnUnknownChildren(["Capacity"])`.
+  - *What happens:* its line is `- 'Queue:Size'`, which gives no reason, so `Reason` is `null` and the assertion fails.
+  - *Write instead:* `Assert.Null(rejectedKey.Reason)`, or a check of `Path` alone.
 - **Reading the keys of an exception that rejected none.**
   - *You write* `exception.GetRejectedKeys()` on the `OptionsValidationException` that an options validator's failure throws.
   - *What happens:* `GetRejectedKeys()` throws `ArgumentException`, because the message lists no rejected key.
