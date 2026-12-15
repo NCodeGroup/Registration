@@ -152,7 +152,8 @@ try {
         exit 0
     }
 
-    $version = (Get-Content -Raw -LiteralPath (Join-Path $Root 'version.json') | ConvertFrom-Json).version
+    $versionText = Get-Content -Raw -LiteralPath (Join-Path $Root 'version.json')
+    try { $version = ($versionText | ConvertFrom-Json).version } catch { throw "version.json isn't valid JSON." }
     $shippedLines = Read-WorkingFile $shippedPath
     $shipped = @(Read-Entry $shippedLines $shippedPath)
     $problems = [Collections.Generic.List[string]]::new()

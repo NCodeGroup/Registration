@@ -208,7 +208,7 @@ Invoke-Case 'check with no shipped list' -States $noShipped -Code 1 -Printed "$f
 $notJson = State '1.0.0' $shippedTop $unshippedTop
 $notJson.Json = "not json`n"
 Invoke-Case 'check with a version.json that is not JSON' -States $notJson -Code 1 `
-    -Printed "$failed Conversion from JSON failed with error: Unexpected character encountered while parsing value: n. Path '', line 0, position 0."
+    -Printed "$failed version.json isn't valid JSON."
 # Git's error outside a repository, as this machine's git words it for a folder in the temp folder, where the case's
 # folder is too; the script stops at its first git call, which reads the tags because the unshipped list has an entry.
 $tempFolder = [IO.Path]::GetTempPath()
