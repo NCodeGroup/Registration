@@ -5,6 +5,7 @@
     "Microsoft.Extensions.Logging.Abstractions",
     "Microsoft.Extensions.Options"
   ],
+  "NCode.Registration.Analyzers": [],
   "NCode.Registration.Testing": [
     "Microsoft.Extensions.DependencyInjection",
     "Microsoft.Extensions.Options",
