@@ -24,3 +24,17 @@ Write `BindStrictly` instead, which throws on each key that no property takes an
 ```
 
 [ADR-1005](https://github.com/NCodeGroup/Registration/blob/main/docs/decisions/1005-bindstrictly-fails-on-a-configuration-key-that-no-property-takes.md) records why strict binding fails on such a key, and [Bind configuration strictly](/guides/bind-configuration-strictly/) shows what else `BindStrictly` fails on and how to stop the host with it as it starts.
+
+## NCR0002
+
+NCR0002 reports a call to `OptionsBuilder<TOptions>.Configure` with a delegate that calls `BindStrictly`. Without `ValidateOnStart()`, the host doesn't build the options as it starts, so a key that no property takes throws only when something first reads them, after the host has started:
+
+```cs snippet=SiteAnalyzersConfigure
+```
+
+Write `AddStrictOptions` instead, which binds the section with `BindStrictly` and calls `ValidateOnStart()`, so the key stops the host as it starts:
+
+```cs snippet=SiteAnalyzersAddStrictOptions
+```
+
+[ADR-1010](https://github.com/NCodeGroup/Registration/blob/main/docs/decisions/1010-the-package-references-microsoft-extensions-options-and-holds-the-options-registration-helpers.md) records why the package holds the options registration helpers, and [Register strictly bound options](/guides/register-strict-options/) shows reloads, validators and named options.

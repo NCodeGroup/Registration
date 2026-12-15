@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using NCode.Registration;
 using SiteSamples.Guides;
 using Xunit;
@@ -55,6 +57,59 @@ public sealed class AnalyzersSamples
             configuration.GetSection("Mail").BindStrictly(options);
             // end-snippet
         }
+    }
+
+    #endregion
+
+    #region NCR0002 Samples
+
+    [Fact]
+    public async Task SiteAnalyzersConfigureSample_Runs()
+    {
+        var configuration = BuildMisspelledConfiguration();
+        var services = new ServiceCollection();
+
+        // begin-snippet: SiteAnalyzersConfigure
+        var mailSection = configuration.GetSection("Mail");
+
+        // warning NCR0002: Configure with BindStrictly binds only when something first
+        // reads the options: call AddStrictOptions, which also calls ValidateOnStart
+        services
+            .AddOptions<MailOptions>()
+            .Configure(options => mailSection.BindStrictly(options));
+
+        // The host starts, and the first read of the options throws
+        // end-snippet
+
+        await using var provider = services.BuildServiceProvider();
+        var validator = provider.GetService<IStartupValidator>();
+        Assert.Null(validator);
+        var options = provider.GetRequiredService<IOptions<MailOptions>>();
+        Assert.Throws<InvalidOperationException>(() => options.Value);
+    }
+
+    [Fact]
+    public async Task SiteAnalyzersAddStrictOptionsSample_Runs()
+    {
+        var configuration = BuildMisspelledConfiguration();
+        var services = new ServiceCollection();
+
+        // begin-snippet: SiteAnalyzersAddStrictOptions
+        var mailSection = configuration.GetSection("Mail");
+
+        // The host stops as it starts:
+        // - 'Mail:Hots': no property of MailOptions takes this key
+        services.AddStrictOptions<MailOptions>(mailSection);
+        // end-snippet
+
+        await using var provider = services.BuildServiceProvider();
+        var validator = provider.GetRequiredService<IStartupValidator>();
+        var exception = Assert.Throws<InvalidOperationException>(validator.Validate);
+        Assert.Contains(
+            "- 'Mail:Hots': no property of MailOptions takes this key",
+            exception.Message,
+            StringComparison.Ordinal
+        );
     }
 
     #endregion
