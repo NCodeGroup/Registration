@@ -3,8 +3,8 @@
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using NCode.Registration;
+using NCode.Registration.Testing;
 using Xunit;
 
 namespace SiteSamples.Guides;
@@ -30,12 +30,7 @@ public sealed class TestALibraryRegistrationSamples
         var services = new ServiceCollection();
         services.AddClockLibrary().AddAuditLibrary();
 
-        var providerOptions = new ServiceProviderOptions
-        {
-            ValidateOnBuild = true,
-            ValidateScopes = true,
-        };
-        await using var provider = services.BuildServiceProvider(providerOptions);
+        await using var provider = services.BuildValidatedProvider();
         var audit = provider.GetRequiredService<AuditLog>();
         // end-snippet
 
@@ -125,11 +120,38 @@ public sealed class TestALibraryRegistrationSamples
             var services = new ServiceCollection();
             services.AddStrictOptions<QueueOptions>(queueSection);
 
-            using var provider = services.BuildServiceProvider();
-            var startupValidator = provider.GetRequiredService<IStartupValidator>();
-            startupValidator.Validate(); // throws InvalidOperationException
+            using var provider = services.BuildValidatedProvider();
+            provider.ValidateStartup(); // throws InvalidOperationException
             // end-snippet
         }
+    }
+
+    #endregion
+
+    #region Assert The Rejected Keys Samples
+
+    [Fact]
+    public void SiteTestRejectedKeysSample_Runs()
+    {
+        var data = new Dictionary<string, string?> { ["Queue:Capcity"] = "500" };
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(data)
+            .Build();
+        var queueSection = configuration.GetSection("Queue");
+        var services = new ServiceCollection();
+        services.AddStrictOptions<QueueOptions>(queueSection);
+        using var provider = services.BuildValidatedProvider();
+
+        // begin-snippet: SiteTestRejectedKeys
+        var exception = Assert.Throws<InvalidOperationException>(
+            provider.ValidateStartup
+        );
+        var rejectedKeys = exception.GetRejectedKeys();
+
+        var rejectedKey = Assert.Single(rejectedKeys);
+        Assert.Equal("Queue:Capcity", rejectedKey.Path);
+        Assert.Equal("no property of QueueOptions takes this key", rejectedKey.Reason);
+        // end-snippet
     }
 
     #endregion
