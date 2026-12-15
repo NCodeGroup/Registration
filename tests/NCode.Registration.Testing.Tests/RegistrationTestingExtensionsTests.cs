@@ -234,6 +234,18 @@ public sealed class RegistrationTestingExtensionsTests
     }
 
     [Fact]
+    public void GetRejectedKeys_WhenAReasonHoldsAQuotedColon_ReadsTheShortestPath()
+    {
+        var exception = new InvalidOperationException("Header:\n- 'A:Key': one 'two': three");
+
+        var rejectedKeys = exception.GetRejectedKeys();
+
+        var rejectedKey = Assert.Single(rejectedKeys);
+        var expected = new RejectedKey("A:Key", "one 'two': three");
+        Assert.Equal(expected, rejectedKey);
+    }
+
+    [Fact]
     public void GetRejectedKeys_WhenTheMessageListsNoKey_Throws()
     {
         var exception = new InvalidOperationException("- Queue:Capcity: not quoted");
