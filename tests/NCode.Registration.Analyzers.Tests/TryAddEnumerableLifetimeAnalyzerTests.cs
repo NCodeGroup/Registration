@@ -9,6 +9,21 @@ namespace NCode.Registration.Analyzers.Tests;
 
 public sealed class TryAddEnumerableLifetimeAnalyzerTests
 {
+    // A TryAddEnumerable method of another type, and a ServiceDescriptor method of another type, for the tests that
+    // decide one clause of the rule's check alone.
+    private const string OtherTypesSource = """
+
+        public static class DescriptorExtensions
+        {
+            public static void TryAddEnumerable(IServiceCollection services, ServiceDescriptor descriptor) { }
+        }
+
+        public static class Descriptors
+        {
+            public static ServiceDescriptor Singleton<TService, TImplementation>() => null;
+        }
+        """;
+
     #region SupportedDiagnostics Property Tests
 
     [Fact]
@@ -106,6 +121,38 @@ public sealed class TryAddEnumerableLifetimeAnalyzerTests
             + AuditRegistrationSource.Build(
                 "services.TryAddEnumerable(ServiceDescriptor.Singleton<IAuditSink, FileAuditSink>())"
             );
+        var analyzer = new TryAddEnumerableLifetimeAnalyzer();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        var diagnostics = await AnalyzerRunner.AnalyzeAsync(analyzer, source, cancellationToken);
+
+        Assert.Empty(diagnostics);
+    }
+
+    [Theory]
+    // TryAdd, not TryAddEnumerable.
+    [InlineData("services.TryAdd(ServiceDescriptor.Singleton<IAuditSink, FileAuditSink>())")]
+    // Another type's TryAddEnumerable.
+    [InlineData(
+        "DescriptorExtensions.TryAddEnumerable(services, ServiceDescriptor.Singleton<IAuditSink, FileAuditSink>())"
+    )]
+    // A descriptor that another type's method makes.
+    [InlineData("services.TryAddEnumerable(Descriptors.Singleton<IAuditSink, FileAuditSink>())")]
+    // A descriptor held in a variable, not passed straight.
+    [InlineData(
+        "var descriptor = ServiceDescriptor.Singleton<IAuditSink, FileAuditSink>(); services.TryAddEnumerable(descriptor)"
+    )]
+    // One type argument.
+    [InlineData("services.TryAddEnumerable(ServiceDescriptor.Singleton<object>(new object()))")]
+    // A factory delegate besides the two type arguments.
+    [InlineData(
+        "services.TryAddEnumerable(ServiceDescriptor.Singleton<IAuditSink, FileAuditSink>(_ => new FileAuditSink()))"
+    )]
+    public async Task Initialize_WhenTheCallIsNotATypeDescriptorPassedToTryAddEnumerable_ReportsNothing(
+        string statements
+    )
+    {
+        var source = AuditRegistrationSource.Build(statements) + OtherTypesSource;
         var analyzer = new TryAddEnumerableLifetimeAnalyzer();
         var cancellationToken = TestContext.Current.CancellationToken;
 
