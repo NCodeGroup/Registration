@@ -1,15 +1,25 @@
 ---
 title: Test a library's registration
-description: Build a validated provider from a library's registration, stand in for a prerequisite with its builder, check the markers and check strictly bound options as a host starts.
+description: Build a validated provider from a library's registration, stand in for a prerequisite with its builder, check the markers, check strictly bound options as a host starts and assert on the keys strict binding rejects.
 ---
 
 import { Pitfalls } from '@ncodegroup/docs/components';
 
-A test of a library's registration registers the library in a `ServiceCollection`, builds a provider that checks every registration, and resolves what the library adds. This page shows how to build that provider, how to stand in for a prerequisite without registering it, how to check the library's markers, how to check its options as a host does when it starts, and what to watch for. The samples test the audit library of [Require another library](/guides/require-another-library/), which needs the clock library.
+A test of a library's registration registers the library in a `ServiceCollection`, builds a provider that checks every registration, and resolves what the library adds. This page shows how to build that provider, how to stand in for a prerequisite without registering it, how to check the library's markers, how to check its options as a host does when it starts, how to assert on the keys strict binding rejects, and what to watch for. The samples test the audit library of [Require another library](/guides/require-another-library/), which needs the clock library.
+
+## Add the testing package
+
+The test project references `NCode.Registration.Testing` beside `NCode.Registration`, at the same version:
+
+```shell
+dotnet add package NCode.Registration.Testing
+```
+
+Its members are extension members in the namespace `NCode.Registration.Testing`. It references no test framework: each member returns a value or throws, and xUnit, NUnit, MSTest and TUnit each report the exception as a failed test. The samples assert with xUnit.
 
 ## Build a validated provider
 
-Build the provider with `ValidateOnBuild` and `ValidateScopes`, so a service whose dependency no registration adds, or a singleton that takes a scoped service, fails as the provider builds instead of when a host first resolves it:
+`services.BuildValidatedProvider()` builds the provider with `ValidateOnBuild` and `ValidateScopes` set, so a service whose dependency no registration adds, or a singleton that takes a scoped service, fails as the provider builds instead of when a host first resolves it:
 
 ```cs snippet=SiteTestValidatedProvider
 ```
@@ -40,12 +50,21 @@ Code that only asks whether a library is registered, such as a host that checks 
 
 ## Test strictly bound options
 
-`AddStrictOptions` calls `ValidateOnStart()`, so a host binds and validates the options as it starts. A test does the same without a host: `IStartupValidator.Validate()` binds and validates every option registered with `ValidateOnStart()`, and throws the exception that stops a host:
+`AddStrictOptions` calls `ValidateOnStart()`, so a host binds and validates the options as it starts. `provider.ValidateStartup()` does the same without a host: it binds and validates every option registered with `ValidateOnStart()`, and throws the exception that stops a host. When no option was registered with `ValidateOnStart()`, it validates nothing:
 
 ```cs snippet=SiteTestOptionsOnStart
 ```
 
 The exception's message lists each key that doesn't match by its full path, one line each, such as `- 'Queue:Capcity': no property of QueueOptions takes this key`, and [Bind configuration strictly](/guides/bind-configuration-strictly/#what-each-reason-means) lists every reason.
+
+## Assert the rejected keys
+
+`exception.GetRejectedKeys()` reads those lines back, in the message's order, as `RejectedKey` values, each with the key's `Path` and its `Reason`, so a test asserts on a key instead of on the message:
+
+```cs snippet=SiteTestRejectedKeys
+```
+
+A line that `ThrowOnUnknownChildren` writes, such as `- 'Queue:Size'`, gives a key whose `Reason` is `null`. From an `AggregateException`, it reads the message of each exception the aggregate holds. It throws `ArgumentException` when the message lists no key, so a test never passes on an exception that rejected none.
 
 ## Pitfalls
 
@@ -54,7 +73,7 @@ The exception's message lists each key that doesn't match by its full path, one 
 - **Building the provider without validation.**
   - *You write* `services.BuildServiceProvider()` in a test that resolves one of the library's services.
   - *What happens:* a service whose dependency no registration adds fails only when something resolves it, so a test that resolves another service passes.
-  - *Write instead:* `services.BuildServiceProvider(providerOptions)` with `ValidateOnBuild` and `ValidateScopes` set.
+  - *Write instead:* `services.BuildValidatedProvider()`, which sets `ValidateOnBuild` and `ValidateScopes`.
 - **Standing in for a prerequisite that is already registered.**
   - *You write* `services.AddClockLibrary();` and then `new ServiceBuilder<ClockLibrary>(services)`.
   - *What happens:* the constructor throws `InvalidOperationException`, because `AddClockLibrary()` registered the marker.
@@ -62,10 +81,18 @@ The exception's message lists each key that doesn't match by its full path, one 
 - **Resolving the library's services without validating its options.**
   - *You write* a test that builds the provider and resolves only the library's services.
   - *What happens:* the options bind only when something reads them, so a key no property takes goes unnoticed.
-  - *Write instead:* `startupValidator.Validate()`, with the `IStartupValidator` the provider resolves, as a host does when it starts.
+  - *Write instead:* `provider.ValidateStartup()`, which binds and validates the options as a host does when it starts.
+- **Checking options registered without ValidateOnStart().**
+  - *You write* `services.AddOptions<QueueOptions>().Bind(queueSection)` and then `provider.ValidateStartup()`.
+  - *What happens:* `ValidateStartup()` validates only the options registered with `ValidateOnStart()`, so it validates nothing and the test passes with a key no property takes.
+  - *Write instead:* `services.AddStrictOptions<QueueOptions>(queueSection)`, which binds strictly and calls `ValidateOnStart()`.
 - **Asserting the binder's message or an inner exception.**
   - *You write* `Assert.NotNull(exception.InnerException)`, or a check for the configuration binder's own message.
   - *What happens:* the exception that lists the keys has no inner exception, and its message is `BindStrictly`'s own list of key paths and reasons, so the test fails.
-  - *Write instead:* a check for the key's line, such as `- 'Queue:Capcity': no property of QueueOptions takes this key`.
+  - *Write instead:* `exception.GetRejectedKeys()`, and a check of each key's `Path` and `Reason`.
+- **Reading the keys of an exception that rejected none.**
+  - *You write* `exception.GetRejectedKeys()` on the `OptionsValidationException` that an options validator's failure throws.
+  - *What happens:* `GetRejectedKeys()` throws `ArgumentException`, because the message lists no rejected key.
+  - *Write instead:* `Assert.Throws<OptionsValidationException>`, and a check of its `Failures`.
 
 </Pitfalls>
