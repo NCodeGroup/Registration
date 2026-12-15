@@ -6,6 +6,37 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-15
+
+### Added
+
+- `NCode.Registration.Analyzers`, a package of Roslyn analyzers that a library or host references beside `NCode.Registration`, at the same version, as a development dependency that depends on no package. In a C# project that references `NCode.Registration`, it reports NCR0001, a warning on a call to a `Bind` overload of `ConfigurationBinder`, whose help link opens the site's [Analyzers](https://registration.ncode.io/reference/analyzers/) page and its advice to call `BindStrictly` instead. ([#93](https://github.com/NCodeGroup/Registration/issues/93), [ADR-1026](docs/decisions/1026-ncode-registration-analyzers-reports-the-registration-smells-a-compiler-can-see-and-ships-with-each-release.md), [ADR-1005](docs/decisions/1005-bindstrictly-fails-on-a-configuration-key-that-no-property-takes.md))
+
+### Changed
+
+- `AGENTS.md` gives the commands that build, check and preview the documentation site, with the toolchain clone and the Node.js release they need, and says that a change that makes a gate check read a file or follow a rule its decision record doesn't name amends that record. ([#101](https://github.com/NCodeGroup/Registration/issues/101), [#102](https://github.com/NCodeGroup/Registration/issues/102))
+- Package validation compares each package with the published 1.1.0 package.
+- `CONTRIBUTING.md` builds and checks the documentation site into a folder outside the main checkout, the same from every worktree, and `AGENTS.md` says to run nvs's script with its arguments when `nvs` isn't a command and what `nvs use` prints when no installed version matches. ([#105](https://github.com/NCodeGroup/Registration/issues/105), [#106](https://github.com/NCodeGroup/Registration/issues/106))
+- Package validation compares `NCode.Registration.Testing` with its own last published package, as it does `NCode.Registration`, so a pack that breaks its 1.x API fails. ([#99](https://github.com/NCodeGroup/Registration/issues/99))
+
+## [1.1.0] - 2026-12-15
+
+### Added
+
+- The full gate, which CI runs, fails when a package lists a dependency that `build/PackageDependencies.json` doesn't give it, naming the dependency, or leaves out one it gives. ([#57](https://github.com/NCodeGroup/Registration/issues/57), [ADR-1028](docs/decisions/1028-the-gate-fails-when-a-package-lists-a-dependency-that-build-packagedependencies-json-doesnt-give-it.md))
+- `NCode.Registration.Testing`, a package that a library's tests reference beside `NCode.Registration`, at the same version, in any test framework: `BuildValidatedProvider()` builds a provider with `ValidateOnBuild` and `ValidateScopes` set, `ValidateStartup()` binds and validates the options as a host does when it starts, and `GetRejectedKeys()` reads each key strict binding rejected from an exception, as a `RejectedKey` with its `Path` and `Reason`. ([#89](https://github.com/NCodeGroup/Registration/issues/89), [ADR-1027](docs/decisions/1027-ncode-registration-testing-holds-a-validated-provider-a-startup-check-and-a-reader-of-rejected-keys-for-any-test-framework.md))
+
+### Changed
+
+- Package validation compares each package with the published 1.0.0 package. ([#82](https://github.com/NCodeGroup/Registration/issues/82), [ADR-1024](docs/decisions/1024-v1-0-0-is-the-first-stable-release-and-every-compatibility-rule-binds-from-its-tag.md))
+- `AGENTS.md` gives contributors a checklist of the findings reviews raise most often, the differential probe that proves a `BindStrictly` rule against the configuration binder, how a decision record tracks and closes a gap, how to install the SDK `global.json` selects and put Node.js on `PATH` for the gate, and to write files with LF line endings and run `dotnet csharpier format` and `dotnet mdsnippets` before the gate. ([#86](https://github.com/NCodeGroup/Registration/issues/86), [#54](https://github.com/NCodeGroup/Registration/issues/54), [#49](https://github.com/NCodeGroup/Registration/issues/49))
+- A sample file declares the type it is named for and each type its snippets show, and every other type a sample uses has a file of its own. ([#53](https://github.com/NCodeGroup/Registration/issues/53), [ADR-1025](docs/decisions/1025-a-sample-file-declares-the-types-its-snippets-show-and-every-other-type-has-a-file-of-its-own.md))
+- `docs/decisions/README.md` gives the status of a decision record that several later records amend. ([#50](https://github.com/NCodeGroup/Registration/issues/50))
+- The roadmap links the decisions and the issues for the two companion packages: `NCode.Registration.Analyzers`, which reports the registration smells a compiler can see, and `NCode.Registration.Testing`, which holds a validated provider, a startup check and a reader of the keys strict binding rejects. ([#83](https://github.com/NCodeGroup/Registration/issues/83), [#84](https://github.com/NCodeGroup/Registration/issues/84), [ADR-1026](docs/decisions/1026-ncode-registration-analyzers-reports-the-registration-smells-a-compiler-can-see-and-ships-with-each-release.md), [ADR-1027](docs/decisions/1027-ncode-registration-testing-holds-a-validated-provider-a-startup-check-and-a-reader-of-rejected-keys-for-any-test-framework.md))
+- `AGENTS.md` names each place that lists the gate's checks, which a change that adds a check updates, and `CONTRIBUTING.md` and `docs/architecture.md` name the package dependency check the full gate runs. ([#92](https://github.com/NCodeGroup/Registration/issues/92), [ADR-1028](docs/decisions/1028-the-gate-fails-when-a-package-lists-a-dependency-that-build-packagedependencies-json-doesnt-give-it.md))
+- `AGENTS.md`'s checklist of the findings reviews raise most often names the writing rules of a decision record. ([#91](https://github.com/NCodeGroup/Registration/issues/91))
+- The guide [Test a library's registration](https://registration.ncode.io/guides/test-a-library-registration/) tests a registration with `NCode.Registration.Testing`, and shows how to assert on the keys strict binding rejects. ([#89](https://github.com/NCodeGroup/Registration/issues/89))
+
 ## [1.0.0] - 2026-12-14
 
 ### Added
@@ -36,5 +67,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - No exception that `BindStrictly` or `ThrowOnUnknownChildren` throws holds a configuration value, in its message or in an inner exception, so each is safe to log whole, `ToString()` included, as a host's log of a failed start and the Error log of a reload that doesn't bind write it; an exception that the caller's own code throws, such as a setter or a constructor, propagates as the binder raises it. ([#56](https://github.com/NCodeGroup/Registration/issues/56), [ADR-1017](docs/decisions/1017-no-exception-that-strict-binding-throws-holds-a-configuration-value-so-each-is-safe-to-log-whole.md))
 
-[unreleased]: https://github.com/NCodeGroup/Registration/compare/v1.0.0...HEAD
+[unreleased]: https://github.com/NCodeGroup/Registration/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/NCodeGroup/Registration/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/NCodeGroup/Registration/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/NCodeGroup/Registration/releases/tag/v1.0.0
