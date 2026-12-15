@@ -23,6 +23,14 @@ The package sets `IsAotCompatible`: `BindStrictly` and both `AddStrictOptions` o
 suppresses no trim or AOT warning
 ([ADR-1014](decisions/1014-the-package-is-aot-compatible-and-only-its-strict-binding-members-require-unreferenced-and-dynamic-code.md)).
 
+`NCode.Registration.Testing`, a second package that each release ships beside `NCode.Registration` at the same
+version, holds `RegistrationTestingExtensions`, whose `BuildValidatedProvider`, `ValidateStartup` and
+`GetRejectedKeys` a library's tests call, and the `RejectedKey` record, in namespace `NCode.Registration.Testing`. It
+depends only on `NCode.Registration`, Microsoft.Extensions.DependencyInjection and Microsoft.Extensions.Options, and
+on no test framework, and `GetRejectedKeys` reads the lines of the message that strict binding throws, which every
+1.x release keeps
+([ADR-1027](decisions/1027-ncode-registration-testing-holds-a-validated-provider-a-startup-check-and-a-reader-of-rejected-keys-for-any-test-framework.md)).
+
 ## Design Rules
 
 - Decisions the design rests on are recorded in [decisions/](decisions/README.md).
