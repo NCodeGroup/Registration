@@ -38,3 +38,17 @@ Write `AddStrictOptions` instead, which binds the section with `BindStrictly` an
 ```
 
 [ADR-1010](https://github.com/NCodeGroup/Registration/blob/main/docs/decisions/1010-the-package-references-microsoft-extensions-options-and-holds-the-options-registration-helpers.md) records why the package holds the options registration helpers, and [Register strictly bound options](/guides/register-strict-options/) shows reloads, validators and named options.
+
+## NCR0010
+
+NCR0010 reports an `UnconditionalSuppressMessage` for `IL2026` or `IL3050` on a member that calls `BindStrictly` or `AddStrictOptions`, or on the property or event whose accessor calls them. Both read the bound type's members through reflection, so they carry `RequiresUnreferencedCode` and `RequiresDynamicCode`, and the suppression hides that trimming or native AOT can remove the members the keys bind to:
+
+```cs snippet=SiteAnalyzersSuppressTrimWarning
+```
+
+Keep the warning instead: let the call raise it, or pass it on to the member's callers with `RequiresUnreferencedCode` and `RequiresDynamicCode`. An app that must bind without reflection binds its options through the configuration binding source generator and registers them with `AddOptions`:
+
+```cs snippet=SiteAnalyzersKeepTrimWarning
+```
+
+[ADR-1014](https://github.com/NCodeGroup/Registration/blob/main/docs/decisions/1014-the-package-is-aot-compatible-and-only-its-strict-binding-members-require-unreferenced-and-dynamic-code.md) records which members of the package require unreferenced and dynamic code, and [Bind configuration strictly](/guides/bind-configuration-strictly/) says how a trimmed or AOT app binds its options.

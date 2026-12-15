@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -111,6 +112,61 @@ public sealed class AnalyzersSamples
             StringComparison.Ordinal
         );
     }
+
+    #endregion
+
+    #region NCR0010 Samples
+
+    [Fact]
+    public void SiteAnalyzersSuppressTrimWarningSample_Runs()
+    {
+        var configuration = BuildMisspelledConfiguration();
+        var mailSection = configuration.GetSection("Mail");
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            BindMailQuietly(mailSection)
+        );
+
+        Assert.Contains("'Mail:Hots'", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SiteAnalyzersKeepTrimWarningSample_Runs()
+    {
+        var configuration = BuildMisspelledConfiguration();
+        var mailSection = configuration.GetSection("Mail");
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            BindMail(mailSection)
+        );
+
+        Assert.Contains("'Mail:Hots'", exception.Message, StringComparison.Ordinal);
+    }
+
+    // begin-snippet: SiteAnalyzersSuppressTrimWarning
+    // warning NCR0010: This suppression hides that trimming can remove members of the
+    // bound type: keep the warning
+    [UnconditionalSuppressMessage("Trimming", "IL2026")]
+    private static MailOptions BindMailQuietly(IConfigurationSection mailSection)
+    {
+        var options = new MailOptions();
+        mailSection.BindStrictly(options);
+        return options;
+    }
+
+    // end-snippet
+
+    // begin-snippet: SiteAnalyzersKeepTrimWarning
+    [RequiresUnreferencedCode("Binds MailOptions through reflection.")]
+    [RequiresDynamicCode("Binds MailOptions through reflection.")]
+    private static MailOptions BindMail(IConfigurationSection mailSection)
+    {
+        var options = new MailOptions();
+        mailSection.BindStrictly(options);
+        return options;
+    }
+
+    // end-snippet
 
     #endregion
 
