@@ -17,3 +17,6 @@ NCode.Registration.Testing.RegistrationTestingExtensions
 NCode.Registration.Testing.RegistrationTestingExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!)
 NCode.Registration.Testing.RegistrationTestingExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).BuildValidatedProvider() -> Microsoft.Extensions.DependencyInjection.ServiceProvider!
 static NCode.Registration.Testing.RegistrationTestingExtensions.BuildValidatedProvider(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> Microsoft.Extensions.DependencyInjection.ServiceProvider!
+NCode.Registration.Testing.RegistrationTestingExtensions.extension(System.IServiceProvider!)
+NCode.Registration.Testing.RegistrationTestingExtensions.extension(System.IServiceProvider!).ValidateStartup() -> void
+static NCode.Registration.Testing.RegistrationTestingExtensions.ValidateStartup(this System.IServiceProvider! serviceProvider) -> void

@@ -1,7 +1,9 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace NCode.Registration.Testing.Tests;
@@ -79,6 +81,73 @@ public sealed class RegistrationTestingExtensionsTests
     }
 
     #endregion
+
+    #region ValidateStartup Tests
+
+    [Fact]
+    public async Task ValidateStartup_WhenStrictBindingRejectsAKey_Throws()
+    {
+        var serviceCollection = new ServiceCollection();
+        var data = new Dictionary<string, string?> { ["Queue:Capcity"] = "500" };
+        var section = CreateQueueSection(data);
+        serviceCollection.AddStrictOptions<QueueOptions>(section);
+
+        await using var serviceProvider = serviceCollection.BuildValidatedProvider();
+
+        var exception = Assert.Throws<InvalidOperationException>(serviceProvider.ValidateStartup);
+        Assert.Contains("- 'Queue:Capcity': ", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ValidateStartup_WhenEveryKeyBinds_DoesNotThrow()
+    {
+        var serviceCollection = new ServiceCollection();
+        var data = new Dictionary<string, string?> { ["Queue:Capacity"] = "500" };
+        var section = CreateQueueSection(data);
+        serviceCollection.AddStrictOptions<QueueOptions>(section);
+
+        await using var serviceProvider = serviceCollection.BuildValidatedProvider();
+        serviceProvider.ValidateStartup();
+
+        var options = serviceProvider.GetRequiredService<IOptions<QueueOptions>>();
+        Assert.Equal(500, options.Value.Capacity);
+    }
+
+    [Fact]
+    public async Task ValidateStartup_WhenNoOptionValidatesOnStart_DoesNothing()
+    {
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddOptions<QueueOptions>();
+
+        await using var serviceProvider = serviceCollection.BuildValidatedProvider();
+        var startupValidator = serviceProvider.GetService<IStartupValidator>();
+        Assert.Null(startupValidator);
+
+        serviceProvider.ValidateStartup();
+    }
+
+    [Fact]
+    public void ValidateStartup_WhenServiceProviderIsNull_Throws()
+    {
+        IServiceProvider serviceProvider = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(serviceProvider.ValidateStartup);
+
+        Assert.Equal("serviceProvider", exception.ParamName);
+    }
+
+    #endregion
+
+    private static IConfigurationSection CreateQueueSection(Dictionary<string, string?> data)
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(data).Build();
+        return configuration.GetSection("Queue");
+    }
+
+    private sealed class QueueOptions
+    {
+        public int Capacity { get; set; }
+    }
 
     private sealed class Dependency;
 

@@ -3,6 +3,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace NCode.Registration.Testing;
 
@@ -43,6 +44,28 @@ public static partial class RegistrationTestingExtensions
                 ValidateScopes = true,
             };
             return serviceCollection.BuildServiceProvider(providerOptions);
+        }
+    }
+
+    /// <summary>
+    /// Provides extension methods for <see cref="IServiceProvider"/> to check the options as a host starts.
+    /// </summary>
+    /// <param name="serviceProvider">The <see cref="IServiceProvider"/> to extend.</param>
+    extension(IServiceProvider serviceProvider)
+    {
+        /// <summary>
+        /// Binds and validates every option registered with <c>ValidateOnStart()</c>, as a host does when it starts,
+        /// by calling <see cref="IStartupValidator.Validate"/>. Validates nothing when the provider resolves no
+        /// <see cref="IStartupValidator"/>, since no option was registered with <c>ValidateOnStart()</c>.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">Strict binding rejected a configuration key.</exception>
+        /// <exception cref="OptionsValidationException">An option failed its validation.</exception>
+        public void ValidateStartup()
+        {
+            ArgumentNullException.ThrowIfNull(serviceProvider);
+
+            var startupValidator = serviceProvider.GetService<IStartupValidator>();
+            startupValidator?.Validate();
         }
     }
 }
