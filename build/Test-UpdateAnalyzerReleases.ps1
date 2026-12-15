@@ -10,10 +10,11 @@
     tagging a state where the case says, runs the script in a child pwsh and checks its exit code, every line it
     prints and, where the case gives them, both files as it leaves them. Covers -Release moving every entry, only a
     tag's entries, the New and Changed tables together, and nothing, and refusing a version that isn't newer or isn't a
-    version; and -Check passing on entries a tag lists as unshipped or as shipped under its heading and on the heading
-    of an untagged release, and failing on an unshipped entry a tag shipped, an entry under a release whose tag didn't
-    ship it, an untagged heading that isn't version.json's version, headings out of order, a heading that isn't a
-    version and a table of another name. Exits 1 on the first failed check. build/gate.ps1 runs it before the check.
+    version, and a shipped list with a heading that isn't a version; and -Check passing on entries a tag lists as
+    unshipped or as shipped under its heading, on the heading of an untagged release and past a tag that isn't a
+    version, and failing on an unshipped entry a tag shipped, an entry under a release whose tag didn't ship it, an
+    untagged heading that isn't version.json's version, headings out of order, a heading that isn't a version and a
+    table of another name. Exits 1 on the first failed check. build/gate.ps1 runs it before the check.
 #>
 $ErrorActionPreference = 'Stop'
 $script = Join-Path $PSScriptRoot 'Update-AnalyzerReleases.ps1'
