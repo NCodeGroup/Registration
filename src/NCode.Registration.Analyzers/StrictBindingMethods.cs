@@ -32,12 +32,26 @@ internal sealed class StrictBindingMethods(
     private const string ServiceCollectionTypeName =
         "NCode.Registration.ServiceCollectionExtensions";
 
+    /// <summary>
+    /// The name of NCode.Registration's <c>BindStrictly</c>, which a method must have to match it.
+    /// </summary>
     private const string BindStrictlyName = "BindStrictly";
 
+    /// <summary>
+    /// The name of NCode.Registration's <c>AddStrictOptions</c>, which a method must have to match it.
+    /// </summary>
     private const string AddStrictOptionsName = "AddStrictOptions";
 
+    /// <summary>
+    /// Gets the compilation's <c>StrictConfigurationBindingExtensions</c> type, which must declare a method for it to
+    /// match <c>BindStrictly</c>.
+    /// </summary>
     private INamedTypeSymbol BindingType { get; } = bindingType;
 
+    /// <summary>
+    /// Gets the compilation's <c>ServiceCollectionExtensions</c> type, which must declare a method for it to match
+    /// <c>AddStrictOptions</c>, or <see langword="null"/> when the compilation doesn't resolve it.
+    /// </summary>
     private INamedTypeSymbol? ServiceCollectionType { get; } = serviceCollectionType;
 
     /// <summary>
