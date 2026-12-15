@@ -9,8 +9,9 @@
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <DevelopmentDependency>true</DevelopmentDependency>
     <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
-    <!-- A symbol package of a package with no lib folder holds no symbols, and dotnet pack refuses it (NU5017), so the
-         analyzer's assembly embeds its symbols instead. -->
+    <!-- The package ships no .snupkg on purpose, as a deliberate exception to the template's rule that a packable
+         project ships one (project-template ADR-0130): a symbol package of a package with no lib folder holds no
+         symbols, and dotnet pack refuses it (NU5017), so the analyzer's assembly embeds its symbols instead. -->
     <IncludeSymbols>false</IncludeSymbols>
     <DebugType>embedded</DebugType>
     <!-- Package validation compares this package with no published version until nuget.org lists one (ADR-1026). -->
