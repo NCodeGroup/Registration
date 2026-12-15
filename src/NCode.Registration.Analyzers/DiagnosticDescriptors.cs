@@ -151,6 +151,21 @@ internal static class DiagnosticDescriptors
     );
 
     /// <summary>
+    /// Describes NCR0009, a warning on a parameter of a marker's type, whose help link advises taking the library's
+    /// builder; its message takes the marker's name.
+    /// </summary>
+    public static readonly DiagnosticDescriptor MarkerParameter = new(
+        id: "NCR0009",
+        title: "Take the library's builder instead of its marker",
+        messageFormat: "A {0} parameter proves nothing, since any caller can pass default({0}): take IServiceBuilder<{0}>, which only its registration returns",
+        category: "Usage",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "Any caller can create a registration marker, so a parameter of its type proves nothing. Only the library's registration returns its IServiceBuilder<TMarker>.",
+        helpLinkUri: HelpLinkBase + "ncr0009"
+    );
+
+    /// <summary>
     /// Describes NCR0010, a warning on an <c>UnconditionalSuppressMessage</c> for <c>IL2026</c> or <c>IL3050</c> on a
     /// member that calls <c>BindStrictly</c> or <c>AddStrictOptions</c>, which hides that trimming can remove members
     /// of the bound type, with a help link to the advice to keep the warning.
