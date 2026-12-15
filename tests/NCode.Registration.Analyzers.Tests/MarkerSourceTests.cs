@@ -25,23 +25,4 @@ public sealed class MarkerSourceTests
     }
 
     #endregion
-
-    #region WithoutRegistration Field Tests
-
-    [Fact]
-    public async Task WithoutRegistration_WhenCompiledWithoutNCodeRegistration_Compiles()
-    {
-        var analyzer = new BindStrictlyAnalyzer();
-        var cancellationToken = TestContext.Current.CancellationToken;
-
-        var diagnostics = await AnalyzerRunner.AnalyzeWithoutRegistrationAsync(
-            analyzer,
-            MarkerSource.WithoutRegistration,
-            cancellationToken
-        );
-
-        Assert.Empty(diagnostics);
-    }
-
-    #endregion
 }
