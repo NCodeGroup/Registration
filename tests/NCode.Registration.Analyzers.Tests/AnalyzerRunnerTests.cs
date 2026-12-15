@@ -34,7 +34,7 @@ public sealed class AnalyzerRunnerTests
     }
 
     [Fact]
-    public async Task AnalyzeAsync_WhenSourceDoesNotCompile_ThrowsWithEachError()
+    public async Task AnalyzeAsync_WhenSourceDoesNotCompile_ThrowsWithTheCompilerError()
     {
         const string source = """
             public static class Mail
