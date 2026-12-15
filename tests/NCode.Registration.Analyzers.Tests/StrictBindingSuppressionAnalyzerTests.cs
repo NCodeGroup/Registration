@@ -474,5 +474,32 @@ public sealed class StrictBindingSuppressionAnalyzerTests
         Assert.Empty(diagnostics);
     }
 
+    [Fact]
+    public async Task Initialize_WhenAMemberCallsAddStrictOptionsThroughItsClass_ReportsNcr0010()
+    {
+        const string source = """
+            using System.Diagnostics.CodeAnalysis;
+            using Microsoft.Extensions.Configuration;
+            using Microsoft.Extensions.DependencyInjection;
+            using NCode.Registration;
+
+            public sealed class MailOptions;
+
+            public static class MailRegistration
+            {
+                [UnconditionalSuppressMessage("AOT", "IL3050")]
+                public static void Add(IServiceCollection services, IConfigurationSection section) =>
+                    ServiceCollectionExtensions.AddStrictOptions<MailOptions>(services, section);
+            }
+            """;
+        var analyzer = new StrictBindingSuppressionAnalyzer();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        var diagnostics = await AnalyzerRunner.AnalyzeAsync(analyzer, source, cancellationToken);
+
+        var diagnostic = Assert.Single(diagnostics);
+        Assert.Equal("NCR0010", diagnostic.Id);
+    }
+
     #endregion
 }
