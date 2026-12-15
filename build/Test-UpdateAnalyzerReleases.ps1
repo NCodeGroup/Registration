@@ -37,25 +37,9 @@ $oneChanged = 'NCR0001 | Usage | Error | Usage | Warning | OneAnalyzer'
 $oneRenamed = 'NCR0001 | Usage | Warning | FirstAnalyzer'
 $tempFolder = [IO.Path]::GetTempPath().TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)
 
-# The variables that point Git at one repository whatever folder it runs in, as a hook sets them, and the one that stops
-# its search for a repository at a folder: set for a case, they take its commands to the repository that runs the gate,
-# or, where the temp folder lies inside a repository, find that one from a fixture folder that holds none.
-$gitVariables = @('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_NAMESPACE', 'GIT_PREFIX', 'GIT_CEILING_DIRECTORIES')
-
-# The values of those variables, to put back.
-function Get-GitEnvironment {
-    $values = @{}
-    foreach ($name in $gitVariables) { $values[$name] = [Environment]::GetEnvironmentVariable($name) }
-    $values
-}
-
-# Sets each of those variables to its value in the table, and clears the others.
-function Set-GitEnvironment([hashtable]$Values) {
-    foreach ($name in $gitVariables) {
-        if ($null -eq $Values[$name]) { Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue }
-        else { Set-Item -LiteralPath "Env:$name" -Value $Values[$name] }
-    }
-}
+# Clears the variables that point Git at one repository and stops its search for a repository at the temp folder, so a
+# case's commands never reach the repository that runs the gate.
+Import-Module (Join-Path $PSScriptRoot 'GitIsolation.psm1') -Force
 
 # A file's text: its lines, each ended by a line feed.
 function Join-Line([string[]]$Lines) { ($Lines -join "`n") + "`n" }
@@ -92,8 +76,7 @@ function Invoke-Case {
     $shippedFile = Join-Path $root $shippedPath
     $unshippedFile = Join-Path $root $unshippedPath
     New-Item -ItemType Directory -Path (Join-Path $root 'src/NCode.Registration.Analyzers') -Force | Out-Null
-    $savedGit = Get-GitEnvironment
-    Set-GitEnvironment @{ GIT_CEILING_DIRECTORIES = $tempFolder }
+    $savedGit = Enter-GitIsolation
     try {
         if (-not $NoRepository) {
             git init -q $root
@@ -136,7 +119,7 @@ function Invoke-Case {
         }
     }
     catch { Write-Host "FAILED: $Name`n$_"; exit 1 }
-    finally { Set-GitEnvironment $savedGit; Remove-Item -LiteralPath $root -Recurse -Force }
+    finally { Exit-GitIsolation $savedGit; Remove-Item -LiteralPath $root -Recurse -Force }
     Write-Host "ok: $Name"
 }
 
@@ -239,10 +222,9 @@ Invoke-Case 'check with a version.json that is not JSON' -States $notJson -Code 
 $nowhereName = 'analyzer-releases-test-' + [guid]::NewGuid().ToString('N')
 $nowhere = Join-Path $tempFolder $nowhereName
 New-Item -ItemType Directory -Path $nowhere | Out-Null
-$savedGit = Get-GitEnvironment
-Set-GitEnvironment @{ GIT_CEILING_DIRECTORIES = $tempFolder }
+$savedGit = Enter-GitIsolation
 $notRepository = @(git -C $nowhere tag --list --merged HEAD 2>&1 | ForEach-Object { "$_" })
-Set-GitEnvironment $savedGit
+Exit-GitIsolation $savedGit
 Remove-Item -LiteralPath $nowhere -Recurse -Force
 $outside = State '1.0.0' $shippedTop ($unshippedTop + $newRules + $one)
 Invoke-Case 'check outside a git repository' -States $outside -NoRepository -Code 1 `
