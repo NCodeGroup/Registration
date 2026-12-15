@@ -445,5 +445,34 @@ public sealed class StrictBindingSuppressionAnalyzerTests
         Assert.Empty(diagnostics);
     }
 
+    [Fact]
+    public async Task Initialize_WhenASuppressingPropertyCallsAnotherStrictBindingMethod_ReportsNothing()
+    {
+        const string source = """
+            using System.Diagnostics.CodeAnalysis;
+            using Microsoft.Extensions.Configuration;
+            using NCode.Registration;
+
+            public sealed class MailSettings(IConfigurationSection section)
+            {
+                [UnconditionalSuppressMessage("Trimming", "IL2026")]
+                public IConfigurationSection Section
+                {
+                    get
+                    {
+                        section.ThrowOnUnknownChildren(["Host"]);
+                        return section;
+                    }
+                }
+            }
+            """;
+        var analyzer = new StrictBindingSuppressionAnalyzer();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        var diagnostics = await AnalyzerRunner.AnalyzeAsync(analyzer, source, cancellationToken);
+
+        Assert.Empty(diagnostics);
+    }
+
     #endregion
 }
