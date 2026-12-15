@@ -29,7 +29,8 @@
 .PARAMETER Release
     The version whose '## Release <version>' section the entries move into, such as 1.2.3.
 .PARAMETER Check
-    Check the two files against version.json and the tags; the default.
+    Selects the check of the two files against version.json and the tags, which the script runs whenever -Release isn't
+    given, so the switch only names that mode, as build/gate.ps1's call does; the script never reads it.
 .PARAMETER Root
     The repository root; build/Test-UpdateAnalyzerReleases.ps1 points it at a fixture repository.
 .EXAMPLE
@@ -47,6 +48,11 @@ $ErrorActionPreference = 'Stop'
 $shippedPath = 'src/NCode.Registration.Analyzers/AnalyzerReleases.Shipped.md'
 $unshippedPath = 'src/NCode.Registration.Analyzers/AnalyzerReleases.Unshipped.md'
 $sections = @('New Rules', 'Removed Rules', 'Changed Rules')
+# The start of a '## Release <version>' heading.
+$releasePrefix = '## Release '
+# A version's major.minor.patch in ASCII digits: .NET's \d also matches other scripts' digits, such as U+0662, which
+# [version] doesn't read.
+$versionPattern = '[0-9]+\.[0-9]+\.[0-9]+'
 $utf8 = [Text.UTF8Encoding]::new($false)
 
 # Each table row of a release file: the '## Release' heading above it ('' when there is none), its table's name, header
@@ -58,7 +64,7 @@ function Read-Entry([string[]]$Lines, [string]$Name) {
     $separator = $null
     foreach ($line in $Lines) {
         $text = $line.Trim()
-        if ($text.StartsWith('## Release ', [StringComparison]::Ordinal)) { $release = $text.Substring(11).Trim(); $section = $null; continue }
+        if ($text.StartsWith($releasePrefix, [StringComparison]::Ordinal)) { $release = $text.Substring($releasePrefix.Length).Trim(); $section = $null; continue }
         if ($text.StartsWith('### ', [StringComparison]::Ordinal)) {
             $section = $text.Substring(4).Trim()
             if ($section -cnotin $sections) { throw "$Name has the table ### $section, which isn't New Rules, Removed Rules or Changed Rules." }
@@ -112,17 +118,17 @@ function Format-ReleaseTable([object[]]$Entries) {
 }
 
 function Get-Heading([string[]]$Lines) {
-    @($Lines | ForEach-Object { $_.Trim() } | Where-Object { $_.StartsWith('## Release ', [StringComparison]::Ordinal) } | ForEach-Object { $_.Substring(11).Trim() })
+    @($Lines | ForEach-Object { $_.Trim() } | Where-Object { $_.StartsWith($releasePrefix, [StringComparison]::Ordinal) } | ForEach-Object { $_.Substring($releasePrefix.Length).Trim() })
 }
 
 try {
     $Root = (Resolve-Path -LiteralPath $Root).Path
     if ($PSCmdlet.ParameterSetName -eq 'Release') {
-        if ($Release -cnotmatch '^\d+\.\d+\.\d+\z') { throw "'$Release' isn't a version such as 1.2.3." }
+        if ($Release -cnotmatch "^$versionPattern\z") { throw "'$Release' isn't a version such as 1.2.3." }
         $shippedLines = Read-WorkingFile $shippedPath
         foreach ($heading in Get-Heading $shippedLines) {
-            if ($heading -cnotmatch '^\d+\.\d+\.\d+\z' -or [version]$heading -ge [version]$Release) {
-                throw "$shippedPath already lists ## Release $heading, which isn't older than $Release."
+            if ($heading -cnotmatch "^$versionPattern\z" -or [version]$heading -ge [version]$Release) {
+                throw "$shippedPath already lists $releasePrefix$heading, which isn't older than $Release."
             }
         }
         $unshippedLines = Read-WorkingFile $unshippedPath
@@ -133,15 +139,16 @@ try {
             $tagged = @(Read-Entry (Read-TagFile $tag $unshippedPath) "${tag}:$unshippedPath" | ForEach-Object Key)
             $moving = @($entries | Where-Object { $_.Key -cin $tagged })
         }
-        if (-not $moving.Count) { "No entry to move into ## Release $Release."; exit 0 }
+        if (-not $moving.Count) { "No entry to move into $releasePrefix$Release."; exit 0 }
         $moved = @($moving | ForEach-Object Key)
         $kept = @($entries | Where-Object { $_.Key -cnotin $moved })
-        $shipped = ($shippedLines -join "`n").TrimEnd() + "`n`n## Release $Release`n" + (@(Format-ReleaseTable $moving) -join "`n") + "`n"
+        $shipped = ($shippedLines -join "`n").TrimEnd() + "`n`n$releasePrefix$Release`n" + (@(Format-ReleaseTable $moving) -join "`n") + "`n"
         $comments = @($unshippedLines | Where-Object { $_.StartsWith(';', [StringComparison]::Ordinal) })
         $unshipped = ((@($comments) + @(Format-ReleaseTable $kept)) -join "`n") + "`n"
         [IO.File]::WriteAllText((Join-Path $Root $shippedPath), $shipped, $utf8)
         [IO.File]::WriteAllText((Join-Path $Root $unshippedPath), $unshipped, $utf8)
-        "Moved $($moving.Count) entries into ## Release $Release of $shippedPath."
+        $noun = if ($moving.Count -eq 1) { 'entry' } else { 'entries' }
+        "Moved $($moving.Count) $noun into $releasePrefix$Release of $shippedPath."
         exit 0
     }
 
@@ -151,27 +158,27 @@ try {
     $problems = [Collections.Generic.List[string]]::new()
     $previous = $null
     foreach ($heading in Get-Heading $shippedLines) {
-        if ($heading -cnotmatch '^\d+\.\d+\.\d+\z') { $problems.Add("$shippedPath has ## Release $heading, which isn't a version such as 1.2.3."); continue }
+        if ($heading -cnotmatch "^$versionPattern\z") { $problems.Add("$shippedPath has $releasePrefix$heading, which isn't a version such as 1.2.3."); continue }
         if ($previous -and [version]$heading -le [version]$previous) {
-            $problems.Add("$shippedPath lists ## Release $heading after ## Release ${previous}: list each release once, after the older ones.")
+            $problems.Add("$shippedPath lists $releasePrefix$heading after $releasePrefix${previous}: list each release once, after the older ones.")
         }
         $previous = $heading
         $tag = "v$heading"
         if (Test-Tag $tag) {
             $tagged = @(@(Read-Entry (Read-TagFile $tag $unshippedPath) "${tag}:$unshippedPath") + @(Read-Entry (Read-TagFile $tag $shippedPath) "${tag}:$shippedPath" | Where-Object Release -CEQ $heading) | ForEach-Object Key)
             foreach ($entry in @($shipped | Where-Object Release -CEQ $heading)) {
-                if ($entry.Key -cnotin $tagged) { $problems.Add("$shippedPath lists $($entry.Id) under ## Release $heading, which tag $tag didn't ship: list it under ## Release $version, the version version.json gives.") }
+                if ($entry.Key -cnotin $tagged) { $problems.Add("$shippedPath lists $($entry.Id) under $releasePrefix$heading, which tag $tag didn't ship: list it under $releasePrefix$version, the version version.json gives.") }
             }
         }
         elseif ($heading -cne $version) {
-            $problems.Add("$shippedPath has ## Release $heading, which has no tag $tag and isn't the version version.json gives, ${version}: name the release this change makes, or fetch the tags with git fetch --tags.")
+            $problems.Add("$shippedPath has $releasePrefix$heading, which has no tag $tag and isn't the version version.json gives, ${version}: name the release this change makes, or fetch the tags with git fetch --tags.")
         }
     }
     $unshipped = @(Read-Entry (Read-WorkingFile $unshippedPath) $unshippedPath)
     if ($unshipped.Count) {
         $tags = @(git -C $Root tag --list --merged HEAD 'v*')
         if ($LASTEXITCODE) { throw "git tag --list --merged HEAD failed with exit code $LASTEXITCODE." }
-        $tags = @($tags | Where-Object { $_ -cmatch '^v\d+\.\d+\.\d+\z' } | Sort-Object { [version]$_.Substring(1) })
+        $tags = @($tags | Where-Object { $_ -cmatch "^v$versionPattern\z" } | Sort-Object { [version]$_.Substring(1) })
         $released = @{}
         foreach ($tag in $tags) { $released[$tag] = @(Read-Entry (Read-TagFile $tag $unshippedPath) "${tag}:$unshippedPath" | ForEach-Object Key) }
         foreach ($entry in $unshipped) {

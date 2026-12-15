@@ -10,11 +10,12 @@
     tagging a state where the case says, runs the script in a child pwsh and checks its exit code, every line it
     prints and, where the case gives them, both files as it leaves them. Covers -Release moving every entry, only a
     tag's entries, the New and Changed tables together, and nothing, and refusing a version that isn't newer or isn't a
-    version, and a shipped list with a heading that isn't a version; and -Check passing on entries a tag lists as
-    unshipped or as shipped under its heading, on the heading of an untagged release and past a tag that isn't a
-    version, and failing on an unshipped entry a tag shipped, an entry under a release whose tag didn't ship it, an
-    untagged heading that isn't version.json's version, headings out of order, a heading that isn't a version and a
-    table of another name. Exits 1 on the first failed check. build/gate.ps1 runs it before the check.
+    version, one that holds a digit that isn't ASCII included, and a shipped list with a heading that isn't a version;
+    and -Check passing on entries a tag lists as unshipped or as shipped under its heading, on the heading of an
+    untagged release and past a tag that isn't a version, and failing on an unshipped entry a tag shipped, an entry
+    under a release whose tag didn't ship it, an untagged heading that isn't version.json's version, headings out of
+    order, a heading that isn't a version and a table of another name. Exits 1 on the first failed check.
+    build/gate.ps1 runs it before the check.
 #>
 $ErrorActionPreference = 'Stop'
 $script = Join-Path $PSScriptRoot 'Update-AnalyzerReleases.ps1'
@@ -101,7 +102,7 @@ Invoke-Case 'release moves every unshipped entry' `
 # The tag v1.0.0 listed only NCR0001, and NCR0002 came after it.
 Invoke-Case 'release of a tag moves only its entries' `
     -States (State '1.0.0' $shippedTop ($unshippedTop + $newRules + $one) 'v1.0.0'), (State '1.1.0' $shippedTop ($unshippedTop + $newRules + $one + $two)) `
-    -Arguments '-Release', '1.0.0' -Printed "Moved 1 entries into ## Release 1.0.0 of $shippedPath." `
+    -Arguments '-Release', '1.0.0' -Printed "Moved 1 entry into ## Release 1.0.0 of $shippedPath." `
     -Shipped (Join-Line ($shippedTop + (Release '1.0.0' $one))) -Unshipped (Join-Line ($unshippedTop + $newRules + $two))
 Invoke-Case 'release moves each table' `
     -States (State '1.1.0' ($shippedTop + (Release '1.0.0' $one)) ($unshippedTop + $changedRules + $oneChanged + $newRules + $two)) `
@@ -123,6 +124,13 @@ Invoke-Case 'release with a heading that is not a version' `
     -States (State '1.0.0' ($shippedTop + (Release 'next' $one)) ($unshippedTop + $newRules + $two)) `
     -Arguments '-Release', '1.0.0' -Code 1 -Printed "$failed $shippedPath already lists ## Release next, which isn't older than 1.0.0." `
     -Shipped (Join-Line ($shippedTop + (Release 'next' $one))) -Unshipped (Join-Line ($unshippedTop + $newRules + $two))
+# U+0662, ARABIC-INDIC DIGIT TWO, which .NET's \d matches and [0-9] doesn't, and the digit as a child pwsh prints it.
+$arabicTwo = [char]0x0662
+$printedTwo = @(pwsh -NoProfile -NonInteractive -Command '[char]0x0662') -join ''
+Invoke-Case 'release with a digit that is not ASCII' `
+    -States (State '1.0.0' $shippedTop ($unshippedTop + $newRules + $one)) `
+    -Arguments '-Release', "1.$arabicTwo.0" -Code 1 -Printed "$failed '1.$printedTwo.0' isn't a version such as 1.2.3." `
+    -Shipped (Join-Line $shippedTop) -Unshipped (Join-Line ($unshippedTop + $newRules + $one))
 
 # The tag v1.0.0 lists NCR0001 as unshipped, and the release change of 1.1.0, not tagged yet, moved NCR0002.
 Invoke-Case 'check passes on entries an unshipped list tagged' `
