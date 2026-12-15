@@ -154,6 +154,10 @@ services.AddOptionsValidator<GreetingOptions, GreetingOptionsValidator>();
 
 The `NCode.Registration.Testing` package, which a test project references beside `NCode.Registration`, tests a library's registration in any test framework: `services.BuildValidatedProvider()` builds the provider with `ValidateOnBuild` and `ValidateScopes`, `provider.ValidateStartup()` binds and validates every option registered with `ValidateOnStart()`, as a host does when it starts, and `exception.GetRejectedKeys()` reads the keys strict binding rejects, each with its path and reason. A test stands in for a prerequisite with `new ServiceBuilder<TMarker>(services)`, which registers the prerequisite's marker and returns its builder without any of its services. The [Test a registration](https://registration.ncode.io/guides/test-a-library-registration/) guide shows each.
 
+### Reporting registration smells as you build
+
+The `NCode.Registration.Analyzers` package, which a library or host references beside `NCode.Registration` as a development dependency, reports the registration smells a compiler can see as build warnings, each with what to write instead: NCR0001 reports a call to a `Bind` overload of `ConfigurationBinder`, where `BindStrictly` fails on a key that no property takes. The [Analyzers](https://registration.ncode.io/reference/analyzers/) page lists each rule ([ADR-1026](docs/decisions/1026-ncode-registration-analyzers-reports-the-registration-smells-a-compiler-can-see-and-ships-with-each-release.md)).
+
 ### Trimming and native AOT
 
 The package is trimmable and native AOT compatible. `BindStrictly` and both `AddStrictOptions` overloads use the reflection-based configuration binder, so they carry `RequiresUnreferencedCode` and `RequiresDynamicCode`, and every other member is trim and AOT safe ([ADR-1014](docs/decisions/1014-the-package-is-aot-compatible-and-only-its-strict-binding-members-require-unreferenced-and-dynamic-code.md)).
