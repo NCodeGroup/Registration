@@ -56,8 +56,8 @@ The site at <https://registration.ncode.io/> is built from `docs/site/` by NCode
 [ADR-1008](decisions/1008-the-repository-holds-a-copy-of-the-docs-toolchains-launcher-as-build-site-mjs.md)). Every C#
 sample in the READMEs and on the site is a compiled, passing test
 ([ADR-1007](decisions/1007-every-csharp-sample-in-the-readmes-and-on-the-site-is-a-compiled-test.md)), and the site's
-API map lists every line of `NCode.Registration`'s `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt` in one
-entry, and covers no member of the testing package.
+API map lists every line of the `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt` of `NCode.Registration` and
+of `NCode.Registration.Testing` in one entry.
 
 ## Build and Release
 

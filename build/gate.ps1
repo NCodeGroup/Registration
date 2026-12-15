@@ -43,8 +43,8 @@ try {
     # instead of passing every map.
     ./build/Test-AssertApiMap.ps1
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
-    # The API map on /reference/api-map/ lists every line of src/NCode.Registration/PublicAPI.Shipped.txt and
-    # PublicAPI.Unshipped.txt once.
+    # The API map on /reference/api-map/ lists every line of the PublicAPI.Shipped.txt and PublicAPI.Unshipped.txt of
+    # src/NCode.Registration and src/NCode.Registration.Testing once.
     ./build/Assert-ApiMap.ps1
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
     # The trimming proof's exits are tested offline first, with a fake publish and app, in the -Fast gate too, so an
