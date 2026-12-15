@@ -24,8 +24,8 @@ maintainers say whether it fits.
   helpers with the package's, each in its own repository.
 - **Companion packages.** A Roslyn analyzer package for the registration smells that a compiler can see
   ([ADR-1026](docs/decisions/1026-ncode-registration-analyzers-reports-the-registration-smells-a-compiler-can-see-and-ships-with-each-release.md),
-  [#88](https://github.com/NCodeGroup/Registration/issues/88)), released beside `NCode.Registration` and the testing
-  package `NCode.Registration.Testing`
+  [#88](https://github.com/NCodeGroup/Registration/issues/88)), which ships beside `NCode.Registration` and the
+  testing package `NCode.Registration.Testing`
   ([ADR-1027](docs/decisions/1027-ncode-registration-testing-holds-a-validated-provider-a-startup-check-and-a-reader-of-rejected-keys-for-any-test-framework.md)).
 - **Supply chain.** Keep external inputs pinned and current
   ([ADR-0008](docs/decisions/project-template/0008-external-inputs-are-pinned-and-kept-current.md)),
