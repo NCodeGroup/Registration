@@ -1,0 +1,15 @@
+#nullable enable
+NCode.Registration.Testing.RejectedKey
+NCode.Registration.Testing.RejectedKey.<Clone>$() -> NCode.Registration.Testing.RejectedKey!
+NCode.Registration.Testing.RejectedKey.Deconstruct(out string! Path, out string? Reason) -> void
+NCode.Registration.Testing.RejectedKey.Equals(NCode.Registration.Testing.RejectedKey? other) -> bool
+NCode.Registration.Testing.RejectedKey.Path.get -> string!
+NCode.Registration.Testing.RejectedKey.Path.init -> void
+NCode.Registration.Testing.RejectedKey.Reason.get -> string?
+NCode.Registration.Testing.RejectedKey.Reason.init -> void
+NCode.Registration.Testing.RejectedKey.RejectedKey(string! Path, string? Reason) -> void
+override NCode.Registration.Testing.RejectedKey.Equals(object? obj) -> bool
+override NCode.Registration.Testing.RejectedKey.GetHashCode() -> int
+override NCode.Registration.Testing.RejectedKey.ToString() -> string!
+static NCode.Registration.Testing.RejectedKey.operator !=(NCode.Registration.Testing.RejectedKey? left, NCode.Registration.Testing.RejectedKey? right) -> bool
+static NCode.Registration.Testing.RejectedKey.operator ==(NCode.Registration.Testing.RejectedKey? left, NCode.Registration.Testing.RejectedKey? right) -> bool
