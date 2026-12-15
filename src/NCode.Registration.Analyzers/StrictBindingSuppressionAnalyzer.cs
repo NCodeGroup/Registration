@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
@@ -46,8 +47,8 @@ internal sealed class StrictBindingSuppressionAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// Registers <see cref="AnalyzeOperationBlock"/> for every member of a compilation that references
-    /// NCode.Registration, and registers nothing in any other compilation.
+    /// Registers <see cref="AnalyzeOperationBlock"/> for every member, and <see cref="OnTypeStart"/> for every type,
+    /// of a compilation that references NCode.Registration, and registers nothing in any other compilation.
     /// </summary>
     private static void OnCompilationStart(CompilationStartAnalysisContext context)
     {
@@ -60,12 +61,15 @@ internal sealed class StrictBindingSuppressionAnalyzer : DiagnosticAnalyzer
         context.RegisterOperationBlockAction(blockContext =>
             AnalyzeOperationBlock(blockContext, suppressionType, methods)
         );
+        context.RegisterSymbolStartAction(
+            typeContext => OnTypeStart(typeContext, suppressionType, methods),
+            SymbolKind.NamedType
+        );
     }
 
     /// <summary>
-    /// Reports NCR0010 at each suppression of <c>IL2026</c> or <c>IL3050</c> on the member whose body the context
-    /// holds, or on the property or event whose accessor it is, when that body calls <c>BindStrictly</c> or
-    /// <c>AddStrictOptions</c>.
+    /// Reports NCR0010 at each suppression of <c>IL2026</c> or <c>IL3050</c> on the method or field whose body the
+    /// context holds, when that body calls <c>BindStrictly</c> or <c>AddStrictOptions</c>.
     /// </summary>
     /// <param name="context">The context of the member's body, through which each diagnostic is reported.</param>
     /// <param name="suppressionType">
@@ -79,34 +83,120 @@ internal sealed class StrictBindingSuppressionAnalyzer : DiagnosticAnalyzer
         StrictBindingMethods methods
     )
     {
-        var suppressions = FindSuppressions(context.OwningSymbol, suppressionType);
+        // A property's or event's suppressions are reported by OnTypeStart, once however many of its bodies call
+        // BindStrictly or AddStrictOptions, so a body it owns itself, its initializer, reports nothing here.
+        var owner = context.OwningSymbol;
+        if (owner is IPropertySymbol or IEventSymbol)
+            return;
+
+        var suppressions = FindSuppressions(owner, suppressionType);
         if (suppressions.IsEmpty)
             return;
 
-        var operations = context.OperationBlocks.SelectMany(block => block.DescendantsAndSelf());
-        var calls = operations.OfType<IInvocationOperation>();
-        if (!calls.Any(call => methods.IsBindStrictlyOrAddStrictOptions(call.TargetMethod)))
+        if (!CallsStrictBinding(context, methods))
             return;
 
+        var diagnostics = CreateDiagnostics(suppressions, context.CancellationToken);
+        foreach (var diagnostic in diagnostics)
+            context.ReportDiagnostic(diagnostic);
+    }
+
+    /// <summary>
+    /// Registers, for one type, the recording of each of its properties and events that carries a suppression of
+    /// <c>IL2026</c> or <c>IL3050</c> and has an accessor or initializer that calls <c>BindStrictly</c> or
+    /// <c>AddStrictOptions</c>, and the reporting of NCR0010 at each such suppression once, at the type's end.
+    /// </summary>
+    /// <param name="context">The context of the type, through which its actions are registered.</param>
+    /// <param name="suppressionType">
+    /// The compilation's <c>UnconditionalSuppressMessageAttribute</c> type, or <see langword="null"/> when the
+    /// compilation doesn't resolve it, so that no attribute matches it and nothing is reported.
+    /// </param>
+    /// <param name="methods">The compilation's strict binding methods.</param>
+    private static void OnTypeStart(
+        SymbolStartAnalysisContext context,
+        INamedTypeSymbol? suppressionType,
+        StrictBindingMethods methods
+    )
+    {
+        // Keyed by the property or event, so its suppressions are reported once however many of its bodies call
+        // BindStrictly or AddStrictOptions.
+        var recorded = new ConcurrentDictionary<ISymbol, ImmutableArray<AttributeData>>(
+            SymbolEqualityComparer.Default
+        );
+        context.RegisterOperationBlockAction(blockContext =>
+        {
+            var propertyOrEvent = FindPropertyOrEvent(blockContext.OwningSymbol);
+            if (propertyOrEvent is null)
+                return;
+
+            var suppressions = FindSuppressions(propertyOrEvent, suppressionType);
+            if (suppressions.IsEmpty)
+                return;
+
+            if (CallsStrictBinding(blockContext, methods))
+                recorded.TryAdd(propertyOrEvent, suppressions);
+        });
+        context.RegisterSymbolEndAction(endContext =>
+        {
+            foreach (var suppressions in recorded.Values)
+            {
+                var diagnostics = CreateDiagnostics(suppressions, endContext.CancellationToken);
+                foreach (var diagnostic in diagnostics)
+                    endContext.ReportDiagnostic(diagnostic);
+            }
+        });
+    }
+
+    /// <summary>
+    /// Returns <paramref name="owner"/> when it is a property or event, the property or event whose accessor it is,
+    /// or <see langword="null"/> for any other member.
+    /// </summary>
+    private static ISymbol? FindPropertyOrEvent(ISymbol owner) =>
+        owner switch
+        {
+            IPropertySymbol or IEventSymbol => owner,
+            IMethodSymbol { AssociatedSymbol: { } associated } => associated,
+            _ => null,
+        };
+
+    /// <summary>
+    /// Returns whether the body the context holds calls <c>BindStrictly</c> or <c>AddStrictOptions</c>.
+    /// </summary>
+    private static bool CallsStrictBinding(
+        OperationBlockAnalysisContext context,
+        StrictBindingMethods methods
+    )
+    {
+        var operations = context.OperationBlocks.SelectMany(block => block.DescendantsAndSelf());
+        var calls = operations.OfType<IInvocationOperation>();
+        return calls.Any(call => methods.IsBindStrictlyOrAddStrictOptions(call.TargetMethod));
+    }
+
+    /// <summary>
+    /// Returns an NCR0010 diagnostic at each of <paramref name="suppressions"/>.
+    /// </summary>
+    private static IEnumerable<Diagnostic> CreateDiagnostics(
+        ImmutableArray<AttributeData> suppressions,
+        CancellationToken cancellationToken
+    )
+    {
         foreach (var suppression in suppressions)
         {
             var reference = suppression.ApplicationSyntaxReference;
             if (reference is null)
                 continue;
 
-            var syntax = reference.GetSyntax(context.CancellationToken);
+            var syntax = reference.GetSyntax(cancellationToken);
             var location = syntax.GetLocation();
-            var diagnostic = Diagnostic.Create(
+            yield return Diagnostic.Create(
                 DiagnosticDescriptors.SuppressedStrictBindingWarning,
                 location
             );
-            context.ReportDiagnostic(diagnostic);
         }
     }
 
     /// <summary>
-    /// Returns the suppressions of <c>IL2026</c> or <c>IL3050</c> that <paramref name="symbol"/> carries, and, for an
-    /// accessor, that its property or event carries.
+    /// Returns the suppressions of <c>IL2026</c> or <c>IL3050</c> that <paramref name="symbol"/> carries.
     /// </summary>
     private static ImmutableArray<AttributeData> FindSuppressions(
         ISymbol symbol,
@@ -114,12 +204,6 @@ internal sealed class StrictBindingSuppressionAnalyzer : DiagnosticAnalyzer
     )
     {
         var attributes = symbol.GetAttributes();
-        if (symbol is IMethodSymbol { AssociatedSymbol: { } associated })
-        {
-            var associatedAttributes = associated.GetAttributes();
-            attributes = attributes.AddRange(associatedAttributes);
-        }
-
         return [.. attributes.Where(attribute => IsSuppression(attribute, suppressionType))];
     }
 
