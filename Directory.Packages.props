@@ -18,6 +18,14 @@
     <PackageVersion Include="Nerdbank.GitVersioning" Version="3.10.94" />
   </ItemGroup>
 
+  <!-- The compiler API NCode.Registration.Analyzers builds against. An analyzer loads only in a compiler at least as new
+       as the Microsoft.CodeAnalysis it references, so this is the compiler of the first SDK and Visual Studio releases
+       that build for NCode.Registration's target framework, no newer than the SDK global.json selects, and
+       .github/dependabot.yml offers no update of it (ADR-1026); it moves with the target framework, as #113 tracks. -->
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+  </ItemGroup>
+
   <!-- The Microsoft.Extensions packages stay on the target framework's release band at the patch the tests ran against, so a
        consumer on that patch or a newer one restores without a downgrade, and one pinned to an older patch raises its pin
        (docs/api-compatibility.md); their major moves with the target framework. -->

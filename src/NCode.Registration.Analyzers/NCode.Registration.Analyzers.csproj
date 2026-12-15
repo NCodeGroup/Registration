@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- The compiler loads an analyzer built for netstandard2.0 (RS1041), and the package holds only the analyzer, under
+         analyzers/dotnet/cs, as a development dependency that depends on no package (ADR-1026). -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <Description>Roslyn analyzers that report, as build warnings, the registration smells a compiler can see in a C# project that references NCode.Registration, each with what to write instead.</Description>
+    <PackageTags>dependency-injection registration configuration binding analyzers roslyn</PackageTags>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <DevelopmentDependency>true</DevelopmentDependency>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <!-- The package ships no .snupkg on purpose, as a deliberate exception to the template's rule that a packable
+         project ships one (project-template ADR-0130): a symbol package of a package with no lib folder holds no
+         symbols, and dotnet pack refuses it (NU5017), so the analyzer's assembly embeds its symbols instead. -->
+    <IncludeSymbols>false</IncludeSymbols>
+    <DebugType>embedded</DebugType>
+    <!-- Package validation compares this package with no published version until nuget.org lists one (ADR-1026). -->
+    <PackageValidationBaselineVersion></PackageValidationBaselineVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- Each release's rules, which the release tracking analyzers check (RS2008, ADR-1026). -->
+  <ItemGroup>
+    <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
+    <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None
+      Include="$(OutputPath)$(AssemblyName).dll"
+      Pack="true"
+      PackagePath="analyzers/dotnet/cs"
+      Visible="false"
+    />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="NCode.Registration.Analyzers.Tests" />
+  </ItemGroup>
+</Project>

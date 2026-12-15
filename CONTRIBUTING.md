@@ -72,6 +72,7 @@ Without write access, sign off each commit with `git commit -s`, which certifies
 - `build/BannedSymbols.txt` bans APIs in every project (RS0030): blocking on tasks, `JsonDocument.Parse` and Newtonsoft.Json. The null-forgiving operator (`!`) fails the build outside test projects.
 - Change a build setting in `Directory.Build.props`, after its import of `build/ProjectTemplate.props`; never edit the template's files under `build/`.
 - Each packable project's public API is tracked in its `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt`, and the build fails on a change they don't record. Run `./build/Update-PublicApi.ps1` to record one, and keep the diff in the pull request. Versions follow Semantic Versioning: a removal or a changed signature is a new major version, as [the decision](docs/decisions/project-template/0136-packages-follow-semantic-versioning-and-the-assembly-version-moves-only-with-the-major.md) says.
+- `src/NCode.Registration.Analyzers` holds the Roslyn analyzers of the `NCode.Registration.Analyzers` package ([ADR-1026](docs/decisions/1026-ncode-registration-analyzers-reports-the-registration-smells-a-compiler-can-see-and-ships-with-each-release.md)). A rule adds its line to `AnalyzerReleases.Unshipped.md`, without which the build fails, its tests to `tests/NCode.Registration.Analyzers.Tests`, and its section to the site's analyzers page, `docs/site/reference/analyzers.mdx`, which its help link opens.
 
 ## Conventions
 

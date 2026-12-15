@@ -74,6 +74,7 @@ import { Badges, Card, CardGrid, LinkCard, Situations } from '@ncodegroup/docs/c
 - **I look up the API, and I need to…**
   - [choose between calls that look alike](/start/choose-an-api/)
   - [find a public type or member](/reference/api-map/)
+  - [read what an analyzer's build warning means](/reference/analyzers/)
 
 </Situations>
 
@@ -86,3 +87,4 @@ import { Badges, Card, CardGrid, LinkCard, Situations } from '@ncodegroup/docs/c
 - It is trimmable and native AOT compatible: only `BindStrictly` and both `AddStrictOptions` overloads carry `RequiresUnreferencedCode` and `RequiresDynamicCode`.
 - Its versions follow Semantic Versioning from 1.0.0: a minor or patch release never breaks code built against an earlier 1.x release, nor refuses a configuration section that one binds.
 - A test project adds `NCode.Registration.Testing`, released at the same version, whose members [test a library's registration](/guides/test-a-library-registration/) in any test framework.
+- A library or host adds `NCode.Registration.Analyzers`, released at the same version, whose [rules](/reference/analyzers/) report the registration smells a compiler can see as build warnings.

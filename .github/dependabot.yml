@@ -37,6 +37,10 @@ updates:
     ignore:
       - dependency-name: "Microsoft.Extensions.*"
         update-types: ["version-update:semver-major"]
+      # NCode.Registration.Analyzers builds against the compiler of the first SDK and Visual Studio releases that build
+      # for the target framework, so it loads in each of them; a newer one is a decision, never an update (ADR-1026),
+      # made when the target framework moves, as #113 tracks.
+      - dependency-name: "Microsoft.CodeAnalysis.CSharp"
     groups:
       nuget:
         patterns: ["*"]

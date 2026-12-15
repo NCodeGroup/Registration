@@ -1,0 +1,68 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using Microsoft.Extensions.Configuration;
+using NCode.Registration;
+using SiteSamples.Guides;
+using Xunit;
+
+namespace SiteSamples.Reference;
+
+// The samples of docs/site/reference/analyzers.mdx. The site's build includes
+// each begin-snippet region in the page by its key (ADR-1007).
+public sealed class AnalyzersSamples
+{
+    #region NCR0001 Samples
+
+    [Fact]
+    public void SiteAnalyzersBindSample_Runs()
+    {
+        var configuration = BuildMisspelledConfiguration();
+
+        // begin-snippet: SiteAnalyzersBind
+        var options = new MailOptions();
+
+        // warning NCR0001: Bind ignores a configuration key that no property takes:
+        // call BindStrictly, which fails on it
+        configuration.GetSection("Mail").Bind(options);
+
+        // Mail:Hots is ignored, so options.Host == "localhost"
+        // end-snippet
+
+        Assert.Equal("localhost", options.Host);
+    }
+
+    [Fact]
+    public void SiteAnalyzersBindStrictlySample_Runs()
+    {
+        var configuration = BuildMisspelledConfiguration();
+
+        var exception = Assert.Throws<InvalidOperationException>(Sample);
+
+        Assert.Contains(
+            "- 'Mail:Hots': no property of MailOptions takes this key",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+
+        void Sample()
+        {
+            // begin-snippet: SiteAnalyzersBindStrictly
+            var options = new MailOptions();
+
+            // Throws InvalidOperationException:
+            // - 'Mail:Hots': no property of MailOptions takes this key
+            configuration.GetSection("Mail").BindStrictly(options);
+            // end-snippet
+        }
+    }
+
+    #endregion
+
+    private static IConfigurationRoot BuildMisspelledConfiguration() =>
+        new ConfigurationBuilder()
+            .AddInMemoryCollection(
+                new Dictionary<string, string?> { ["Mail:Hots"] = "smtp.example.com" }
+            )
+            .Build();
+}
