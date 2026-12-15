@@ -19,5 +19,7 @@ A library or host references it beside `NCode.Registration`, at the same version
 | ID | Reports | Write instead |
 | --- | --- | --- |
 | NCR0001 | A call to a `Bind` overload of `ConfigurationBinder` | `BindStrictly` |
+| NCR0002 | `OptionsBuilder<TOptions>.Configure` with a delegate that calls `BindStrictly` | `AddStrictOptions<TOptions>(section)`, which also calls `ValidateOnStart()` |
+| NCR0010 | `UnconditionalSuppressMessage` for `IL2026` or `IL3050` on a member that calls `BindStrictly` or `AddStrictOptions` | Keep the warning |
 
 Each rule is a warning, and a project lowers one in `.editorconfig`, such as `dotnet_diagnostic.NCR0001.severity = suggestion`. [Analyzers](https://registration.ncode.io/reference/analyzers/) says what each rule reports, what to write instead and the decision behind it.
