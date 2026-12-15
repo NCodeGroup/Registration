@@ -106,6 +106,21 @@ internal static class DiagnosticDescriptors
     );
 
     /// <summary>
+    /// Describes NCR0006, a warning on <c>IsRegistered</c> or <c>GetBuilder</c> in a library's registration, whose
+    /// help link advises extending the prerequisite's builder; its message takes the method's and the marker's names.
+    /// </summary>
+    public static readonly DiagnosticDescriptor RunTimePrerequisiteCheck = new(
+        id: "NCR0006",
+        title: "Extend the prerequisite's builder instead of checking for it when the registration runs",
+        messageFormat: "{0}<{1}>() finds a missing prerequisite only when the registration runs: extend IServiceBuilder<{1}>, so a host without it fails to compile",
+        category: "Usage",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "A library registration that calls IsRegistered or GetBuilder to find its prerequisite compiles in a host that leaves the prerequisite out. A registration that extends the prerequisite's IServiceBuilder<TMarker> doesn't.",
+        helpLinkUri: HelpLinkBase + "ncr0006"
+    );
+
+    /// <summary>
     /// Describes NCR0010, a warning on an <c>UnconditionalSuppressMessage</c> for <c>IL2026</c> or <c>IL3050</c> on a
     /// member that calls <c>BindStrictly</c> or <c>AddStrictOptions</c>, which hides that trimming can remove members
     /// of the bound type, with a help link to the advice to keep the warning.
