@@ -22,10 +22,11 @@ public sealed class AnalyzersSamples
         // begin-snippet: SiteAnalyzersBind
         var options = new MailOptions();
 
-        // warning NCR0001: Bind ignores Mail:Hots, which no property takes
+        // warning NCR0001: Bind ignores a configuration key that no property takes:
+        // call BindStrictly, which fails on it
         configuration.GetSection("Mail").Bind(options);
 
-        // options.Host == "localhost"
+        // Mail:Hots is ignored, so options.Host == "localhost"
         // end-snippet
 
         Assert.Equal("localhost", options.Host);
