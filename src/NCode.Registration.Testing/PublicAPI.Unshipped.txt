@@ -13,3 +13,7 @@ override NCode.Registration.Testing.RejectedKey.GetHashCode() -> int
 override NCode.Registration.Testing.RejectedKey.ToString() -> string!
 static NCode.Registration.Testing.RejectedKey.operator !=(NCode.Registration.Testing.RejectedKey? left, NCode.Registration.Testing.RejectedKey? right) -> bool
 static NCode.Registration.Testing.RejectedKey.operator ==(NCode.Registration.Testing.RejectedKey? left, NCode.Registration.Testing.RejectedKey? right) -> bool
+NCode.Registration.Testing.RegistrationTestingExtensions
+NCode.Registration.Testing.RegistrationTestingExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!)
+NCode.Registration.Testing.RegistrationTestingExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).BuildValidatedProvider() -> Microsoft.Extensions.DependencyInjection.ServiceProvider!
+static NCode.Registration.Testing.RegistrationTestingExtensions.BuildValidatedProvider(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> Microsoft.Extensions.DependencyInjection.ServiceProvider!

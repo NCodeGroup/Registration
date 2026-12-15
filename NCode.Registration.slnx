@@ -5,6 +5,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/NCode.Registration.Site.Tests/NCode.Registration.Site.Tests.csproj" />
+    <Project Path="tests/NCode.Registration.Testing.Tests/NCode.Registration.Testing.Tests.csproj" />
     <Project Path="tests/NCode.Registration.Tests/NCode.Registration.Tests.csproj" />
     <Project Path="tests/NCode.Registration.TrimmedApp/NCode.Registration.TrimmedApp.csproj" />
   </Folder>
