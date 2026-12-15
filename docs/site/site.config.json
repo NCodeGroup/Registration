@@ -27,7 +27,7 @@
         { "slug": "guides/test-a-library-registration", "label": "Test a registration" }
       ]
     },
-    { "label": "Reference", "items": ["reference/api-map"] }
+    { "label": "Reference", "items": ["reference/api-map", "reference/analyzers"] }
   ],
   "social": [
     { "label": "GitHub", "href": "https://github.com/NCodeGroup/Registration" },

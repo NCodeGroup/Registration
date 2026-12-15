@@ -1,0 +1,26 @@
+---
+title: Analyzers
+description: The build warnings NCode.Registration.Analyzers reports, each with what to write instead and the decision behind it.
+---
+
+The package `NCode.Registration.Analyzers` reports, as build warnings, the registration smells a compiler can see in a C# project that references `NCode.Registration`. A library or host adds it beside `NCode.Registration`, at the same version:
+
+```sh
+dotnet add package NCode.Registration.Analyzers
+```
+
+It is a development dependency, so `dotnet add package` gives its reference `PrivateAssets="all"` and a package built from the project doesn't depend on it, and it depends on no package itself. It reports only in a project that references `NCode.Registration`. A build warning's help link opens its rule's section of this page. Each rule is a warning, and a project lowers one in `.editorconfig`, such as `dotnet_diagnostic.NCR0001.severity = suggestion`. [ADR-1026](https://github.com/NCodeGroup/Registration/blob/main/docs/decisions/1026-ncode-registration-analyzers-reports-the-registration-smells-a-compiler-can-see-and-ships-with-each-release.md) decides which smells get a rule.
+
+## NCR0001
+
+NCR0001 reports a call to a `Bind` overload of `ConfigurationBinder`. `Bind` ignores a key that no property takes, so a misspelled or misplaced key looks exactly like an absent one, and the host starts on its defaults:
+
+```cs snippet=SiteAnalyzersBind
+```
+
+Write `BindStrictly` instead, which throws on each key that no property takes and names it by its full path:
+
+```cs snippet=SiteAnalyzersBindStrictly
+```
+
+[ADR-1005](https://github.com/NCodeGroup/Registration/blob/main/docs/decisions/1005-bindstrictly-fails-on-a-configuration-key-that-no-property-takes.md) records why strict binding fails on such a key, and [Bind configuration strictly](/guides/bind-configuration-strictly/) shows what else `BindStrictly` fails on and how to stop the host with it as it starts.
