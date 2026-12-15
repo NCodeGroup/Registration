@@ -121,6 +121,21 @@ internal static class DiagnosticDescriptors
     );
 
     /// <summary>
+    /// Describes NCR0007, a warning on <c>NewBuilder</c> of a builder's own marker, whose help link advises returning
+    /// the builder; its message takes the marker's name.
+    /// </summary>
+    public static readonly DiagnosticDescriptor NewBuilderOfOwnMarker = new(
+        id: "NCR0007",
+        title: "Return the builder instead of making a new builder of its own marker",
+        messageFormat: "NewBuilder<{0}>() on the builder of {0} throws InvalidOperationException, since {0} is registered: return the builder",
+        category: "Usage",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "The registration that returned a builder registered its marker, so NewBuilder of that marker throws. A registration that adds to a library returns the builder it extends.",
+        helpLinkUri: HelpLinkBase + "ncr0007"
+    );
+
+    /// <summary>
     /// Describes NCR0010, a warning on an <c>UnconditionalSuppressMessage</c> for <c>IL2026</c> or <c>IL3050</c> on a
     /// member that calls <c>BindStrictly</c> or <c>AddStrictOptions</c>, which hides that trimming can remove members
     /// of the bound type, with a help link to the advice to keep the warning.
