@@ -98,7 +98,7 @@ function Test-Tag([string]$Tag) {
 }
 
 # The lines of each table that holds one of the entries, in the order New, Removed, Changed, each after a blank line.
-function Format-Table([object[]]$Entries) {
+function Format-ReleaseTable([object[]]$Entries) {
     foreach ($section in $sections) {
         $rows = @($Entries | Where-Object Section -CEQ $section)
         if (-not $rows.Count) { continue }
@@ -136,9 +136,9 @@ try {
         if (-not $moving.Count) { "No entry to move into ## Release $Release."; exit 0 }
         $moved = @($moving | ForEach-Object Key)
         $kept = @($entries | Where-Object { $_.Key -cnotin $moved })
-        $shipped = ($shippedLines -join "`n").TrimEnd() + "`n`n## Release $Release`n" + (@(Format-Table $moving) -join "`n") + "`n"
+        $shipped = ($shippedLines -join "`n").TrimEnd() + "`n`n## Release $Release`n" + (@(Format-ReleaseTable $moving) -join "`n") + "`n"
         $comments = @($unshippedLines | Where-Object { $_.StartsWith(';', [StringComparison]::Ordinal) })
-        $unshipped = ((@($comments) + @(Format-Table $kept)) -join "`n") + "`n"
+        $unshipped = ((@($comments) + @(Format-ReleaseTable $kept)) -join "`n") + "`n"
         [IO.File]::WriteAllText((Join-Path $Root $shippedPath), $shipped, $utf8)
         [IO.File]::WriteAllText((Join-Path $Root $unshippedPath), $unshipped, $utf8)
         "Moved $($moving.Count) entries into ## Release $Release of $shippedPath."
