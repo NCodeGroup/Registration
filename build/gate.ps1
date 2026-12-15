@@ -7,11 +7,12 @@
     The project's gate: the sample key check (build/Assert-SampleKeys.ps1, tested offline by
     build/Test-AssertSampleKeys.ps1), the README samples check (build/Assert-Markdown.ps1, tested offline by
     build/Test-AssertMarkdown.ps1), the API map check (build/Assert-ApiMap.ps1, tested offline by
-    build/Test-AssertApiMap.ps1) and the trimming proof (build/Invoke-TrimmingProof.ps1, tested offline by
-    build/Test-InvokeTrimmingProof.ps1; the proof itself runs only without -Fast), then the Definition of Done,
-    build/dod.ps1, whose Format stage runs the CSharpier check, then the package dependency check
+    build/Test-AssertApiMap.ps1), the analyzer release check (build/Update-AnalyzerReleases.ps1 -Check, tested
+    offline by build/Test-UpdateAnalyzerReleases.ps1) and the trimming proof (build/Invoke-TrimmingProof.ps1, tested
+    offline by build/Test-InvokeTrimmingProof.ps1; the proof itself runs only without -Fast), then the Definition of
+    Done, build/dod.ps1, whose Format stage runs the CSharpier check, then the package dependency check
     (build/Assert-PackageDependencies.ps1, tested offline by build/Test-AssertPackageDependencies.ps1; the check itself
-    runs only without -Fast) (project-template ADR-0148, ADR-1007, ADR-1014, ADR-1028).
+    runs only without -Fast) (project-template ADR-0148, ADR-1007, ADR-1014, ADR-1028, ADR-1030).
 .DESCRIPTION
     build/dod.ps1 is template-owned and has no stage for the samples, the trimming proof or the package dependencies,
     so this script runs those checks around it, as project-template ADR-0117 says. -Fast and -Filter are passed on to
@@ -54,6 +55,14 @@ try {
     # The package dependency check's rules are tested offline first, in the -Fast gate too, so a rule broken in
     # build/Assert-PackageDependencies.ps1 fails here instead of passing every package (ADR-1028).
     ./build/Test-AssertPackageDependencies.ps1
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    # Each analyzer rule a release tag shipped is listed under that release in AnalyzerReleases.Shipped.md, and
+    # AnalyzerReleases.Unshipped.md lists no rule a tag shipped (ADR-1030). The check's rules are tested offline
+    # first, in the -Fast gate too, so a rule broken in build/Update-AnalyzerReleases.ps1 fails here instead of
+    # passing every release file.
+    ./build/Test-UpdateAnalyzerReleases.ps1
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    ./build/Update-AnalyzerReleases.ps1 -Check
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
     # The trimming proof publishes tests/NCode.Registration.TrimmedApp, which runs the README quick start's
     # registration, trimmed and self-contained, and runs it (ADR-1014). The full gate, which CI runs, runs it; -Fast
