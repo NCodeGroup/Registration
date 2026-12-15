@@ -136,6 +136,21 @@ internal static class DiagnosticDescriptors
     );
 
     /// <summary>
+    /// Describes NCR0008, a warning on <c>AddRegistrationMarker</c> of a derived builder's own marker, whose help link
+    /// advises removing the call; its message takes the marker's name.
+    /// </summary>
+    public static readonly DiagnosticDescriptor MarkerRegisteredByDerivedBuilder = new(
+        id: "NCR0008",
+        title: "Let the ServiceBuilder constructor register the marker",
+        messageFormat: "AddRegistrationMarker<{0}>() throws InvalidOperationException, since the ServiceBuilder<{0}> constructor registers {0} too: remove the call",
+        category: "Usage",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "The ServiceBuilder<TMarker> constructor registers its marker, so a derived builder that registers it in its constructor or a member initializer registers it twice.",
+        helpLinkUri: HelpLinkBase + "ncr0008"
+    );
+
+    /// <summary>
     /// Describes NCR0010, a warning on an <c>UnconditionalSuppressMessage</c> for <c>IL2026</c> or <c>IL3050</c> on a
     /// member that calls <c>BindStrictly</c> or <c>AddStrictOptions</c>, which hides that trimming can remove members
     /// of the bound type, with a help link to the advice to keep the warning.

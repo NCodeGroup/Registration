@@ -12,4 +12,5 @@ NCR0004 | Usage | Warning | TryAddEnumerableInstanceAnalyzer
 NCR0005 | Usage | Warning | TryAddEnumerableServiceTypeAnalyzer
 NCR0006 | Usage | Warning | RunTimePrerequisiteCheckAnalyzer
 NCR0007 | Usage | Warning | NewBuilderOfOwnMarkerAnalyzer
+NCR0008 | Usage | Warning | MarkerRegisteredByDerivedBuilderAnalyzer
 NCR0010 | Usage | Warning | StrictBindingSuppressionAnalyzer
