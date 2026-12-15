@@ -418,5 +418,32 @@ public sealed class StrictBindingSuppressionAnalyzerTests
         Assert.Equal("NCR0010", diagnostic.Id);
     }
 
+    [Fact]
+    public async Task Initialize_WhenAMemberCallsAnotherTypesBindStrictly_ReportsNothing()
+    {
+        const string source = """
+            using System.Diagnostics.CodeAnalysis;
+            using Microsoft.Extensions.Configuration;
+
+            public static class StrictBinding
+            {
+                public static void BindStrictly(this IConfigurationSection section, object instance) { }
+            }
+
+            public static class MailBinding
+            {
+                [UnconditionalSuppressMessage("Trimming", "IL2026")]
+                public static void Bind(IConfigurationSection section, object options) =>
+                    section.BindStrictly(options);
+            }
+            """;
+        var analyzer = new StrictBindingSuppressionAnalyzer();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        var diagnostics = await AnalyzerRunner.AnalyzeAsync(analyzer, source, cancellationToken);
+
+        Assert.Empty(diagnostics);
+    }
+
     #endregion
 }
