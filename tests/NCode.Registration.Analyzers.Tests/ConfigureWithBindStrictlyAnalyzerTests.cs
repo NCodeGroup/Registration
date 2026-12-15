@@ -234,12 +234,12 @@ public sealed class ConfigureWithBindStrictlyAnalyzerTests
 
             public sealed class MailOptions;
 
-            public static class MailRegistration
+            public sealed class MailRegistration(IConfigurationSection section)
             {
-                public static void Add(IServiceCollection services) =>
+                public void Add(IServiceCollection services) =>
                     services.AddOptions<MailOptions>().Configure(Bind);
 
-                private static void Bind(MailOptions options) { }
+                private void Bind(MailOptions options) => section.BindStrictly(options);
             }
             """;
         var analyzer = new ConfigureWithBindStrictlyAnalyzer();
