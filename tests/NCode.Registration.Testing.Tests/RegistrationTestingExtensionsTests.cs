@@ -22,17 +22,6 @@ public sealed class RegistrationTestingExtensionsTests
     }
 
     [Fact]
-    public async Task BuildServiceProvider_WhenADependencyIsMissing_Builds()
-    {
-        var serviceCollection = new ServiceCollection();
-        serviceCollection.AddSingleton<Consumer>();
-
-        await using var serviceProvider = serviceCollection.BuildServiceProvider();
-
-        Assert.NotNull(serviceProvider);
-    }
-
-    [Fact]
     public async Task BuildValidatedProvider_WhenTheRootResolvesAScopedService_Throws()
     {
         var serviceCollection = new ServiceCollection();
@@ -41,18 +30,6 @@ public sealed class RegistrationTestingExtensionsTests
         await using var serviceProvider = serviceCollection.BuildValidatedProvider();
 
         Assert.Throws<InvalidOperationException>(serviceProvider.GetRequiredService<Dependency>);
-    }
-
-    [Fact]
-    public async Task BuildServiceProvider_WhenTheRootResolvesAScopedService_Resolves()
-    {
-        var serviceCollection = new ServiceCollection();
-        serviceCollection.AddScoped<Dependency>();
-
-        await using var serviceProvider = serviceCollection.BuildServiceProvider();
-        var dependency = serviceProvider.GetRequiredService<Dependency>();
-
-        Assert.NotNull(dependency);
     }
 
     [Fact]
@@ -78,6 +55,36 @@ public sealed class RegistrationTestingExtensionsTests
         );
 
         Assert.Equal("serviceCollection", exception.ParamName);
+    }
+
+    #endregion
+
+    #region BuildServiceProvider Tests
+
+    // Controls for the BuildValidatedProvider tests: without validation, the same registrations build and the scoped
+    // service resolves from the root, so each failure those tests assert comes from the validation alone.
+    [Fact]
+    public async Task BuildServiceProvider_WhenADependencyIsMissing_ThrowsOnlyWhenResolved()
+    {
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddSingleton<Consumer>();
+
+        await using var serviceProvider = serviceCollection.BuildServiceProvider();
+
+        Assert.Throws<InvalidOperationException>(serviceProvider.GetRequiredService<Consumer>);
+    }
+
+    [Fact]
+    public async Task BuildServiceProvider_WhenTheRootResolvesAScopedService_Resolves()
+    {
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddScoped<Dependency>();
+
+        await using var serviceProvider = serviceCollection.BuildServiceProvider();
+
+        var exception = Record.Exception(serviceProvider.GetRequiredService<Dependency>);
+
+        Assert.Null(exception);
     }
 
     #endregion
