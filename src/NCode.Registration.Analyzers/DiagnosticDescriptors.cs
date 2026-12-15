@@ -37,4 +37,20 @@ internal static class DiagnosticDescriptors
         description: "ConfigurationBinder.Bind skips a misspelled or misplaced key, so the host starts on its defaults. BindStrictly fails on each key that no property takes, by its full path.",
         helpLinkUri: HelpLinkBase + "ncr0001"
     );
+
+    /// <summary>
+    /// Describes NCR0002, a warning on a call to <c>OptionsBuilder&lt;TOptions&gt;.Configure</c> with a delegate that
+    /// calls <c>BindStrictly</c>, which binds only when something first reads the options, with a help link to the
+    /// advice to call <c>AddStrictOptions</c>, which also validates them as the host starts.
+    /// </summary>
+    public static readonly DiagnosticDescriptor ConfigureInsteadOfAddStrictOptions = new(
+        id: "NCR0002",
+        title: "Call AddStrictOptions instead of Configure with BindStrictly",
+        messageFormat: "Configure with BindStrictly binds only when something first reads the options: call AddStrictOptions, which also calls ValidateOnStart",
+        category: "Usage",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "A Configure delegate that calls BindStrictly fails on an unknown key only when something first reads the options, after the host has started. AddStrictOptions binds the section strictly and calls ValidateOnStart, so the host fails as it starts.",
+        helpLinkUri: HelpLinkBase + "ncr0002"
+    );
 }
