@@ -10,9 +10,11 @@
 [ADR-1026](1026-ncode-registration-analyzers-reports-the-registration-smells-a-compiler-can-see-and-ships-with-each-release.md)
 decision 3 has `NCode.Registration.Analyzers` list its rules in `AnalyzerReleases.Shipped.md` and
 `AnalyzerReleases.Unshipped.md`, which the release tracking analyzers of Microsoft.CodeAnalysis.Analyzers read
-(RS2008). Microsoft's release tracking guide says that `AnalyzerReleases.Unshipped.md` holds the rules the next
-release adds, removes or changes, and that once a release ships, its entries move under a `## Release <version>`
-heading at the end of `AnalyzerReleases.Shipped.md`
+(RS2008). [#93](https://github.com/NCodeGroup/Registration/issues/93), a story of the epic
+[#88](https://github.com/NCodeGroup/Registration/issues/88), builds the package with both files and NCR0001 listed in
+`AnalyzerReleases.Unshipped.md`. Microsoft's release tracking guide says that `AnalyzerReleases.Unshipped.md` holds the
+rules the next release adds, removes or changes, and that once a release ships, its entries move under a
+`## Release <version>` heading at the end of `AnalyzerReleases.Shipped.md`
 ([the guide](https://github.com/dotnet/roslyn/blob/main/src/RoslynAnalyzers/Microsoft.CodeAnalysis.Analyzers/ReleaseTrackingAnalyzers.Help.md),
 read 2026-12-15). While a rule is listed as unshipped, a change of its category or severity edits its line, and no
 release records the change. The build fails on a rule the two files don't list, but not on a rule left unshipped
