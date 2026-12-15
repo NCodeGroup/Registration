@@ -14,8 +14,6 @@
          symbols, and dotnet pack refuses it (NU5017), so the analyzer's assembly embeds its symbols instead. -->
     <IncludeSymbols>false</IncludeSymbols>
     <DebugType>embedded</DebugType>
-    <!-- Package validation compares this package with no published version until nuget.org lists one (ADR-1026). -->
-    <PackageValidationBaselineVersion></PackageValidationBaselineVersion>
   </PropertyGroup>
 
   <ItemGroup>
