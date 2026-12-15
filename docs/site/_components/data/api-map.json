@@ -1,5 +1,5 @@
 {
-  "$comment": "The API map on /reference/api-map/, drawn by the toolchain's ApiMap component. Every line of src/NCode.Registration/PublicAPI.Shipped.txt and src/NCode.Registration/PublicAPI.Unshipped.txt is in exactly one entry's api, which build/Assert-ApiMap.ps1 checks. Text fields take code and [links](/x/).",
+  "$comment": "The API map on /reference/api-map/, drawn by the toolchain's ApiMap component. Every line of the PublicAPI.Shipped.txt and PublicAPI.Unshipped.txt of src/NCode.Registration and src/NCode.Registration.Testing is in exactly one entry's api, which build/Assert-ApiMap.ps1 checks. Text fields take code and [links](/x/).",
   "groups": [
     {
       "id": "markers",
@@ -16,6 +16,10 @@
     {
       "id": "configuration",
       "title": "Configuration"
+    },
+    {
+      "id": "testing",
+      "title": "Testing package"
     }
   ],
   "entries": [
@@ -416,6 +420,97 @@
       "api": [
         "NCode.Registration.StrictConfigurationBindingExtensions.extension(Microsoft.Extensions.Configuration.IConfigurationSection!).ThrowOnUnknownChildren(System.Collections.Generic.IEnumerable<string!>! allowedKeys) -> void",
         "static NCode.Registration.StrictConfigurationBindingExtensions.ThrowOnUnknownChildren(this Microsoft.Extensions.Configuration.IConfigurationSection! section, System.Collections.Generic.IEnumerable<string!>! allowedKeys) -> void"
+      ]
+    },
+    {
+      "id": "registrationtestingextensions",
+      "group": "testing",
+      "type": "RegistrationTestingExtensions",
+      "member": null,
+      "signatures": [
+        "public static class RegistrationTestingExtensions"
+      ],
+      "summary": "The `NCode.Registration.Testing` package's C# 14 `extension` blocks on `IServiceCollection`, `IServiceProvider` and `Exception`, compiled to ordinary static extension methods, which a library's tests call in any test framework.",
+      "page": "/guides/test-a-library-registration/",
+      "api": [
+        "NCode.Registration.Testing.RegistrationTestingExtensions",
+        "NCode.Registration.Testing.RegistrationTestingExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!)",
+        "NCode.Registration.Testing.RegistrationTestingExtensions.extension(System.Exception!)",
+        "NCode.Registration.Testing.RegistrationTestingExtensions.extension(System.IServiceProvider!)"
+      ]
+    },
+    {
+      "id": "registrationtestingextensions-buildvalidatedprovider",
+      "group": "testing",
+      "type": "RegistrationTestingExtensions",
+      "member": "BuildValidatedProvider",
+      "signatures": [
+        "public static ServiceProvider BuildValidatedProvider(this IServiceCollection serviceCollection)"
+      ],
+      "summary": "Builds a `ServiceProvider` with `ValidateOnBuild` and `ValidateScopes` set, so a service whose dependency no registration adds throws `AggregateException` as the provider builds, and a scoped service resolved from the root provider throws as it resolves. The caller disposes the provider.",
+      "page": "/guides/test-a-library-registration/",
+      "api": [
+        "NCode.Registration.Testing.RegistrationTestingExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).BuildValidatedProvider() -> Microsoft.Extensions.DependencyInjection.ServiceProvider!",
+        "static NCode.Registration.Testing.RegistrationTestingExtensions.BuildValidatedProvider(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> Microsoft.Extensions.DependencyInjection.ServiceProvider!"
+      ]
+    },
+    {
+      "id": "registrationtestingextensions-validatestartup",
+      "group": "testing",
+      "type": "RegistrationTestingExtensions",
+      "member": "ValidateStartup",
+      "signatures": [
+        "public static void ValidateStartup(this IServiceProvider serviceProvider)"
+      ],
+      "summary": "Binds and validates every option registered with `ValidateOnStart()`, as a host does when it starts, so a test sees the `InvalidOperationException` of a key strict binding rejects or the `OptionsValidationException` of an option that fails its validation. Validates nothing when no option was registered with `ValidateOnStart()`.",
+      "page": "/guides/test-a-library-registration/",
+      "api": [
+        "NCode.Registration.Testing.RegistrationTestingExtensions.extension(System.IServiceProvider!).ValidateStartup() -> void",
+        "static NCode.Registration.Testing.RegistrationTestingExtensions.ValidateStartup(this System.IServiceProvider! serviceProvider) -> void"
+      ]
+    },
+    {
+      "id": "registrationtestingextensions-getrejectedkeys",
+      "group": "testing",
+      "type": "RegistrationTestingExtensions",
+      "member": "GetRejectedKeys",
+      "signatures": [
+        "public static IReadOnlyList<RejectedKey> GetRejectedKeys(this Exception exception)"
+      ],
+      "summary": "Reads each configuration key strict binding rejected, as a `RejectedKey`, from the lines of the exception's message, or of the message of each exception an `AggregateException` holds, in their order. Throws `ArgumentException` when the message lists no key, and quotes nothing from it.",
+      "page": "/guides/test-a-library-registration/",
+      "api": [
+        "NCode.Registration.Testing.RegistrationTestingExtensions.extension(System.Exception!).GetRejectedKeys() -> System.Collections.Generic.IReadOnlyList<NCode.Registration.Testing.RejectedKey!>!",
+        "static NCode.Registration.Testing.RegistrationTestingExtensions.GetRejectedKeys(this System.Exception! exception) -> System.Collections.Generic.IReadOnlyList<NCode.Registration.Testing.RejectedKey!>!"
+      ]
+    },
+    {
+      "id": "rejectedkey",
+      "group": "testing",
+      "type": "RejectedKey",
+      "member": null,
+      "signatures": [
+        "public sealed record RejectedKey(string Path, string? Reason)",
+        "public string Path { get; init; }",
+        "public string? Reason { get; init; }"
+      ],
+      "summary": "A configuration key strict binding rejected: `Path` is its full configuration path, such as `Queue:Capcity`, and `Reason` why it was rejected, or `null` when its line gives none, as for a key `ThrowOnUnknownChildren` rejects. Two keys with the same path and reason are equal.",
+      "page": "/guides/test-a-library-registration/",
+      "api": [
+        "NCode.Registration.Testing.RejectedKey",
+        "NCode.Registration.Testing.RejectedKey.<Clone>$() -> NCode.Registration.Testing.RejectedKey!",
+        "NCode.Registration.Testing.RejectedKey.Deconstruct(out string! Path, out string? Reason) -> void",
+        "NCode.Registration.Testing.RejectedKey.Equals(NCode.Registration.Testing.RejectedKey? other) -> bool",
+        "NCode.Registration.Testing.RejectedKey.Path.get -> string!",
+        "NCode.Registration.Testing.RejectedKey.Path.init -> void",
+        "NCode.Registration.Testing.RejectedKey.Reason.get -> string?",
+        "NCode.Registration.Testing.RejectedKey.Reason.init -> void",
+        "NCode.Registration.Testing.RejectedKey.RejectedKey(string! Path, string? Reason) -> void",
+        "override NCode.Registration.Testing.RejectedKey.Equals(object? obj) -> bool",
+        "override NCode.Registration.Testing.RejectedKey.GetHashCode() -> int",
+        "override NCode.Registration.Testing.RejectedKey.ToString() -> string!",
+        "static NCode.Registration.Testing.RejectedKey.operator !=(NCode.Registration.Testing.RejectedKey? left, NCode.Registration.Testing.RejectedKey? right) -> bool",
+        "static NCode.Registration.Testing.RejectedKey.operator ==(NCode.Registration.Testing.RejectedKey? left, NCode.Registration.Testing.RejectedKey? right) -> bool"
       ]
     }
   ]
