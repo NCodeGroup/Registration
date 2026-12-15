@@ -10,33 +10,35 @@ public sealed class AuditRegistrationSourceTests
     #region Build Tests
 
     [Fact]
-    public async Task Build_WhenGivenStatements_CompilesThemInTheRegistrationMethod()
+    public void Build_WhenGivenStatements_CompilesThemInTheRegistrationMethod()
     {
         var source = AuditRegistrationSource.Build(
             "var descriptor = ServiceDescriptor.Singleton<IAuditSink, FileAuditSink>(); services.TryAdd(descriptor)"
         );
-        var analyzer = new BindStrictlyAnalyzer();
         var cancellationToken = TestContext.Current.CancellationToken;
 
-        var diagnostics = await AnalyzerRunner.AnalyzeAsync(analyzer, source, cancellationToken);
+        var exception = Record.Exception(Compile);
 
-        Assert.Empty(diagnostics);
+        Assert.Null(exception);
+
+        void Compile() => AnalyzerRunner.Compile(source, cancellationToken);
     }
 
     [Fact]
-    public async Task Build_WhenRegistrationUsingIsPrefixed_CompilesACallOfNCodeRegistration()
+    public void Build_WhenRegistrationUsingIsPrefixed_CompilesACallOfNCodeRegistration()
     {
         var source =
             AuditRegistrationSource.RegistrationUsing
             + AuditRegistrationSource.Build(
                 "services.TryAddEnumerableSingleton<IAuditSink, FileAuditSink>()"
             );
-        var analyzer = new BindStrictlyAnalyzer();
         var cancellationToken = TestContext.Current.CancellationToken;
 
-        var diagnostics = await AnalyzerRunner.AnalyzeAsync(analyzer, source, cancellationToken);
+        var exception = Record.Exception(Compile);
 
-        Assert.Empty(diagnostics);
+        Assert.Null(exception);
+
+        void Compile() => AnalyzerRunner.Compile(source, cancellationToken);
     }
 
     #endregion
