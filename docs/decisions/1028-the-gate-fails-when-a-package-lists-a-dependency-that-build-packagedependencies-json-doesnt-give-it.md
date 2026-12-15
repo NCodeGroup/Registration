@@ -38,7 +38,8 @@ dependency its entry doesn't give, naming the dependency's id, or leaves out one
 2. [`build/Assert-PackageDependencies.ps1`](../../build/Assert-PackageDependencies.ps1) reads each `.nupkg` in
    `artifacts/packages`, its nuspec's id and the id of each dependency in every group, and compares them with the
    package's entry, ignoring case as NuGet does. It fails on a dependency the entry doesn't give, one the entry gives
-   that the nuspec doesn't list, a package with no entry, a package with no nuspec or no id, no `.nupkg` and no file.
+   that the nuspec doesn't list, a package with no entry, a package that isn't a readable zip or holds no nuspec, a
+   nuspec that isn't valid XML or has no id, a file that isn't valid JSON, no `.nupkg` and no file.
 3. [`build/gate.ps1`](../../build/gate.ps1) runs the check's offline test,
    [`build/Test-AssertPackageDependencies.ps1`](../../build/Test-AssertPackageDependencies.ps1), with the other
    offline tests, in `-Fast` too. Without `-Fast` it empties `artifacts/packages` before the Definition of Done packs,

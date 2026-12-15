@@ -12,12 +12,13 @@
     the .nuspec at the package's root, its id, and the id of each dependency in every dependency group. Ids are
     compared ignoring case, as NuGet compares them.
 
-    Reports, in this order: build/PackageDependencies.json is missing, or artifacts/packages holds no .nupkg, each of
-    which stops the check; then, for each package, a package that holds no .nuspec, a nuspec with no id, a package
-    the file has no entry for, each dependency the nuspec lists that the entry doesn't give, in the nuspec's order,
-    and each dependency the entry gives that the nuspec doesn't list, in the entry's order. Prints nothing when none
-    holds; otherwise prints 'Package dependencies: FAILED.' and each problem, and exits 1. build/gate.ps1 runs it
-    after build/dod.ps1's pack, and after build/Test-AssertPackageDependencies.ps1, which tests it.
+    Reports, in this order: build/PackageDependencies.json is missing, artifacts/packages holds no .nupkg, or the file
+    is not valid JSON, each of which stops the check; then, for each package, a package that is not a readable zip or
+    holds no .nuspec, a nuspec that is not valid XML or has no id, a package the file has no entry for, each dependency
+    the nuspec lists that the entry doesn't give, in the nuspec's order, and each dependency the entry gives that the
+    nuspec doesn't list, in the entry's order. Prints nothing when none holds; otherwise prints
+    'Package dependencies: FAILED.' and each problem, and exits 1. build/gate.ps1 runs it after build/dod.ps1's pack,
+    and after build/Test-AssertPackageDependencies.ps1, which tests it.
 .PARAMETER Root
     The repository root; build/Test-AssertPackageDependencies.ps1 points it at a fixture folder.
 #>
@@ -40,20 +41,33 @@ try {
         "Package dependencies: $packagesPath holds no .nupkg"
         exit 1
     }
-    $json = Get-Content -LiteralPath $allowedPath -Raw | ConvertFrom-Json -AsHashtable
+    # A file that isn't JSON fails with its path, not with an error that names no file.
+    try { $json = Get-Content -LiteralPath $allowedPath -Raw | ConvertFrom-Json -AsHashtable }
+    catch {
+        'Package dependencies: FAILED.'
+        "Package dependencies: $allowedPath is not valid JSON"
+        exit 1
+    }
     $entries = [Collections.Generic.Dictionary[string, string[]]]::new([StringComparer]::OrdinalIgnoreCase)
     foreach ($key in $json.Keys) { $entries[$key] = [string[]]@($json[$key]) }
     $problems = foreach ($package in $packages) {
-        $zip = [IO.Compression.ZipFile]::OpenRead($package.FullName)
+        # A package that isn't a whole zip, or a nuspec that isn't XML, is a problem of its package, named without the
+        # reader's message, whose wording differs across runtimes; the check goes on to the next package.
         try {
-            # The package's own nuspec is the one at its root.
-            $entry = $zip.Entries | Where-Object { -not $_.FullName.Contains('/') -and $_.FullName.EndsWith('.nuspec', [StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
-            if (-not $entry) { "Package dependencies: $($package.Name) holds no .nuspec"; continue }
-            $reader = [IO.StreamReader]::new($entry.Open())
-            try { $nuspec = [xml]$reader.ReadToEnd() }
-            finally { $reader.Dispose() }
+            $zip = [IO.Compression.ZipFile]::OpenRead($package.FullName)
+            try {
+                # The package's own nuspec is the one at its root.
+                $entry = $zip.Entries | Where-Object { -not $_.FullName.Contains('/') -and $_.FullName.EndsWith('.nuspec', [StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
+                if (-not $entry) { "Package dependencies: $($package.Name) holds no .nuspec"; continue }
+                $reader = [IO.StreamReader]::new($entry.Open())
+                try { $text = $reader.ReadToEnd() }
+                finally { $reader.Dispose() }
+            }
+            finally { $zip.Dispose() }
         }
-        finally { $zip.Dispose() }
+        catch { "Package dependencies: $($package.Name) cannot be read as a package"; continue }
+        try { $nuspec = [xml]$text }
+        catch { "Package dependencies: the nuspec of $($package.Name) is not valid XML"; continue }
         $metadata = "/*[local-name()='package']/*[local-name()='metadata']"
         $idNode = $nuspec.SelectSingleNode("$metadata/*[local-name()='id']")
         if (-not $idNode -or -not $idNode.InnerText.Trim()) { "Package dependencies: the nuspec of $($package.Name) has no id"; continue }

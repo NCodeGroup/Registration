@@ -11,7 +11,8 @@
     empty entry; a symbol package beside a package; an extra dependency; a missing dependency; an extra dependency in
     a second group, and in both groups; a package the file has no entry for; two
     packages that each fail; a package with no nuspec, or whose only nuspec is in a folder; a nuspec with no id, or a
-    blank one; no package; and no file. Each fixture is a folder under the temp path, not a repository, that holds
+    blank one; a truncated package, then a package that fails; a nuspec that is not XML; a file that is not JSON; no
+    package; and no file. Each fixture is a folder under the temp path, not a repository, that holds
     build/PackageDependencies.json and artifacts/packages, each package a zip with a nuspec at its root, as dotnet pack
     writes it. Each case checks the exit code and every line the check prints. Exits 1 on the first failed check.
     build/gate.ps1 runs it before the check.
@@ -77,6 +78,7 @@ function Invoke-Case {
         [string]$Name,
         [hashtable[]]$Packages = @(),
         [string[]]$Problems = @(),
+        [string]$AllowedText = $allowedJson,
         [switch]$NoAllowedFile
     )
     $root = Join-Path ([IO.Path]::GetTempPath()) "package-dependencies-test-$([guid]::NewGuid().ToString('N'))"
@@ -86,9 +88,17 @@ function Invoke-Case {
         New-Item -ItemType Directory -Path $packageFolder -Force | Out-Null
         if (-not $NoAllowedFile) {
             New-Item -ItemType Directory -Path (Join-Path $root 'build') | Out-Null
-            [IO.File]::WriteAllText((Join-Path $root $allowedPath), $allowedJson, $utf8)
+            [IO.File]::WriteAllText((Join-Path $root $allowedPath), $AllowedText, $utf8)
         }
-        foreach ($package in $Packages) { Write-Package (Join-Path $packageFolder $package.File) $package.Nuspec $package.Entry }
+        foreach ($package in $Packages) {
+            $path = Join-Path $packageFolder $package.File
+            Write-Package $path $package.Nuspec $package.Entry
+            # A truncated package keeps the first half of its bytes, as a pack cut off while it writes leaves it.
+            if ($package.Truncated) {
+                $bytes = [IO.File]::ReadAllBytes($path)
+                [IO.File]::WriteAllBytes($path, [byte[]]($bytes[0..([int][Math]::Floor($bytes.Length / 2) - 1)]))
+            }
+        }
 
         # A child pwsh, as build/Test-AssertApiMap.ps1 runs its check: the check's exit, a throw and its preferences
         # stay out of this session, and its exit code is the process's.
@@ -139,6 +149,13 @@ Invoke-Case 'a nuspec with a blank id' -Packages @{ File = 'NCode.Registration.1
 Invoke-Case 'a nuspec only in a folder' `
     -Packages @{ File = 'NCode.Registration.1.0.0.nupkg'; Nuspec = (New-Nuspec 'NCode.Registration' (, @($binder, $options))); Entry = 'content/Other.nuspec' } `
     -Problems "$fail NCode.Registration.1.0.0.nupkg holds no .nuspec"
+Invoke-Case 'a truncated package, then a package that fails' `
+    -Packages @{ File = 'NCode.Registration.1.0.0.nupkg'; Nuspec = (New-Nuspec 'NCode.Registration' (, @($binder, $options))); Truncated = $true }, (New-Package 'NCode.Registration.Analyzers' (, @($binder))) `
+    -Problems "$fail NCode.Registration.1.0.0.nupkg cannot be read as a package", "$fail NCode.Registration.Analyzers lists $binder, which $allowedPath does not allow"
+Invoke-Case 'a nuspec that is not XML' -Packages @{ File = 'NCode.Registration.1.0.0.nupkg'; Nuspec = "<package>`n" } `
+    -Problems "$fail the nuspec of NCode.Registration.1.0.0.nupkg is not valid XML"
+Invoke-Case 'a file that is not JSON' -AllowedText "{`n  `"NCode.Registration`": [`n" -Packages (New-Package 'NCode.Registration' (, @($binder, $options))) `
+    -Problems "$fail $allowedPath is not valid JSON"
 Invoke-Case 'no package' -Problems "$fail artifacts/packages holds no .nupkg"
 Invoke-Case 'no file' -Packages (New-Package 'NCode.Registration' (, @($binder, $options))) -NoAllowedFile `
     -Problems "$fail $allowedPath does not exist"
