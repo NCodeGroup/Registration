@@ -23,25 +23,25 @@ internal sealed class RegistrationSymbols(Compilation compilation)
     /// Gets the compilation's <c>IServiceBuilder&lt;TMarker&gt;</c> type, or <see langword="null"/>.
     /// </summary>
     private INamedTypeSymbol? BuilderType { get; } =
-        compilation.GetTypeByMetadataName("NCode.Registration.IServiceBuilder`1");
+        compilation.GetTypeByMetadataName(RegistrationTypeNames.IServiceBuilderOfTMarker);
 
     /// <summary>
     /// Gets the compilation's <c>IRegistrationMarker&lt;TMarker&gt;</c> type, or <see langword="null"/>.
     /// </summary>
     private INamedTypeSymbol? MarkerType { get; } =
-        compilation.GetTypeByMetadataName("NCode.Registration.IRegistrationMarker`1");
+        compilation.GetTypeByMetadataName(RegistrationTypeNames.IRegistrationMarkerOfTMarker);
 
     /// <summary>
     /// Gets the compilation's <c>IServiceBuilder</c> type, or <see langword="null"/>.
     /// </summary>
     public INamedTypeSymbol? UntypedBuilderType { get; } =
-        compilation.GetTypeByMetadataName("NCode.Registration.IServiceBuilder");
+        compilation.GetTypeByMetadataName(RegistrationTypeNames.IServiceBuilder);
 
     /// <summary>
     /// Gets the compilation's <c>ServiceBuilder&lt;TMarker&gt;</c> type, or <see langword="null"/>.
     /// </summary>
     public INamedTypeSymbol? ServiceBuilderType { get; } =
-        compilation.GetTypeByMetadataName("NCode.Registration.ServiceBuilder`1");
+        compilation.GetTypeByMetadataName(RegistrationTypeNames.ServiceBuilderOfTMarker);
 
     /// <summary>
     /// Returns the registration symbols of <paramref name="compilation"/>, or <see langword="null"/> when it doesn't
