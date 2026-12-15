@@ -38,7 +38,10 @@ version, reports the registration smells a compiler can see as warnings in a C# 
 depends on no package. Each rule is an internal analyzer of its own, such as `BindStrictlyAnalyzer` for NCR0001,
 whose descriptor `DiagnosticDescriptors` holds with a help link to the rule's section of the site's analyzers page,
 and `AnalyzerReleases.Shipped.md` and `AnalyzerReleases.Unshipped.md` list the rules
-([ADR-1026](decisions/1026-ncode-registration-analyzers-reports-the-registration-smells-a-compiler-can-see-and-ships-with-each-release.md)).
+([ADR-1026](decisions/1026-ncode-registration-analyzers-reports-the-registration-smells-a-compiler-can-see-and-ships-with-each-release.md)):
+the change that releases a version moves the unshipped ones under that version's heading in
+`AnalyzerReleases.Shipped.md` with `build/Update-AnalyzerReleases.ps1`
+([ADR-1030](decisions/1030-each-analyzer-rule-is-listed-under-the-release-that-shipped-it-and-the-gate-checks-it-against-the-tag.md)).
 
 ## Design Rules
 
@@ -71,9 +74,12 @@ of `NCode.Registration.Testing` in one entry.
 ## Build and Release
 
 CI runs the project's commands on every pull request (`.github/workflows/ci.yml`). Its gate, `build/gate.ps1`, checks
-the samples' keys, that the READMEs' samples match their tests and that the API map covers the public API, publishes
-`tests/NCode.Registration.TrimmedApp` trimmed and runs it, then runs the Definition of Done, `build/dod.ps1`, and last
-checks that each package lists exactly the dependencies `build/PackageDependencies.json` gives it
+the samples' keys, that the READMEs' samples match their tests, that the API map covers the public API and that each
+analyzer rule a release tag shipped is listed under that release
+([ADR-1030](decisions/1030-each-analyzer-rule-is-listed-under-the-release-that-shipped-it-and-the-gate-checks-it-against-the-tag.md)),
+publishes `tests/NCode.Registration.TrimmedApp` trimmed and runs it, then runs the Definition of Done,
+`build/dod.ps1`, and last checks that each package lists exactly the dependencies `build/PackageDependencies.json`
+gives it
 ([ADR-1028](decisions/1028-the-gate-fails-when-a-package-lists-a-dependency-that-build-packagedependencies-json-doesnt-give-it.md)).
 Releases are tagged and published as
 [ADR-0016](decisions/project-template/0016-releases-are-tagged-and-published-when-their-pull-request-merges.md) records.
