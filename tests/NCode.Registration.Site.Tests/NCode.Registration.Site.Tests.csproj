@@ -22,5 +22,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\NCode.Registration\NCode.Registration.csproj" />
+    <ProjectReference Include="..\..\src\NCode.Registration.Testing\NCode.Registration.Testing.csproj" />
   </ItemGroup>
 </Project>

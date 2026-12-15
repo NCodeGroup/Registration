@@ -152,7 +152,7 @@ services.AddOptionsValidator<GreetingOptions, GreetingOptionsValidator>();
 
 ### Testing a library registration
 
-A test builds the provider with `ValidateOnBuild` and `ValidateScopes`, and stands in for a prerequisite with `new ServiceBuilder<TMarker>(services)`, which registers the prerequisite's marker and returns its builder without any of its services. `IStartupValidator.Validate()` binds and validates every option registered with `ValidateOnStart()`, as a host does when it starts. The [Test a registration](https://registration.ncode.io/guides/test-a-library-registration/) guide shows each.
+The `NCode.Registration.Testing` package, which a test project references beside `NCode.Registration`, tests a library's registration in any test framework: `services.BuildValidatedProvider()` builds the provider with `ValidateOnBuild` and `ValidateScopes`, `provider.ValidateStartup()` binds and validates every option registered with `ValidateOnStart()`, as a host does when it starts, and `exception.GetRejectedKeys()` reads the keys strict binding rejects, each with its path and reason. A test stands in for a prerequisite with `new ServiceBuilder<TMarker>(services)`, which registers the prerequisite's marker and returns its builder without any of its services. The [Test a registration](https://registration.ncode.io/guides/test-a-library-registration/) guide shows each.
 
 ### Trimming and native AOT
 

@@ -62,6 +62,7 @@ import { Badges, Card, CardGrid, LinkCard, Situations } from '@ncodegroup/docs/c
   - [add to a library through its builder](/guides/require-another-library/#add-to-a-library)
   - [test my registration](/guides/test-a-library-registration/)
   - [stand in for a prerequisite in a test](/guides/test-a-library-registration/#stand-in-for-a-prerequisite)
+  - [assert on the keys strict binding rejects in a test](/guides/test-a-library-registration/#assert-the-rejected-keys)
 - **I configure a library, and I need to…**
   - [fail on a key no property takes](/guides/bind-configuration-strictly/)
   - [stop the host as it starts](/guides/bind-configuration-strictly/#stop-the-host-as-it-starts)
@@ -80,7 +81,8 @@ import { Badges, Card, CardGrid, LinkCard, Situations } from '@ncodegroup/docs/c
 
 <Badges />
 
-- One package, `NCode.Registration`, whose types are all in the namespace `NCode.Registration`.
+- The package `NCode.Registration`, whose types are all in the namespace `NCode.Registration`.
 - Its dependencies are Microsoft.Extensions.DependencyInjection.Abstractions, Microsoft.Extensions.Configuration.Binder, Microsoft.Extensions.Options and Microsoft.Extensions.Logging.Abstractions.
 - It is trimmable and native AOT compatible: only `BindStrictly` and both `AddStrictOptions` overloads carry `RequiresUnreferencedCode` and `RequiresDynamicCode`.
 - Its versions follow Semantic Versioning from 1.0.0: a minor or patch release never breaks code built against an earlier 1.x release, nor refuses a configuration section that one binds.
+- A test project adds `NCode.Registration.Testing`, released at the same version, whose members [test a library's registration](/guides/test-a-library-registration/) in any test framework.

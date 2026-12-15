@@ -1,0 +1,25 @@
+#nullable enable
+NCode.Registration.Testing.RegistrationTestingExtensions
+NCode.Registration.Testing.RegistrationTestingExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!)
+NCode.Registration.Testing.RegistrationTestingExtensions.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).BuildValidatedProvider() -> Microsoft.Extensions.DependencyInjection.ServiceProvider!
+NCode.Registration.Testing.RegistrationTestingExtensions.extension(System.Exception!)
+NCode.Registration.Testing.RegistrationTestingExtensions.extension(System.Exception!).GetRejectedKeys() -> System.Collections.Generic.IReadOnlyList<NCode.Registration.Testing.RejectedKey!>!
+NCode.Registration.Testing.RegistrationTestingExtensions.extension(System.IServiceProvider!)
+NCode.Registration.Testing.RegistrationTestingExtensions.extension(System.IServiceProvider!).ValidateStartup() -> void
+NCode.Registration.Testing.RejectedKey
+NCode.Registration.Testing.RejectedKey.<Clone>$() -> NCode.Registration.Testing.RejectedKey!
+NCode.Registration.Testing.RejectedKey.Deconstruct(out string! Path, out string? Reason) -> void
+NCode.Registration.Testing.RejectedKey.Equals(NCode.Registration.Testing.RejectedKey? other) -> bool
+NCode.Registration.Testing.RejectedKey.Path.get -> string!
+NCode.Registration.Testing.RejectedKey.Path.init -> void
+NCode.Registration.Testing.RejectedKey.Reason.get -> string?
+NCode.Registration.Testing.RejectedKey.Reason.init -> void
+NCode.Registration.Testing.RejectedKey.RejectedKey(string! Path, string? Reason) -> void
+override NCode.Registration.Testing.RejectedKey.Equals(object? obj) -> bool
+override NCode.Registration.Testing.RejectedKey.GetHashCode() -> int
+override NCode.Registration.Testing.RejectedKey.ToString() -> string!
+static NCode.Registration.Testing.RegistrationTestingExtensions.BuildValidatedProvider(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> Microsoft.Extensions.DependencyInjection.ServiceProvider!
+static NCode.Registration.Testing.RegistrationTestingExtensions.GetRejectedKeys(this System.Exception! exception) -> System.Collections.Generic.IReadOnlyList<NCode.Registration.Testing.RejectedKey!>!
+static NCode.Registration.Testing.RegistrationTestingExtensions.ValidateStartup(this System.IServiceProvider! serviceProvider) -> void
+static NCode.Registration.Testing.RejectedKey.operator !=(NCode.Registration.Testing.RejectedKey? left, NCode.Registration.Testing.RejectedKey? right) -> bool
+static NCode.Registration.Testing.RejectedKey.operator ==(NCode.Registration.Testing.RejectedKey? left, NCode.Registration.Testing.RejectedKey? right) -> bool

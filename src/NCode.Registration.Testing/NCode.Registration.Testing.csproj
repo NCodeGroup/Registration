@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>Test a library's registration made with NCode.Registration, in any test framework: a provider that validates every registration as it builds, a check of the options as a host starts, and a reader of the configuration keys that strict binding rejects.</Description>
+    <PackageTags>dependency-injection registration testing configuration binding</PackageTags>
+    <!-- Package validation compares this package with no published version until nuget.org lists one (ADR-1027). -->
+    <PackageValidationBaselineVersion></PackageValidationBaselineVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.Options" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\NCode.Registration\NCode.Registration.csproj" />
+  </ItemGroup>
+</Project>

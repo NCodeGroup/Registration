@@ -5,7 +5,7 @@ description: Every public type and member, with its signature, what it does and 
 
 import { ApiMap } from '@ncodegroup/docs/components';
 
-This page lists every public type and member of the one package `NCode.Registration`, whose types are all in the namespace `NCode.Registration`. The gate fails when this map and the package's `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt` differ, so every public member has an entry from the change that adds it.
+This page lists every public type and member of the package `NCode.Registration`, whose types are all in the namespace `NCode.Registration`, and of the testing package `NCode.Registration.Testing`, whose types are all in the namespace `NCode.Registration.Testing`. The gate fails when this map and either package's `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt` differ, so every public member has an entry from the change that adds it.
 
 ## Markers and builders
 
@@ -23,9 +23,13 @@ This page lists every public type and member of the one package `NCode.Registrat
 
 <ApiMap group="configuration" />
 
+## Testing package
+
+<ApiMap group="testing" />
+
 ## Extension members
 
-`ServiceCollectionExtensions`, `ServiceProviderExtensions` and `StrictConfigurationBindingExtensions` are C# 14 `extension` blocks compiled to ordinary static extension methods, so a project on an earlier C# version calls them the same way, or in their static form, `ServiceCollectionExtensions.IsRegistered<TMarker>(services)`.
+`ServiceCollectionExtensions`, `ServiceProviderExtensions`, `StrictConfigurationBindingExtensions` and `RegistrationTestingExtensions` are C# 14 `extension` blocks compiled to ordinary static extension methods, so a project on an earlier C# version calls them the same way, or in their static form, `ServiceCollectionExtensions.IsRegistered<TMarker>(services)`.
 
 ## Package
 
@@ -36,3 +40,5 @@ dotnet add package NCode.Registration
 The package depends on Microsoft.Extensions.DependencyInjection.Abstractions, Microsoft.Extensions.Configuration.Binder, Microsoft.Extensions.Options and Microsoft.Extensions.Logging.Abstractions, and nuget.org lists its target framework on its [Frameworks tab](https://www.nuget.org/packages/NCode.Registration#supportedframeworks-body-tab).
 
 The package is trimmable and native AOT compatible. `BindStrictly` and both `AddStrictOptions` overloads carry `RequiresUnreferencedCode` and `RequiresDynamicCode`, and every other member is trim and AOT safe, as [Bind strictly](/guides/bind-configuration-strictly/#trimming-and-native-aot) says.
+
+A test project adds the testing package beside it, at the same version, as [Test a library's registration](/guides/test-a-library-registration/#add-the-testing-package) shows: `dotnet add package NCode.Registration.Testing`. It depends on `NCode.Registration`, Microsoft.Extensions.DependencyInjection and Microsoft.Extensions.Options, and on no test framework.

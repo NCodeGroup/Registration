@@ -23,6 +23,14 @@ The package sets `IsAotCompatible`: `BindStrictly` and both `AddStrictOptions` o
 suppresses no trim or AOT warning
 ([ADR-1014](decisions/1014-the-package-is-aot-compatible-and-only-its-strict-binding-members-require-unreferenced-and-dynamic-code.md)).
 
+`NCode.Registration.Testing`, a second package that each release ships beside `NCode.Registration` at the same
+version, holds `RegistrationTestingExtensions`, whose `BuildValidatedProvider`, `ValidateStartup` and
+`GetRejectedKeys` a library's tests call, and the `RejectedKey` record, in namespace `NCode.Registration.Testing`. It
+depends only on `NCode.Registration`, Microsoft.Extensions.DependencyInjection and Microsoft.Extensions.Options, and
+on no test framework, and `GetRejectedKeys` reads the lines of the message that strict binding throws, which every
+1.x release keeps
+([ADR-1027](decisions/1027-ncode-registration-testing-holds-a-validated-provider-a-startup-check-and-a-reader-of-rejected-keys-for-any-test-framework.md)).
+
 ## Design Rules
 
 - Decisions the design rests on are recorded in [decisions/](decisions/README.md).
@@ -48,7 +56,8 @@ The site at <https://registration.ncode.io/> is built from `docs/site/` by NCode
 [ADR-1008](decisions/1008-the-repository-holds-a-copy-of-the-docs-toolchains-launcher-as-build-site-mjs.md)). Every C#
 sample in the READMEs and on the site is a compiled, passing test
 ([ADR-1007](decisions/1007-every-csharp-sample-in-the-readmes-and-on-the-site-is-a-compiled-test.md)), and the site's
-API map lists every line of the package's `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt` in one entry.
+API map lists every line of the `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt` of `NCode.Registration` and
+of `NCode.Registration.Testing` in one entry.
 
 ## Build and Release
 
