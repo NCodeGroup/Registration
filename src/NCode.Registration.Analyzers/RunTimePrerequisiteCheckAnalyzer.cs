@@ -10,8 +10,8 @@ namespace NCode.Registration.Analyzers;
 
 /// <summary>
 /// Reports NCR0006, a call to <c>IsRegistered&lt;TMarker&gt;()</c> or <c>GetBuilder&lt;TMarker&gt;()</c> on an
-/// <c>IServiceCollection</c> in a method that returns an <c>IServiceBuilder&lt;T&gt;</c>, in a compilation that
-/// references NCode.Registration.
+/// <c>IServiceCollection</c> in a method that returns an <c>IServiceBuilder&lt;T&gt;</c>, or in a lambda or local
+/// function inside such a method, in a compilation that references NCode.Registration.
 /// </summary>
 // See ADR-1004, ADR-1012 and ADR-1026.
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -59,7 +59,7 @@ internal sealed class RunTimePrerequisiteCheckAnalyzer : DiagnosticAnalyzer
     /// <summary>
     /// Reports NCR0006 at the whole call when it invokes <c>IsRegistered</c> or <c>GetBuilder</c> of
     /// <c>ServiceCollectionExtensions</c> in a method whose return type is or implements an
-    /// <c>IServiceBuilder&lt;T&gt;</c>.
+    /// <c>IServiceBuilder&lt;T&gt;</c>, or in a lambda or local function inside such a method.
     /// </summary>
     /// <param name="context">The context of the invocation, through which the diagnostic is reported.</param>
     /// <param name="symbols">The compilation's registration symbols.</param>
@@ -76,6 +76,8 @@ internal sealed class RunTimePrerequisiteCheckAnalyzer : DiagnosticAnalyzer
         )
             return;
 
+        // ContainingSymbol is the member whose body holds the operation, never a lambda or a local function inside it,
+        // so a call in either reads the return type of the method that declares it.
         if (context.ContainingSymbol is not IMethodSymbol { ReturnType: var returnType })
             return;
 

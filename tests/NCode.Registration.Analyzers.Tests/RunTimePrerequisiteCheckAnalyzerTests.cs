@@ -47,6 +47,16 @@ public sealed class RunTimePrerequisiteCheckAnalyzerTests
         "public interface IAuditBuilder : IServiceBuilder<AuditLibrary>; public static class Audit { public static IAuditBuilder Add(IServiceCollection services) { _ = services.IsRegistered<ClockLibrary>(); throw new NotSupportedException(); } }",
         "services.IsRegistered<ClockLibrary>()"
     )]
+    // A lambda inside a method that returns an IServiceBuilder<T>.
+    [InlineData(
+        "public static class Audit { public static IServiceBuilder<AuditLibrary> Add(IServiceCollection services) { Func<bool> hasClock = () => services.IsRegistered<ClockLibrary>(); _ = hasClock(); return services.NewBuilder<AuditLibrary>(); } }",
+        "services.IsRegistered<ClockLibrary>()"
+    )]
+    // A local function inside a method that returns an IServiceBuilder<T>.
+    [InlineData(
+        "public static class Audit { public static IServiceBuilder<AuditLibrary> Add(IServiceCollection services) { _ = HasClock(); return services.NewBuilder<AuditLibrary>(); bool HasClock() => services.IsRegistered<ClockLibrary>(); } }",
+        "services.IsRegistered<ClockLibrary>()"
+    )]
     public async Task Initialize_WhenARegistrationChecksAPrerequisite_ReportsNcr0006OnTheCall(
         string declarations,
         string expected
@@ -75,6 +85,10 @@ public sealed class RunTimePrerequisiteCheckAnalyzerTests
     // A method that doesn't return an IServiceBuilder<T>.
     [InlineData(
         "public static class Startup { public static bool HasClock(IServiceCollection services) => services.IsRegistered<ClockLibrary>(); }"
+    )]
+    // A lambda that returns an IServiceBuilder<T>, inside a method that doesn't.
+    [InlineData(
+        "public static class Startup { public static void Configure(IServiceCollection services) { Func<IServiceBuilder<AuditLibrary>> add = () => { _ = services.IsRegistered<ClockLibrary>(); return services.NewBuilder<AuditLibrary>(); }; _ = add(); } }"
     )]
     // Another method of ServiceCollectionExtensions.
     [InlineData(

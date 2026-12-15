@@ -83,7 +83,7 @@ Write the service the callers resolve as `TService`, such as the interface the i
 
 ## NCR0006
 
-NCR0006 reports a call to `IsRegistered<TMarker>()` or `GetBuilder<TMarker>()` on an `IServiceCollection` in a method that returns an `IServiceBuilder<T>`, as a library's registration does. It compiles in a host that leaves the prerequisite out, and fails only when it runs:
+NCR0006 reports a call to `IsRegistered<TMarker>()` or `GetBuilder<TMarker>()` on an `IServiceCollection` in a method that returns an `IServiceBuilder<T>`, as a library's registration does, including a call in a lambda or local function inside that method. It compiles in a host that leaves the prerequisite out, and fails only when it runs:
 
 ```cs snippet=SiteAnalyzersIsRegistered
 ```
@@ -93,7 +93,7 @@ Extend the prerequisite's `IServiceBuilder<TMarker>` instead, so such a host fai
 ```cs snippet=SiteRequireExtend
 ```
 
-A method that returns anything else, such as a host's own check, isn't reported. [ADR-1012](https://github.com/NCodeGroup/Registration/blob/main/docs/decisions/1012-a-registered-library-is-queried-listed-and-its-builder-recovered-at-run-time-outside-a-librarys-registration.md) records where the run-time queries belong.
+A method that returns anything else, such as a host's own check, isn't reported, even in a lambda inside it that returns an `IServiceBuilder<T>`. [ADR-1012](https://github.com/NCodeGroup/Registration/blob/main/docs/decisions/1012-a-registered-library-is-queried-listed-and-its-builder-recovered-at-run-time-outside-a-librarys-registration.md) records where the run-time queries belong.
 
 ## NCR0007
 
