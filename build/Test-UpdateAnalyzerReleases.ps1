@@ -118,12 +118,19 @@ Invoke-Case 'release that is not a version' `
     -States (State '1.0.0' $shippedTop ($unshippedTop + $newRules + $one)) `
     -Arguments '-Release', 'v1.0.0' -Code 1 -Printed "$failed 'v1.0.0' isn't a version such as 1.2.3." `
     -Unshipped (Join-Line ($unshippedTop + $newRules + $one))
+Invoke-Case 'release with a heading that is not a version' `
+    -States (State '1.0.0' ($shippedTop + (Release 'next' $one)) ($unshippedTop + $newRules + $two)) `
+    -Arguments '-Release', '1.0.0' -Code 1 -Printed "$failed $shippedPath already lists ## Release next, which isn't older than 1.0.0." `
+    -Shipped (Join-Line ($shippedTop + (Release 'next' $one))) -Unshipped (Join-Line ($unshippedTop + $newRules + $two))
 
 # The tag v1.0.0 lists NCR0001 as unshipped, and the release change of 1.1.0, not tagged yet, moved NCR0002.
 Invoke-Case 'check passes on entries an unshipped list tagged' `
     -States (State '1.0.0' $shippedTop ($unshippedTop + $newRules + $one) 'v1.0.0'), (State '1.1.0' ($shippedTop + (Release '1.0.0' $one) + (Release '1.1.0' $two)) $unshippedTop)
 Invoke-Case 'check passes on entries a shipped list tagged' `
     -States (State '1.0.0' ($shippedTop + (Release '1.0.0' $one)) $unshippedTop 'v1.0.0'), (State '1.0.0' ($shippedTop + (Release '1.0.0' $one)) ($unshippedTop + $newRules + $two))
+# A tag that isn't major.minor.patch, such as a pre-release's, is no release the check compares.
+Invoke-Case 'check ignores a tag that is not a version' `
+    -States (State '1.0.0' $shippedTop ($unshippedTop + $newRules + $one) 'v1.0.0-beta')
 Invoke-Case 'unshipped entry a tag shipped' `
     -States (State '1.0.0' $shippedTop ($unshippedTop + $newRules + $one + $two) 'v1.0.0'), (State '1.1.0' $shippedTop ($unshippedTop + $newRules + $one + $two + $three)) `
     -Code 1 -Printed $failed, "$unshippedPath lists NCR0001, which v1.0.0 shipped: run ./build/Update-AnalyzerReleases.ps1 -Release 1.0.0.", `
