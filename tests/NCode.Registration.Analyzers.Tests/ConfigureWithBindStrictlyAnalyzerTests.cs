@@ -63,5 +63,87 @@ public sealed class ConfigureWithBindStrictlyAnalyzerTests
         Assert.Equal(expected, reported);
     }
 
+    [Fact]
+    public async Task Initialize_WhenAddStrictOptionsIsCalled_ReportsNothing()
+    {
+        const string source = """
+            using Microsoft.Extensions.Configuration;
+            using Microsoft.Extensions.DependencyInjection;
+            using NCode.Registration;
+
+            public sealed class MailOptions;
+
+            public static class MailRegistration
+            {
+                public static void Add(IServiceCollection services, IConfigurationSection section) =>
+                    services.AddStrictOptions<MailOptions>(section);
+            }
+            """;
+        var analyzer = new ConfigureWithBindStrictlyAnalyzer();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        var diagnostics = await AnalyzerRunner.AnalyzeAsync(analyzer, source, cancellationToken);
+
+        Assert.Empty(diagnostics);
+    }
+
+    [Fact]
+    public async Task Initialize_WhenNCodeRegistrationIsNotReferenced_ReportsNothing()
+    {
+        const string source = """
+            using Microsoft.Extensions.Configuration;
+            using Microsoft.Extensions.DependencyInjection;
+
+            public sealed class MailOptions;
+
+            public static class StrictBinding
+            {
+                public static void BindStrictly(this IConfigurationSection section, object instance) { }
+            }
+
+            public static class MailRegistration
+            {
+                public static void Add(IServiceCollection services, IConfigurationSection section) =>
+                    services.AddOptions<MailOptions>().Configure(options => section.BindStrictly(options));
+            }
+            """;
+        var analyzer = new ConfigureWithBindStrictlyAnalyzer();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        var diagnostics = await AnalyzerRunner.AnalyzeWithoutRegistrationAsync(
+            analyzer,
+            source,
+            cancellationToken
+        );
+
+        Assert.Empty(diagnostics);
+    }
+
+    [Fact]
+    public async Task Initialize_WhenConfigureCallsBindStrictlyThroughItsClass_ReportsNcr0002()
+    {
+        const string source = """
+            using Microsoft.Extensions.Configuration;
+            using Microsoft.Extensions.DependencyInjection;
+            using NCode.Registration;
+
+            public sealed class MailOptions;
+
+            public static class MailRegistration
+            {
+                public static void Add(IServiceCollection services, IConfigurationSection section) =>
+                    services.AddOptions<MailOptions>().Configure(options =>
+                        StrictConfigurationBindingExtensions.BindStrictly(section, options));
+            }
+            """;
+        var analyzer = new ConfigureWithBindStrictlyAnalyzer();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        var diagnostics = await AnalyzerRunner.AnalyzeAsync(analyzer, source, cancellationToken);
+
+        var diagnostic = Assert.Single(diagnostics);
+        Assert.Equal("NCR0002", diagnostic.Id);
+    }
+
     #endregion
 }
