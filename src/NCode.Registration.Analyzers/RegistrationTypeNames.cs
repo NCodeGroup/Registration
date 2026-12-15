@@ -11,7 +11,8 @@ internal static class RegistrationTypeNames
 {
     /// <summary>
     /// The metadata name of NCode.Registration's <c>ServiceCollectionExtensions</c>, which declares the
-    /// <c>TryAddEnumerable…</c> methods: NCR0003, NCR0004 and NCR0005 report only in a compilation that resolves it.
+    /// <c>TryAddEnumerable…</c> methods and the methods NCR0006 and NCR0008 check: NCR0003 to NCR0009 report only in a
+    /// compilation that resolves it.
     /// </summary>
     public const string ServiceCollectionExtensions =
         "NCode.Registration.ServiceCollectionExtensions";
