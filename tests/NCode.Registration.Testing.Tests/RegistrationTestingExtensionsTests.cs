@@ -184,6 +184,54 @@ public sealed class RegistrationTestingExtensionsTests
     }
 
     [Fact]
+    public void GetRejectedKeys_WhenAnAggregateHoldsExceptions_ReadsEachInOrder()
+    {
+        var first = new InvalidOperationException("Header:\n- 'B:Key'");
+        var second = new InvalidOperationException("Header:\n- 'A:Key': no property of A");
+        var exception = new AggregateException(first, second);
+
+        var rejectedKeys = exception.GetRejectedKeys();
+
+        RejectedKey[] expected = [new("B:Key", null), new("A:Key", "no property of A")];
+        Assert.Equal(expected, rejectedKeys);
+    }
+
+    [Fact]
+    public void GetRejectedKeys_WhenAnAggregateHoldsAnAggregate_ReadsItsExceptions()
+    {
+        var inner = new InvalidOperationException("Header:\n- 'A:Key'");
+        var nested = new AggregateException(inner);
+        var exception = new AggregateException(nested);
+
+        var rejectedKeys = exception.GetRejectedKeys();
+
+        var rejectedKey = Assert.Single(rejectedKeys);
+        Assert.Equal(new RejectedKey("A:Key", null), rejectedKey);
+    }
+
+    [Fact]
+    public void GetRejectedKeys_WhenLinesEndWithCarriageReturns_ReadsEachLine()
+    {
+        var exception = new InvalidOperationException("Header:\r\n- 'A:Key': reason\r\n- 'B:Key'");
+
+        var rejectedKeys = exception.GetRejectedKeys();
+
+        RejectedKey[] expected = [new("A:Key", "reason"), new("B:Key", null)];
+        Assert.Equal(expected, rejectedKeys);
+    }
+
+    [Fact]
+    public void GetRejectedKeys_WhenAPathHoldsAQuote_ReadsTheWholePath()
+    {
+        var exception = new InvalidOperationException("Header:\n- 'It's': reason\n- 'O'Brien'");
+
+        var rejectedKeys = exception.GetRejectedKeys();
+
+        RejectedKey[] expected = [new("It's", "reason"), new("O'Brien", null)];
+        Assert.Equal(expected, rejectedKeys);
+    }
+
+    [Fact]
     public void GetRejectedKeys_WhenTheMessageListsNoKey_Throws()
     {
         var exception = new InvalidOperationException("- Queue:Capcity: not quoted");
