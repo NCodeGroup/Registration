@@ -8,3 +8,4 @@ Rule ID | Category | Severity | Notes
 NCR0001 | Usage | Warning | BindStrictlyAnalyzer
 NCR0003 | Usage | Warning | TryAddEnumerableLifetimeAnalyzer
 NCR0004 | Usage | Warning | TryAddEnumerableInstanceAnalyzer
+NCR0005 | Usage | Warning | TryAddEnumerableServiceTypeAnalyzer

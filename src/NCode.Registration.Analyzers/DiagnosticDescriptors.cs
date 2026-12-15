@@ -72,4 +72,20 @@ internal static class DiagnosticDescriptors
             description: "TryAddEnumerable skips a descriptor whose implementation type is already registered for its service, so a second instance of the same type is dropped without an error. TryAddEnumerableInstance skips only the same instance.",
             helpLinkUri: HelpLinkBase + "ncr0004"
         );
+
+    /// <summary>
+    /// Describes NCR0005, a warning on a <c>TryAddEnumerable…</c> call of NCode.Registration whose implementation type
+    /// is its service type, which throws <c>ArgumentException</c>, with a help link to the advice to register the
+    /// service its callers resolve. Its message takes the name of the method and of the type.
+    /// </summary>
+    public static readonly DiagnosticDescriptor ImplementationTypeAsServiceType = new(
+        id: "NCR0005",
+        title: "Register an implementation as the service its callers resolve, not as its own type",
+        messageFormat: "{0} throws ArgumentException when the implementation type is the service type: register {1} as the service its callers resolve",
+        category: "Usage",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "TryAddEnumerable can't tell one implementation of a service from another when the implementation type is the service type, so the call throws ArgumentException. Give TService the service the callers resolve, such as an interface the implementation implements.",
+        helpLinkUri: HelpLinkBase + "ncr0005"
+    );
 }
