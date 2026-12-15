@@ -78,4 +78,38 @@ public sealed class AnalyzerRunnerTests
     }
 
     #endregion
+
+    #region Compile Tests
+
+    [Fact]
+    public void Compile_WhenSourceUsesNCodeRegistration_CompilesIt()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        var exception = Record.Exception(Compile);
+
+        Assert.Null(exception);
+
+        void Compile() => AnalyzerRunner.Compile(RegistrationSource, cancellationToken);
+    }
+
+    [Fact]
+    public void Compile_WhenSourceDoesNotCompile_ThrowsWithTheCompilerError()
+    {
+        const string source = """
+            public static class Mail
+            {
+                public static void Send() => Missing();
+            }
+            """;
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        var exception = Assert.Throws<InvalidOperationException>(Compile);
+
+        Assert.Contains("error CS0103", exception.Message, StringComparison.Ordinal);
+
+        void Compile() => AnalyzerRunner.Compile(source, cancellationToken);
+    }
+
+    #endregion
 }

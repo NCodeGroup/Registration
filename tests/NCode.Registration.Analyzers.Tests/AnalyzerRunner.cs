@@ -9,8 +9,8 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace NCode.Registration.Analyzers.Tests;
 
 /// <summary>
-/// Compiles a test's C# source against the assemblies the test host loaded and runs one analyzer over it, so each
-/// rule's tests build a compilation that references NCode.Registration, or one that doesn't, the same way.
+/// Compiles a test's C# source against the assemblies the test host loaded and runs one analyzer over it, or none, so
+/// each rule's tests build a compilation that references NCode.Registration, or one that doesn't, the same way.
 /// </summary>
 internal static class AnalyzerRunner
 {
@@ -50,8 +50,26 @@ internal static class AnalyzerRunner
         CancellationToken cancellationToken
     ) => RunAsync(analyzer, source, ReferencesWithoutRegistration, cancellationToken);
 
+    /// <summary>
+    /// Compiles <paramref name="source"/> with a reference to NCode.Registration, and runs no analyzer over it.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The source doesn't compile.</exception>
+    public static void Compile(string source, CancellationToken cancellationToken) =>
+        CreateCompilation(source, AllReferences, cancellationToken);
+
     private static async ValueTask<ImmutableArray<Diagnostic>> RunAsync(
         DiagnosticAnalyzer analyzer,
+        string source,
+        ImmutableArray<MetadataReference> references,
+        CancellationToken cancellationToken
+    )
+    {
+        var compilation = CreateCompilation(source, references, cancellationToken);
+        var withAnalyzers = compilation.WithAnalyzers([analyzer]);
+        return await withAnalyzers.GetAnalyzerDiagnosticsAsync(cancellationToken);
+    }
+
+    private static CSharpCompilation CreateCompilation(
         string source,
         ImmutableArray<MetadataReference> references,
         CancellationToken cancellationToken
@@ -66,9 +84,7 @@ internal static class AnalyzerRunner
             options
         );
         ThrowOnErrors(compilation, cancellationToken);
-
-        var withAnalyzers = compilation.WithAnalyzers([analyzer]);
-        return await withAnalyzers.GetAnalyzerDiagnosticsAsync(cancellationToken);
+        return compilation;
     }
 
     // A source that doesn't compile would report nothing for a reason other than the rule under test.
