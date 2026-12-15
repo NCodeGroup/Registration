@@ -61,5 +61,87 @@ public sealed class StrictBindingSuppressionAnalyzerTests
         Assert.Equal(expected, reported);
     }
 
+    [Fact]
+    public async Task Initialize_WhenAMemberThatCallsBindStrictlyKeepsTheWarning_ReportsNothing()
+    {
+        const string source = """
+            using System.Diagnostics.CodeAnalysis;
+            using Microsoft.Extensions.Configuration;
+            using NCode.Registration;
+
+            public static class MailBinding
+            {
+                [RequiresUnreferencedCode("Binds the options' members through reflection.")]
+                [RequiresDynamicCode("Binds the options' members through reflection.")]
+                public static void Bind(IConfigurationSection section, object options) =>
+                    section.BindStrictly(options);
+            }
+            """;
+        var analyzer = new StrictBindingSuppressionAnalyzer();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        var diagnostics = await AnalyzerRunner.AnalyzeAsync(analyzer, source, cancellationToken);
+
+        Assert.Empty(diagnostics);
+    }
+
+    [Fact]
+    public async Task Initialize_WhenNCodeRegistrationIsNotReferenced_ReportsNothing()
+    {
+        const string source = """
+            using System.Diagnostics.CodeAnalysis;
+            using Microsoft.Extensions.Configuration;
+
+            public static class StrictBinding
+            {
+                public static void BindStrictly(this IConfigurationSection section, object instance) { }
+            }
+
+            public static class MailBinding
+            {
+                [UnconditionalSuppressMessage("Trimming", "IL2026")]
+                public static void Bind(IConfigurationSection section, object options) =>
+                    section.BindStrictly(options);
+            }
+            """;
+        var analyzer = new StrictBindingSuppressionAnalyzer();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        var diagnostics = await AnalyzerRunner.AnalyzeWithoutRegistrationAsync(
+            analyzer,
+            source,
+            cancellationToken
+        );
+
+        Assert.Empty(diagnostics);
+    }
+
+    [Fact]
+    public async Task Initialize_WhenAMemberThatCallsAddStrictOptionsSuppressesIl3050_ReportsNcr0010()
+    {
+        const string source = """
+            using System.Diagnostics.CodeAnalysis;
+            using Microsoft.Extensions.Configuration;
+            using Microsoft.Extensions.DependencyInjection;
+            using NCode.Registration;
+
+            public sealed class MailOptions;
+
+            public static class MailRegistration
+            {
+                [UnconditionalSuppressMessage("AOT", "IL3050")]
+                public static void Add(IServiceCollection services, IConfigurationSection section) =>
+                    services.AddStrictOptions<MailOptions>(section);
+            }
+            """;
+        var analyzer = new StrictBindingSuppressionAnalyzer();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        var diagnostics = await AnalyzerRunner.AnalyzeAsync(analyzer, source, cancellationToken);
+
+        var diagnostic = Assert.Single(diagnostics);
+        Assert.Equal("NCR0010", diagnostic.Id);
+    }
+
     #endregion
 }
