@@ -9,12 +9,15 @@
     Each case builds a git repository with a README and a site page, runs the check with a fake samples command in
     place of dotnet mdsnippets, and checks its exit code and output: an unchanged tree passes; a changed README, a
     changed README under a name git quotes, a rewritten site page and a failing samples command fail; and a folder that
-    is not a repository, or a tree with no README.md, fails instead of reading as "nothing changed". Exits 1 on the
-    first failed check. build/gate.ps1 runs it before the check.
+    is not a repository, or a tree with no README.md, fails instead of reading as "nothing changed". A case runs with
+    GIT_DIR and the other variables that point Git at one repository cleared, and its search for a repository stopped at
+    the temp folder, as build/GitIsolation.psm1 sets them, so a fixture never reaches the repository that runs the gate.
+    Exits 1 on the first failed check. build/gate.ps1 runs it before the check.
 #>
 $ErrorActionPreference = 'Stop'
 $script = Join-Path $PSScriptRoot 'Assert-Markdown.ps1'
 $utf8 = [Text.UTF8Encoding]::new($false)
+Import-Module (Join-Path $PSScriptRoot 'GitIsolation.psm1') -Force
 # A name with a byte above 0x7F, which git quotes unless it is asked not to.
 $quoted = 'docs/Straße.md'
 
@@ -24,6 +27,7 @@ function Invoke-Case {
     param([string]$Case, [string]$Fake, [int]$Expect, [string]$Says = '', [switch]$NoRepository, [switch]$NoReadme)
     $root = Join-Path ([IO.Path]::GetTempPath()) "markdown-test-$([guid]::NewGuid().ToString('N'))"
     New-Item -ItemType Directory -Path $root | Out-Null
+    $savedGit = Enter-GitIsolation
     try {
         if (-not $NoRepository) {
             git init -q $root
@@ -42,7 +46,7 @@ function Invoke-Case {
         if ($Says -and -not (($output -join "`n").Contains($Says))) { "FAILED: $Case did not print '$Says'. Output: $($output -join ' | ')"; exit 1 }
         "ok: $Case"
     }
-    finally { Remove-Item -LiteralPath $root -Recurse -Force }
+    finally { Exit-GitIsolation $savedGit; Remove-Item -LiteralPath $root -Recurse -Force }
 }
 
 Invoke-Case 'an unchanged tree' -Fake '$global:LASTEXITCODE = 0' -Expect 0
