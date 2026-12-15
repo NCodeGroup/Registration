@@ -256,6 +256,27 @@ public sealed class RegistrationTestingExtensionsTests
     }
 
     [Fact]
+    public void GetRejectedKeys_WhenTheMessageListsNoKey_QuotesNothingFromIt()
+    {
+        var exception = new InvalidOperationException("- Queue:Capcity: not quoted");
+
+        var argumentException = Assert.Throws<ArgumentException>(exception.GetRejectedKeys);
+
+        Assert.DoesNotContain("Capcity", argumentException.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GetRejectedKeys_WhenOnlyAnInnerExceptionListsAKey_Throws()
+    {
+        var inner = new InvalidOperationException("Header:\n- 'A:Key'");
+        var exception = new InvalidOperationException("Outer", inner);
+
+        var argumentException = Assert.Throws<ArgumentException>(exception.GetRejectedKeys);
+
+        Assert.Equal("exception", argumentException.ParamName);
+    }
+
+    [Fact]
     public void GetRejectedKeys_WhenExceptionIsNull_Throws()
     {
         Exception exception = null!;
