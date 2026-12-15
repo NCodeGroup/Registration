@@ -99,9 +99,9 @@ public sealed class TestALibraryRegistrationSamples
     #region Test Strictly Bound Options Samples
 
     [Fact]
-    public void SiteTestOptionsOnStartSample_Runs()
+    public async Task SiteTestOptionsOnStartSample_Runs()
     {
-        var exception = Assert.Throws<InvalidOperationException>(Sample);
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(Sample);
 
         Assert.Contains(
             "- 'Queue:Capcity': no property of QueueOptions takes this key",
@@ -109,7 +109,7 @@ public sealed class TestALibraryRegistrationSamples
             StringComparison.Ordinal
         );
 
-        static void Sample()
+        static async Task Sample()
         {
             // begin-snippet: SiteTestOptionsOnStart
             var data = new Dictionary<string, string?> { ["Queue:Capcity"] = "500" };
@@ -120,7 +120,7 @@ public sealed class TestALibraryRegistrationSamples
             var services = new ServiceCollection();
             services.AddStrictOptions<QueueOptions>(queueSection);
 
-            using var provider = services.BuildValidatedProvider();
+            await using var provider = services.BuildValidatedProvider();
             provider.ValidateStartup(); // throws InvalidOperationException
             // end-snippet
         }
@@ -131,7 +131,7 @@ public sealed class TestALibraryRegistrationSamples
     #region Assert The Rejected Keys Samples
 
     [Fact]
-    public void SiteTestRejectedKeysSample_Runs()
+    public async Task SiteTestRejectedKeysSample_Runs()
     {
         var data = new Dictionary<string, string?> { ["Queue:Capcity"] = "500" };
         var configuration = new ConfigurationBuilder()
@@ -140,7 +140,7 @@ public sealed class TestALibraryRegistrationSamples
         var queueSection = configuration.GetSection("Queue");
         var services = new ServiceCollection();
         services.AddStrictOptions<QueueOptions>(queueSection);
-        using var provider = services.BuildValidatedProvider();
+        await using var provider = services.BuildValidatedProvider();
 
         // begin-snippet: SiteTestRejectedKeys
         var exception = Assert.Throws<InvalidOperationException>(
