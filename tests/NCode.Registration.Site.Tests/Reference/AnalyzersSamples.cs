@@ -12,6 +12,23 @@ using Xunit;
 
 namespace SiteSamples.Reference;
 
+// begin-snippet: SiteAnalyzersRegisterMarkerAgain
+public readonly struct ExportServer : IRegistrationMarker<ExportServer>;
+
+public sealed class ExportServerBuilder : ServiceBuilder<ExportServer>
+{
+    public ExportServerBuilder(IServiceCollection services)
+        : base(services)
+    {
+        // warning NCR0008: AddRegistrationMarker<ExportServer>() throws
+        // InvalidOperationException, since the ServiceBuilder<ExportServer>
+        // constructor registers ExportServer too: remove the call
+        services.AddRegistrationMarker<ExportServer>();
+    }
+}
+
+// end-snippet
+
 // The samples of docs/site/reference/analyzers.mdx. The site's build includes
 // each begin-snippet region in the page by its key (ADR-1007).
 public sealed class AnalyzersSamples
@@ -232,6 +249,95 @@ public sealed class AnalyzersSamples
         var descriptor = Assert.Single(services);
         Assert.Equal(typeof(IAuditSink), descriptor.ServiceType);
     }
+
+    #endregion
+
+    #region NCR0006 To NCR0009 Samples
+
+    [Fact]
+    public void SiteAnalyzersIsRegisteredSample_Runs()
+    {
+        var services = new ServiceCollection();
+
+        Assert.Throws<InvalidOperationException>(() => AddAuditLibrary(services));
+    }
+
+    [Fact]
+    public void SiteAnalyzersNewBuilderOfOwnMarkerSample_Runs()
+    {
+        var services = new ServiceCollection();
+        var audit = services.AddClockLibrary().AddAuditLibrary();
+
+        Assert.Throws<InvalidOperationException>(() => AddConsoleAuditSink(audit));
+    }
+
+    [Fact]
+    public void SiteAnalyzersRegisterMarkerAgainSample_Runs()
+    {
+        var services = new ServiceCollection();
+
+        Assert.Throws<InvalidOperationException>(() => new ExportServerBuilder(services));
+    }
+
+    [Fact]
+    public void SiteAnalyzersMarkerParameterSample_Runs()
+    {
+        var services = new ServiceCollection();
+        var audit = services.AddClockLibrary().AddAuditLibrary();
+
+        AddReportLibrary(audit, default);
+
+        var registered = services.IsRegistered<MailLibrary>();
+        Assert.False(registered);
+    }
+
+    // begin-snippet: SiteAnalyzersIsRegistered
+    private static IServiceBuilder<AuditLibrary> AddAuditLibrary(
+        IServiceCollection services
+    )
+    {
+        // warning NCR0006: IsRegistered<ClockLibrary>() finds a missing prerequisite
+        // only when the registration runs: extend IServiceBuilder<ClockLibrary>, so a
+        // host without it fails to compile
+        if (!services.IsRegistered<ClockLibrary>())
+            throw new InvalidOperationException("Call AddClockLibrary() first.");
+
+        services.TryAddSingleton<AuditLog>();
+        return services.NewBuilder<AuditLibrary>();
+    }
+
+    // end-snippet
+
+    // begin-snippet: SiteAnalyzersNewBuilderOfOwnMarker
+    private static IServiceBuilder<AuditLibrary> AddConsoleAuditSink(
+        IServiceBuilder<AuditLibrary> builder
+    )
+    {
+        var services = builder.ServiceCollection;
+        services.TryAddEnumerableSingleton<IAuditSink, ConsoleAuditSink>();
+
+        // warning NCR0007: NewBuilder<AuditLibrary>() on the builder of AuditLibrary
+        // throws InvalidOperationException, since AuditLibrary is registered: return
+        // the builder
+        return builder.NewBuilder<AuditLibrary>();
+    }
+
+    // end-snippet
+
+    // begin-snippet: SiteAnalyzersMarkerParameter
+    // warning NCR0009: A MailLibrary parameter proves nothing, since any caller can
+    // pass default(MailLibrary): take IServiceBuilder<MailLibrary>, which only its
+    // registration returns
+    private static IServiceBuilder<ReportLibrary> AddReportLibrary(
+        IServiceBuilder<AuditLibrary> builder,
+        MailLibrary mail
+    )
+    {
+        builder.ServiceCollection.TryAddSingleton<ReportSender>();
+        return builder.NewBuilder<ReportLibrary>();
+    }
+
+    // end-snippet
 
     #endregion
 
