@@ -143,5 +143,85 @@ public sealed class StrictBindingSuppressionAnalyzerTests
         Assert.Equal("NCR0010", diagnostic.Id);
     }
 
+    [Fact]
+    public async Task Initialize_WhenTheCheckIdHasAJustification_ReportsNcr0010()
+    {
+        const string source = """
+            using System.Diagnostics.CodeAnalysis;
+            using Microsoft.Extensions.Configuration;
+            using NCode.Registration;
+
+            public static class MailBinding
+            {
+                [UnconditionalSuppressMessage("Trimming", "IL2026:RequiresUnreferencedCode")]
+                public static void Bind(IConfigurationSection section, object options) =>
+                    section.BindStrictly(options);
+            }
+            """;
+        var analyzer = new StrictBindingSuppressionAnalyzer();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        var diagnostics = await AnalyzerRunner.AnalyzeAsync(analyzer, source, cancellationToken);
+
+        var diagnostic = Assert.Single(diagnostics);
+        Assert.Equal("NCR0010", diagnostic.Id);
+    }
+
+    [Fact]
+    public async Task Initialize_WhenAPropertyWhoseGetterCallsBindStrictlySuppressesIl2026_ReportsNcr0010()
+    {
+        const string source = """
+            using System.Diagnostics.CodeAnalysis;
+            using Microsoft.Extensions.Configuration;
+            using NCode.Registration;
+
+            public sealed class MailOptions;
+
+            public sealed class MailSettings(IConfigurationSection section)
+            {
+                [UnconditionalSuppressMessage("Trimming", "IL2026")]
+                public MailOptions Options
+                {
+                    get
+                    {
+                        var options = new MailOptions();
+                        section.BindStrictly(options);
+                        return options;
+                    }
+                }
+            }
+            """;
+        var analyzer = new StrictBindingSuppressionAnalyzer();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        var diagnostics = await AnalyzerRunner.AnalyzeAsync(analyzer, source, cancellationToken);
+
+        var diagnostic = Assert.Single(diagnostics);
+        Assert.Equal("NCR0010", diagnostic.Id);
+    }
+
+    [Fact]
+    public async Task Initialize_WhenAMemberThatCallsBindStrictlySuppressesAnotherWarning_ReportsNothing()
+    {
+        const string source = """
+            using System.Diagnostics.CodeAnalysis;
+            using Microsoft.Extensions.Configuration;
+            using NCode.Registration;
+
+            public static class MailBinding
+            {
+                [UnconditionalSuppressMessage("Trimming", "IL2072")]
+                public static void Bind(IConfigurationSection section, object options) =>
+                    section.BindStrictly(options);
+            }
+            """;
+        var analyzer = new StrictBindingSuppressionAnalyzer();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        var diagnostics = await AnalyzerRunner.AnalyzeAsync(analyzer, source, cancellationToken);
+
+        Assert.Empty(diagnostics);
+    }
+
     #endregion
 }
