@@ -178,7 +178,8 @@ public sealed class RegistrationTestingExtensionsTests
         var rejectedKeys = exception.GetRejectedKeys();
 
         var rejectedKey = Assert.Single(rejectedKeys);
-        Assert.Equal(new RejectedKey("Queue:Size", null), rejectedKey);
+        var expected = new RejectedKey("Queue:Size", null);
+        Assert.Equal(expected, rejectedKey);
 
         void Act() => section.ThrowOnUnknownChildren(["Capacity"]);
     }
@@ -206,7 +207,8 @@ public sealed class RegistrationTestingExtensionsTests
         var rejectedKeys = exception.GetRejectedKeys();
 
         var rejectedKey = Assert.Single(rejectedKeys);
-        Assert.Equal(new RejectedKey("A:Key", null), rejectedKey);
+        var expected = new RejectedKey("A:Key", null);
+        Assert.Equal(expected, rejectedKey);
     }
 
     [Fact]
