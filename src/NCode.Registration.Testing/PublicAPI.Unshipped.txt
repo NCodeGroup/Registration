@@ -20,3 +20,6 @@ static NCode.Registration.Testing.RegistrationTestingExtensions.BuildValidatedPr
 NCode.Registration.Testing.RegistrationTestingExtensions.extension(System.IServiceProvider!)
 NCode.Registration.Testing.RegistrationTestingExtensions.extension(System.IServiceProvider!).ValidateStartup() -> void
 static NCode.Registration.Testing.RegistrationTestingExtensions.ValidateStartup(this System.IServiceProvider! serviceProvider) -> void
+NCode.Registration.Testing.RegistrationTestingExtensions.extension(System.Exception!)
+NCode.Registration.Testing.RegistrationTestingExtensions.extension(System.Exception!).GetRejectedKeys() -> System.Collections.Generic.IReadOnlyList<NCode.Registration.Testing.RejectedKey!>!
+static NCode.Registration.Testing.RegistrationTestingExtensions.GetRejectedKeys(this System.Exception! exception) -> System.Collections.Generic.IReadOnlyList<NCode.Registration.Testing.RejectedKey!>!

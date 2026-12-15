@@ -138,6 +138,73 @@ public sealed class RegistrationTestingExtensionsTests
 
     #endregion
 
+    #region GetRejectedKeys Tests
+
+    [Fact]
+    public async Task GetRejectedKeys_WhenAFailedStartListsTwoKeys_ReturnsBoth()
+    {
+        var serviceCollection = new ServiceCollection();
+        var data = new Dictionary<string, string?>
+        {
+            ["Queue:Size"] = "500",
+            ["Queue:Capcity"] = "10",
+        };
+        var section = CreateQueueSection(data);
+        serviceCollection.AddStrictOptions<QueueOptions>(section);
+        await using var serviceProvider = serviceCollection.BuildValidatedProvider();
+        var exception = Assert.Throws<InvalidOperationException>(serviceProvider.ValidateStartup);
+
+        var rejectedKeys = exception.GetRejectedKeys();
+
+        RejectedKey[] expected =
+        [
+            new("Queue:Capcity", "no property of QueueOptions takes this key"),
+            new("Queue:Size", "no property of QueueOptions takes this key"),
+        ];
+        Assert.Equal(expected, rejectedKeys);
+    }
+
+    [Fact]
+    public void GetRejectedKeys_WhenUnknownChildrenAreRejected_ReturnsNoReason()
+    {
+        var data = new Dictionary<string, string?>
+        {
+            ["Queue:Capacity"] = "500",
+            ["Queue:Size"] = "10",
+        };
+        var section = CreateQueueSection(data);
+        var exception = Assert.Throws<InvalidOperationException>(Act);
+
+        var rejectedKeys = exception.GetRejectedKeys();
+
+        var rejectedKey = Assert.Single(rejectedKeys);
+        Assert.Equal(new RejectedKey("Queue:Size", null), rejectedKey);
+
+        void Act() => section.ThrowOnUnknownChildren(["Capacity"]);
+    }
+
+    [Fact]
+    public void GetRejectedKeys_WhenTheMessageListsNoKey_Throws()
+    {
+        var exception = new InvalidOperationException("- Queue:Capcity: not quoted");
+
+        var argumentException = Assert.Throws<ArgumentException>(exception.GetRejectedKeys);
+
+        Assert.Equal("exception", argumentException.ParamName);
+    }
+
+    [Fact]
+    public void GetRejectedKeys_WhenExceptionIsNull_Throws()
+    {
+        Exception exception = null!;
+
+        var argumentException = Assert.Throws<ArgumentNullException>(exception.GetRejectedKeys);
+
+        Assert.Equal("exception", argumentException.ParamName);
+    }
+
+    #endregion
+
     private static IConfigurationSection CreateQueueSection(Dictionary<string, string?> data)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(data).Build();
