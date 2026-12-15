@@ -4,5 +4,10 @@
     "Microsoft.Extensions.DependencyInjection.Abstractions",
     "Microsoft.Extensions.Logging.Abstractions",
     "Microsoft.Extensions.Options"
+  ],
+  "NCode.Registration.Testing": [
+    "Microsoft.Extensions.DependencyInjection",
+    "Microsoft.Extensions.Options",
+    "NCode.Registration"
   ]
 }
