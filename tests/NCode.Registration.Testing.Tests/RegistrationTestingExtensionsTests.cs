@@ -99,6 +99,23 @@ public sealed class RegistrationTestingExtensionsTests
     }
 
     [Fact]
+    public async Task ValidateStartup_WhenAnOptionFailsItsValidator_Throws()
+    {
+        const string failureMessage = "Capacity must be positive.";
+        var serviceCollection = new ServiceCollection();
+        serviceCollection
+            .AddOptions<QueueOptions>()
+            .Validate(options => options.Capacity > 0, failureMessage)
+            .ValidateOnStart();
+
+        await using var serviceProvider = serviceCollection.BuildValidatedProvider();
+
+        var exception = Assert.Throws<OptionsValidationException>(serviceProvider.ValidateStartup);
+        var failure = Assert.Single(exception.Failures);
+        Assert.Equal(failureMessage, failure);
+    }
+
+    [Fact]
     public async Task ValidateStartup_WhenEveryKeyBinds_DoesNotThrow()
     {
         var serviceCollection = new ServiceCollection();
