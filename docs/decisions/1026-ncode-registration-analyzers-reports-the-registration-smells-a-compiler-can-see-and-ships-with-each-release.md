@@ -1,6 +1,6 @@
 # 1026. NCode.Registration.Analyzers reports the registration smells a compiler can see, and ships with each release
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1030)
 - **Date:** 2026-12-14
 - **Deciders:** NCode Group
 
