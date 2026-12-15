@@ -1,0 +1,81 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using Xunit;
+
+namespace NCode.Registration.Analyzers.Tests;
+
+public sealed class AnalyzerRunnerTests
+{
+    private const string RegistrationSource = """
+        using NCode.Registration;
+
+        public static class Names
+        {
+            public const string Binding = nameof(StrictConfigurationBindingExtensions);
+        }
+        """;
+
+    #region AnalyzeAsync Tests
+
+    [Fact]
+    public async Task AnalyzeAsync_WhenSourceUsesNCodeRegistration_CompilesIt()
+    {
+        var analyzer = new BindStrictlyAnalyzer();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        var diagnostics = await AnalyzerRunner.AnalyzeAsync(
+            analyzer,
+            RegistrationSource,
+            cancellationToken
+        );
+
+        Assert.Empty(diagnostics);
+    }
+
+    [Fact]
+    public async Task AnalyzeAsync_WhenSourceDoesNotCompile_ThrowsWithEachError()
+    {
+        const string source = """
+            public static class Mail
+            {
+                public static void Send() => Missing();
+            }
+            """;
+        var analyzer = new BindStrictlyAnalyzer();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(AnalyzeAsync);
+
+        Assert.Contains("error CS0103", exception.Message, StringComparison.Ordinal);
+
+        Task AnalyzeAsync() =>
+            AnalyzerRunner.AnalyzeAsync(analyzer, source, cancellationToken).AsTask();
+    }
+
+    #endregion
+
+    #region AnalyzeWithoutRegistrationAsync Tests
+
+    [Fact]
+    public async Task AnalyzeWithoutRegistrationAsync_WhenSourceUsesNCodeRegistration_Throws()
+    {
+        var analyzer = new BindStrictlyAnalyzer();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(AnalyzeAsync);
+
+        Assert.Contains(
+            "error CS0103: The name 'StrictConfigurationBindingExtensions' does not exist",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+
+        Task AnalyzeAsync() =>
+            AnalyzerRunner
+                .AnalyzeWithoutRegistrationAsync(analyzer, RegistrationSource, cancellationToken)
+                .AsTask();
+    }
+
+    #endregion
+}
