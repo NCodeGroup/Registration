@@ -42,6 +42,11 @@ public sealed class RunTimePrerequisiteCheckAnalyzerTests
         "public static class Audit { public static IServiceBuilder<AuditLibrary> Add(IServiceCollection services) { _ = ServiceCollectionExtensions.IsRegistered<ClockLibrary>(services); return services.NewBuilder<AuditLibrary>(); } }",
         "ServiceCollectionExtensions.IsRegistered<ClockLibrary>(services)"
     )]
+    // A method whose return type implements IServiceBuilder<T>, such as a composition root's builder interface.
+    [InlineData(
+        "public interface IAuditBuilder : IServiceBuilder<AuditLibrary>; public static class Audit { public static IAuditBuilder Add(IServiceCollection services) { _ = services.IsRegistered<ClockLibrary>(); throw new NotSupportedException(); } }",
+        "services.IsRegistered<ClockLibrary>()"
+    )]
     public async Task Initialize_WhenARegistrationChecksAPrerequisite_ReportsNcr0006OnTheCall(
         string declarations,
         string expected

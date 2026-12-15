@@ -33,24 +33,32 @@ public sealed class MarkerRegisteredByDerivedBuilderAnalyzerTests
     #region Initialize Tests
 
     [Theory]
-    [InlineData(Smell)]
+    [InlineData(Smell, "services.AddRegistrationMarker<AuditLibrary>()")]
     // A property's initializer.
     [InlineData(
-        "public sealed class AuditBuilder(IServiceCollection services) : ServiceBuilder<AuditLibrary>(services) { public IServiceCollection Services { get; } = services.AddRegistrationMarker<AuditLibrary>(); }"
+        "public sealed class AuditBuilder(IServiceCollection services) : ServiceBuilder<AuditLibrary>(services) { public IServiceCollection Services { get; } = services.AddRegistrationMarker<AuditLibrary>(); }",
+        "services.AddRegistrationMarker<AuditLibrary>()"
     )]
     // A field's initializer.
     [InlineData(
-        "public sealed class AuditBuilder(IServiceCollection services) : ServiceBuilder<AuditLibrary>(services) { public readonly IServiceCollection Services = services.AddRegistrationMarker<AuditLibrary>(); }"
+        "public sealed class AuditBuilder(IServiceCollection services) : ServiceBuilder<AuditLibrary>(services) { public readonly IServiceCollection Services = services.AddRegistrationMarker<AuditLibrary>(); }",
+        "services.AddRegistrationMarker<AuditLibrary>()"
     )]
     // A class derived from a class derived from ServiceBuilder<TMarker>.
     [InlineData(
-        "public class AuditBuilder(IServiceCollection services) : ServiceBuilder<AuditLibrary>(services); public sealed class FileAuditBuilder : AuditBuilder { public FileAuditBuilder(IServiceCollection services) : base(services) => services.AddRegistrationMarker<AuditLibrary>(); }"
+        "public class AuditBuilder(IServiceCollection services) : ServiceBuilder<AuditLibrary>(services); public sealed class FileAuditBuilder : AuditBuilder { public FileAuditBuilder(IServiceCollection services) : base(services) => services.AddRegistrationMarker<AuditLibrary>(); }",
+        "services.AddRegistrationMarker<AuditLibrary>()"
+    )]
+    // A call through the static class, which no extension block contains.
+    [InlineData(
+        "public sealed class AuditBuilder : ServiceBuilder<AuditLibrary> { public AuditBuilder(IServiceCollection services) : base(services) => ServiceCollectionExtensions.AddRegistrationMarker<AuditLibrary>(services); }",
+        "ServiceCollectionExtensions.AddRegistrationMarker<AuditLibrary>(services)"
     )]
     public async Task Initialize_WhenADerivedBuilderRegistersItsMarker_ReportsNcr0008OnTheCall(
-        string declarations
+        string declarations,
+        string expected
     )
     {
-        const string expected = "services.AddRegistrationMarker<AuditLibrary>()";
         var source = MarkerSource.Build(declarations);
         var analyzer = new MarkerRegisteredByDerivedBuilderAnalyzer();
         var cancellationToken = TestContext.Current.CancellationToken;
