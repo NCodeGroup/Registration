@@ -54,10 +54,12 @@ API map lists every line of the package's `PublicAPI.Shipped.txt` and `PublicAPI
 
 CI runs the project's commands on every pull request (`.github/workflows/ci.yml`). Its gate, `build/gate.ps1`, checks
 the samples' keys, that the READMEs' samples match their tests and that the API map covers the public API, publishes
-`tests/NCode.Registration.TrimmedApp` trimmed and runs it, then runs the Definition of Done, `build/dod.ps1`. Releases
-are tagged and published as
-[ADR-0016](decisions/project-template/0016-releases-are-tagged-and-published-when-their-pull-request-merges.md)
-records. `publish.yml` tests and packs the tagged commit, pushes to nuget.org through trusted publishing from the
-`nuget` environment, which takes release tags only, and calls `release-provenance.yml` and `raise-baseline.yml`
+`tests/NCode.Registration.TrimmedApp` trimmed and runs it, then runs the Definition of Done, `build/dod.ps1`, and last
+checks that each package lists exactly the dependencies `build/PackageDependencies.json` gives it
+([ADR-1028](decisions/1028-the-gate-fails-when-a-package-lists-a-dependency-that-build-packagedependencies-json-doesnt-give-it.md)).
+Releases are tagged and published as
+[ADR-0016](decisions/project-template/0016-releases-are-tagged-and-published-when-their-pull-request-merges.md) records.
+`publish.yml` tests and packs the tagged commit, pushes to nuget.org through trusted publishing from the `nuget`
+environment, which takes release tags only, and calls `release-provenance.yml` and `raise-baseline.yml`
 ([ADR-0137](decisions/project-template/0137-the-release-workflow-starts-package-publishing.md),
 [ADR-0151](decisions/project-template/0151-release-follow-ups-are-jobs-publish-calls.md)).
