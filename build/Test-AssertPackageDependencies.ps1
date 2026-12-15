@@ -7,8 +7,9 @@
     Tests build/Assert-PackageDependencies.ps1 against fixture folders, offline.
 .DESCRIPTION
     Covers a package that lists exactly the dependencies its entry gives, also in another case and in two target
-    framework groups; a package with no dependency and an empty entry; a symbol package beside a package; an extra
-    dependency; a missing dependency; an extra dependency in a second group; a package the file has no entry for; two
+    framework groups, and a package whose id is in another case than its entry; a package with no dependency and an
+    empty entry; a symbol package beside a package; an extra dependency; a missing dependency; an extra dependency in
+    a second group, and in both groups; a package the file has no entry for; two
     packages that each fail; a package with no nuspec, or whose only nuspec is in a folder; a nuspec with no id, or a
     blank one; no package; and no file. Each fixture is a folder under the temp path, not a repository, that holds
     build/PackageDependencies.json and artifacts/packages, each package a zip with a nuspec at its root, as dotnet pack
@@ -110,6 +111,7 @@ Invoke-Case 'the allowed dependencies in another case' `
     -Packages (New-Package 'NCode.Registration' (, @($binder.ToLowerInvariant(), $options.ToUpperInvariant())))
 Invoke-Case 'the allowed dependencies in two groups' `
     -Packages (New-Package 'NCode.Registration' @($binder, $options), @($options, $binder))
+Invoke-Case 'a package id in another case' -Packages (New-Package 'ncode.registration' (, @($binder, $options)))
 Invoke-Case 'no dependency and an empty entry' -Packages (New-Package 'NCode.Registration.Analyzers' @())
 Invoke-Case 'a symbol package beside the package' `
     -Packages (New-Package 'NCode.Registration' (, @($binder, $options))), (New-Package 'NCode.Registration' (, @($binder, $options, $extra)) 'snupkg')
@@ -119,6 +121,9 @@ Invoke-Case 'a missing dependency' -Packages (New-Package 'NCode.Registration' (
     -Problems "$fail NCode.Registration does not list $options, which $allowedPath gives it"
 Invoke-Case 'an extra dependency in a second group' `
     -Packages (New-Package 'NCode.Registration' @($binder, $options), @($binder, $options, $extra)) `
+    -Problems "$fail NCode.Registration lists $extra, which $allowedPath does not allow"
+Invoke-Case 'an extra dependency in both groups' `
+    -Packages (New-Package 'NCode.Registration' @($binder, $options, $extra), @($binder, $options, $extra)) `
     -Problems "$fail NCode.Registration lists $extra, which $allowedPath does not allow"
 Invoke-Case 'a package with no entry' -Packages (New-Package 'NCode.Other' (, @($binder))) `
     -Problems "$fail $allowedPath has no entry for NCode.Other"
