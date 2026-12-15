@@ -5,12 +5,28 @@ using Microsoft.CodeAnalysis;
 
 namespace NCode.Registration.Analyzers;
 
-// The rules ADR-1026 lists, each with a help link to its section of the site's analyzers page. Each is a field, not a
-// property: the release tracking analyzer (RS2002) sees only a descriptor that a field's initializer creates.
+/// <summary>
+/// Holds the descriptor of each rule this package reports, each with a help link to the rule's section of the site's
+/// analyzers page.
+/// </summary>
+/// <remarks>
+/// Each descriptor is a <c>static readonly</c> field, not a property: the release tracking analyzer (RS2002) sees only
+/// a descriptor that a field's initializer creates.
+/// </remarks>
+// The rules ADR-1026 lists.
 internal static class DiagnosticDescriptors
 {
+    /// <summary>
+    /// The start of each rule's help link: the address of the site's analyzers page and the <c>#</c> that the anchor of
+    /// the rule's section, its ID in lowercase, follows.
+    /// </summary>
     private const string HelpLinkBase = "https://registration.ncode.io/reference/analyzers/#";
 
+    /// <summary>
+    /// Describes NCR0001, a warning on a call to a <c>Bind</c> overload of <c>ConfigurationBinder</c>, which ignores a
+    /// configuration key that no property takes, with a help link to the advice to call <c>BindStrictly</c>, which
+    /// fails on it.
+    /// </summary>
     public static readonly DiagnosticDescriptor BindInsteadOfBindStrictly = new(
         id: "NCR0001",
         title: "Call BindStrictly instead of ConfigurationBinder.Bind",
