@@ -6,3 +6,4 @@
 Rule ID | Category | Severity | Notes
 --------|----------|----------|------
 NCR0001 | Usage | Warning | BindStrictlyAnalyzer
+NCR0003 | Usage | Warning | TryAddEnumerableLifetimeAnalyzer

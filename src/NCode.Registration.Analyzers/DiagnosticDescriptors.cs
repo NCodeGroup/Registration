@@ -37,4 +37,22 @@ internal static class DiagnosticDescriptors
         description: "ConfigurationBinder.Bind skips a misspelled or misplaced key, so the host starts on its defaults. BindStrictly fails on each key that no property takes, by its full path.",
         helpLinkUri: HelpLinkBase + "ncr0001"
     );
+
+    /// <summary>
+    /// Describes NCR0003, a warning on <c>TryAddEnumerable</c> of a descriptor that a <c>ServiceDescriptor</c> method
+    /// makes from a service type and an implementation type, with a help link to the advice to call the
+    /// <c>TryAddEnumerable…</c> method of the descriptor's lifetime and key, which builds the same descriptor. Its
+    /// message takes the name of the <c>ServiceDescriptor</c> method, such as <c>KeyedScoped</c>.
+    /// </summary>
+    public static readonly DiagnosticDescriptor TypeDescriptorInsteadOfTryAddEnumerableLifetime =
+        new(
+            id: "NCR0003",
+            title: "Call the TryAddEnumerable method of the lifetime instead of passing TryAddEnumerable a descriptor",
+            messageFormat: "Call TryAddEnumerable{0}, which builds the same descriptor and registers it, instead of TryAddEnumerable with ServiceDescriptor.{0}",
+            category: "Usage",
+            defaultSeverity: DiagnosticSeverity.Warning,
+            isEnabledByDefault: true,
+            description: "TryAddEnumerable with a descriptor that ServiceDescriptor makes from a service type and an implementation type builds by hand what one call of NCode.Registration builds. TryAddEnumerableSingleton, TryAddEnumerableScoped, TryAddEnumerableTransient and their keyed forms build the descriptor of their lifetime and key and pass it to TryAddEnumerable.",
+            helpLinkUri: HelpLinkBase + "ncr0003"
+        );
 }
