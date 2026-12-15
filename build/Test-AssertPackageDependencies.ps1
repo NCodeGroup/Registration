@@ -8,11 +8,11 @@
 .DESCRIPTION
     Covers a package that lists exactly the dependencies its entry gives, also in another case and in two target
     framework groups, and a package whose id is in another case than its entry; a package with no dependency and an
-    empty entry; a symbol package beside a package; an extra dependency; a missing dependency; an extra dependency in
-    a second group, and in both groups; a package the file has no entry for; two
-    packages that each fail; a package with no nuspec, or whose only nuspec is in a folder; a nuspec with no id, or a
-    blank one; a truncated package, then a package that fails; a nuspec that is not XML; a file that is not JSON; no
-    package; and no file. Each fixture is a folder under the temp path, not a repository, that holds
+    empty entry; a symbol package beside a package; an extra dependency; a missing dependency; an extra dependency in a
+    second group, and in both groups; a dependency with no id, in both groups, or a blank one; a package the file has no
+    entry for; two packages that each fail; a package with no nuspec, or whose only nuspec is in a folder; a nuspec with
+    no id, or a blank one; a truncated package, then a package that fails; a nuspec that is not XML; a file that is not
+    JSON; no package; and no file. Each fixture is a folder under the temp path, not a repository, that holds
     build/PackageDependencies.json and artifacts/packages, each package a zip with a nuspec at its root, as dotnet pack
     writes it. Each case checks the exit code and every line the check prints. Exits 1 on the first failed check.
     build/gate.ps1 runs it before the check.
@@ -27,7 +27,8 @@ $extra = 'Microsoft.Extensions.Configuration'
 $allowedJson = "{`n  `"NCode.Registration`": [`"$binder`", `"$options`"],`n  `"NCode.Registration.Analyzers`": []`n}`n"
 
 # A nuspec for the package $Id, or with no id when $Id is empty, with one dependency group per item of $Groups,
-# each an array of dependency ids, and no dependencies element when $Groups is empty.
+# each an array of dependency ids, where an empty id writes a dependency with no id attribute, and no dependencies
+# element when $Groups is empty.
 function New-Nuspec([string]$Id, [object[]]$Groups) {
     $frameworks = 'net10.0', 'netstandard2.0'
     $lines = [Collections.Generic.List[string]]::new()
@@ -41,7 +42,8 @@ function New-Nuspec([string]$Id, [object[]]$Groups) {
         for ($i = 0; $i -lt $Groups.Count; $i++) {
             $lines.Add("      <group targetFramework=`"$($frameworks[$i])`">")
             foreach ($dependency in $Groups[$i]) {
-                $lines.Add("        <dependency id=`"$dependency`" version=`"10.0.16`" exclude=`"Build,Analyzers`" />")
+                $idAttribute = if ($dependency) { "id=`"$dependency`" " } else { '' }
+                $lines.Add("        <dependency $($idAttribute)version=`"10.0.16`" exclude=`"Build,Analyzers`" />")
             }
             $lines.Add('      </group>')
         }
@@ -135,6 +137,11 @@ Invoke-Case 'an extra dependency in a second group' `
 Invoke-Case 'an extra dependency in both groups' `
     -Packages (New-Package 'NCode.Registration' @($binder, $options, $extra), @($binder, $options, $extra)) `
     -Problems "$fail NCode.Registration lists $extra, which $allowedPath does not allow"
+Invoke-Case 'a dependency with no id, in both groups' `
+    -Packages (New-Package 'NCode.Registration' @($binder, $options, ''), @($binder, $options, '')) `
+    -Problems "$fail NCode.Registration lists a dependency with no id"
+Invoke-Case 'a dependency with a blank id' -Packages (New-Package 'NCode.Registration' (, @($binder, $options, ' '))) `
+    -Problems "$fail NCode.Registration lists a dependency with no id"
 Invoke-Case 'a package with no entry' -Packages (New-Package 'NCode.Other' (, @($binder))) `
     -Problems "$fail $allowedPath has no entry for NCode.Other"
 Invoke-Case 'two packages that each fail' `

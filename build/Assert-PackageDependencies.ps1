@@ -14,11 +14,11 @@
 
     Reports, in this order: build/PackageDependencies.json is missing, artifacts/packages holds no .nupkg, or the file
     is not valid JSON, each of which stops the check; then, for each package, a package that is not a readable zip or
-    holds no .nuspec, a nuspec that is not valid XML or has no id, a package the file has no entry for, each dependency
-    the nuspec lists that the entry doesn't give, in the nuspec's order, and each dependency the entry gives that the
-    nuspec doesn't list, in the entry's order. Prints nothing when none holds; otherwise prints
-    'Package dependencies: FAILED.' and each problem, and exits 1. build/gate.ps1 runs it after build/dod.ps1's pack,
-    and after build/Test-AssertPackageDependencies.ps1, which tests it.
+    holds no .nuspec, a nuspec that is not valid XML or has no id, a package the file has no entry for, a dependency
+    with no id or a blank one, each dependency the nuspec lists that the entry doesn't give, in the nuspec's order, and
+    each dependency the entry gives that the nuspec doesn't list, in the entry's order. Prints nothing when none holds;
+    otherwise prints 'Package dependencies: FAILED.' and each problem, and exits 1. build/gate.ps1 runs it after
+    build/dod.ps1's pack, and after build/Test-AssertPackageDependencies.ps1, which tests it.
 .PARAMETER Root
     The repository root; build/Test-AssertPackageDependencies.ps1 points it at a fixture folder.
 #>
@@ -76,10 +76,15 @@ try {
         # Each dependency once, in the nuspec's order, from every target framework's group.
         $listedSet = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
         $listed = [Collections.Generic.List[string]]::new()
+        # A dependency with no id, or a blank one, names no package to compare: one problem for the package, however
+        # many groups hold it.
+        $noId = $false
         foreach ($node in $nuspec.SelectNodes("$metadata/*[local-name()='dependencies']//*[local-name()='dependency']")) {
             $dependency = $node.GetAttribute('id')
+            if (-not $dependency.Trim()) { $noId = $true; continue }
             if ($listedSet.Add($dependency)) { $listed.Add($dependency) }
         }
+        if ($noId) { "Package dependencies: $id lists a dependency with no id" }
         $allowed = $entries[$id]
         $allowedSet = [Collections.Generic.HashSet[string]]::new($allowed, [StringComparer]::OrdinalIgnoreCase)
         foreach ($dependency in $listed) {
