@@ -124,7 +124,8 @@ references `NCode.Registration`. `NCode.Registration` doesn't depend on it, and 
 - A smell that a record or a guide names and no rule here reports gets a rule only through a record that amends this
   one.
 - `Directory.Build.props` gives every packable project `NCode.Registration`'s package validation baseline; the
-  analyzer's project sets none until nuget.org lists a version of it.
+  analyzer's project overrides `PackageValidationBaselineVersion` to empty, so package validation compares its pack with
+  no published package, until nuget.org lists a version of it.
 - Smell: a rule that reports in a project that doesn't reference `NCode.Registration`, or one ID for two rules.
 
 ## References

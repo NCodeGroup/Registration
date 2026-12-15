@@ -80,7 +80,8 @@ strict binding rejects, references no test framework, and adds no member to `NCo
 - `GetRejectedKeys()` reads the lines every 1.x release keeps; a major release that changes them changes the reader
   in the same release.
 - `Directory.Build.props` gives every packable project `NCode.Registration`'s package validation baseline; the
-  testing package's project sets none until nuget.org lists a version of it.
+  testing package's project overrides `PackageValidationBaselineVersion` to empty, so package validation compares its
+  pack with no published package, until nuget.org lists a version of it.
 - Smell: a member that names a test framework's type, or a member `NCode.Registration` or the dependency injection and
   options packages already give a test.
 
