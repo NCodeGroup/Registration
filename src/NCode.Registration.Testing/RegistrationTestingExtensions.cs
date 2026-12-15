@@ -97,6 +97,12 @@ public static partial class RegistrationTestingExtensions
         }
     }
 
+    /// <summary>
+    /// Reads the messages to search for rejected keys: the exception's own message, or the message of each exception
+    /// an <see cref="AggregateException"/> holds once it is flattened, in their order.
+    /// </summary>
+    /// <param name="exception">The exception whose messages are read.</param>
+    /// <returns>The messages, in the order the exceptions hold them.</returns>
     private static IEnumerable<string> ReadMessages(Exception exception)
     {
         if (exception is not AggregateException aggregateException)
@@ -108,6 +114,12 @@ public static partial class RegistrationTestingExtensions
         return flattened.InnerExceptions.Select(innerException => innerException.Message);
     }
 
+    /// <summary>
+    /// Reads a <see cref="RejectedKey"/> from each line of a message that lists one, in the message's order, and skips
+    /// every other line.
+    /// </summary>
+    /// <param name="message">The message to read, whose lines may end with any line break.</param>
+    /// <returns>The rejected keys, one for each line that lists one, or none when no line does.</returns>
     private static IEnumerable<RejectedKey> ReadRejectedKeys(string message)
     {
         var normalized = message.ReplaceLineEndings("\n");
@@ -127,6 +139,11 @@ public static partial class RegistrationTestingExtensions
         }
     }
 
+    /// <summary>
+    /// Gets the regular expression that matches a line that lists a rejected key, capturing the key's path in the group
+    /// <c>path</c> and, when the line gives one, its reason in the group <c>reason</c>.
+    /// </summary>
+    /// <returns>The regular expression.</returns>
     // The lines strict binding writes for each key it rejects, which every 1.x release keeps (ADR-1013, ADR-1027): the
     // path is the shortest quoted text that the rest of the line can follow, so a path that holds a quote reads whole.
     [GeneratedRegex(@"^- '(?<path>.*?)'(?:: (?<reason>.+))?\z", RegexOptions.CultureInvariant)]
