@@ -53,4 +53,20 @@ internal static class DiagnosticDescriptors
         description: "A Configure delegate that calls BindStrictly fails on an unknown key only when something first reads the options, after the host has started. AddStrictOptions binds the section strictly and calls ValidateOnStart, so the host fails as it starts.",
         helpLinkUri: HelpLinkBase + "ncr0002"
     );
+
+    /// <summary>
+    /// Describes NCR0010, a warning on an <c>UnconditionalSuppressMessage</c> for <c>IL2026</c> or <c>IL3050</c> on a
+    /// member that calls <c>BindStrictly</c> or <c>AddStrictOptions</c>, which hides that trimming can remove members
+    /// of the bound type, with a help link to the advice to keep the warning.
+    /// </summary>
+    public static readonly DiagnosticDescriptor SuppressedStrictBindingWarning = new(
+        id: "NCR0010",
+        title: "Keep the trimming warning of BindStrictly and AddStrictOptions",
+        messageFormat: "This suppression hides that trimming can remove members of the bound type: keep the warning",
+        category: "Usage",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "BindStrictly and AddStrictOptions require unreferenced and dynamic code, since they read the bound type's members through reflection. An UnconditionalSuppressMessage for IL2026 or IL3050 on a member that calls them hides that trimming or native AOT can remove those members.",
+        helpLinkUri: HelpLinkBase + "ncr0010"
+    );
 }
