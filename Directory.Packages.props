@@ -21,7 +21,7 @@
   <!-- The compiler API NCode.Registration.Analyzers builds against. An analyzer loads only in a compiler at least as new
        as the Microsoft.CodeAnalysis it references, so this is the compiler of the first SDK and Visual Studio releases
        that build for NCode.Registration's target framework, no newer than the SDK global.json selects, and
-       .github/dependabot.yml offers no update of it (ADR-1026). -->
+       .github/dependabot.yml offers no update of it (ADR-1026); it moves with the target framework, as #113 tracks. -->
   <ItemGroup>
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
   </ItemGroup>
