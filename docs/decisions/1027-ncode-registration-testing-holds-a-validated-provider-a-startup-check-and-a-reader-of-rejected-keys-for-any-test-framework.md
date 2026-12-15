@@ -57,7 +57,7 @@ strict binding rejects, references no test framework, and adds no member to `NCo
      ([ADR-1002](1002-the-package-is-published-by-publish-yml-through-nuget-org-trusted-publishing.md)) ships it beside
      `NCode.Registration`, at the same version;
    - tracks its public API in its own `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt`, and keeps it compatible
-     from the first release that ships it, as [docs/api-compatibility.md](../api-compatibility.md) says.
+     in every release that ships it, as [docs/api-compatibility.md](../api-compatibility.md) says.
 5. [#89](https://github.com/NCodeGroup/Registration/issues/89) builds the package, and the guide shows its members, each
    sample a compiled test
    ([ADR-1007](1007-every-csharp-sample-in-the-readmes-and-on-the-site-is-a-compiled-test.md)).

@@ -77,9 +77,9 @@ references `NCode.Registration`. `NCode.Registration` doesn't depend on it, and 
      misspelled section name, a key that holds both a value and child keys, a search of a log for a value, a
      constructor with a side effect that the binder calls, or a value a setter's own exception quotes: no call or
      declaration shows what the data holds or what the code does.
-   - A smell that a test run or the compiler already reports: `new ServiceBuilder<TMarker>(services)` after the test
-     registered the library throws `InvalidOperationException`, and the default `NewBuilder` called through a
-     wrapper's own type doesn't compile.
+   - A smell that depends on the order of a test's calls, or that the compiler reports: whether
+     `new ServiceBuilder<TMarker>(services)` follows a registration of the library shows in no single call, and the
+     default `NewBuilder` called through a wrapper's own type doesn't compile.
    - A smell of this repository, such as a fifth package dependency
      ([ADR-1010](1010-the-package-references-microsoft-extensions-options-and-holds-the-options-registration-helpers.md)):
      the repository's own checks find them.
@@ -121,7 +121,8 @@ references `NCode.Registration`. `NCode.Registration` doesn't depend on it, and 
   `NCode.Registration` it references, and sees the ten smells as warnings while it builds.
 - A rule a minor release adds can fail the build of a project that treats warnings as errors when it takes that
   release of the analyzer; the release's notes name each rule it adds.
-- A smell a record or a guide adds later gets a rule only through a record that amends this one.
+- A smell that a record or a guide names and no rule here reports gets a rule only through a record that amends this
+  one.
 - `Directory.Build.props` gives every packable project `NCode.Registration`'s package validation baseline; the
   analyzer's project sets none until nuget.org lists a version of it.
 - Smell: a rule that reports in a project that doesn't reference `NCode.Registration`, or one ID for two rules.
