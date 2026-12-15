@@ -17,11 +17,6 @@ namespace NCode.Registration.Analyzers;
 internal sealed class TryAddEnumerableServiceTypeAnalyzer : DiagnosticAnalyzer
 {
     /// <summary>
-    /// The metadata name of the type that must declare the invoked method, which a compilation must resolve.
-    /// </summary>
-    private const string RegistrationTypeName = "NCode.Registration.ServiceCollectionExtensions";
-
-    /// <summary>
     /// The names of the <c>TryAddEnumerable…</c> methods of two type arguments, one of which the invoked method has.
     /// </summary>
     private static ImmutableHashSet<string> MethodNames { get; } =
@@ -53,7 +48,9 @@ internal sealed class TryAddEnumerableServiceTypeAnalyzer : DiagnosticAnalyzer
     /// </summary>
     private static void OnCompilationStart(CompilationStartAnalysisContext context)
     {
-        var registrationType = context.Compilation.GetTypeByMetadataName(RegistrationTypeName);
+        var registrationType = context.Compilation.GetTypeByMetadataName(
+            RegistrationTypeNames.ServiceCollectionExtensions
+        );
         if (registrationType is null)
             return;
 

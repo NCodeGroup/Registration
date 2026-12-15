@@ -38,12 +38,6 @@ internal sealed class DescriptorFactoryFinder(
     private const string DescriptorTypeName =
         "Microsoft.Extensions.DependencyInjection.ServiceDescriptor";
 
-    /// <summary>
-    /// The metadata name of the NCode.Registration type that declares the calls the rules suggest, which a compilation
-    /// must resolve to get a finder.
-    /// </summary>
-    private const string RegistrationTypeName = "NCode.Registration.ServiceCollectionExtensions";
-
     private INamedTypeSymbol? DescriptorExtensionsType { get; } = descriptorExtensionsType;
 
     private INamedTypeSymbol? DescriptorType { get; } = descriptorType;
@@ -57,7 +51,10 @@ internal sealed class DescriptorFactoryFinder(
     /// </returns>
     public static DescriptorFactoryFinder? Create(Compilation compilation)
     {
-        if (compilation.GetTypeByMetadataName(RegistrationTypeName) is null)
+        var registrationType = compilation.GetTypeByMetadataName(
+            RegistrationTypeNames.ServiceCollectionExtensions
+        );
+        if (registrationType is null)
             return null;
 
         var descriptorExtensionsType = compilation.GetTypeByMetadataName(
