@@ -6,6 +6,35 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-15
+
+### Added
+
+- `NCode.Registration.Analyzers` reports four more smells of a library's registration as warnings, each with a help link to its section of the site's [Analyzers](https://registration.ncode.io/reference/analyzers/) page: NCR0006, `IsRegistered<TMarker>()` or `GetBuilder<TMarker>()` in a method that returns an `IServiceBuilder<T>`, which should extend `IServiceBuilder<TMarker>`; NCR0007, `NewBuilder<TMarker>()` on a builder whose own marker is `TMarker`, which throws; NCR0008, `AddRegistrationMarker<TMarker>()` in a constructor or member initializer of a class derived from `ServiceBuilder<TMarker>`, which throws; and NCR0009, a parameter whose type implements `IRegistrationMarker<T>`, which should take `IServiceBuilder<T>`. A project that treats warnings as errors fails its build on each until it fixes the code or lowers the rule in `.editorconfig`. ([#96](https://github.com/NCodeGroup/Registration/issues/96), [ADR-1026](docs/decisions/1026-ncode-registration-analyzers-reports-the-registration-smells-a-compiler-can-see-and-ships-with-each-release.md))
+
+### Changed
+
+- Package validation compares each package with the published 1.3.0 package.
+- `AnalyzerReleases.Shipped.md` lists each rule of `NCode.Registration.Analyzers` under the release that shipped it, NCR0001 under 1.2.0, NCR0002 and NCR0010 under 1.3.0, and NCR0003 to NCR0005 under 1.4.0, and the change that releases a version moves the rules `AnalyzerReleases.Unshipped.md` lists under that version with `./build/Update-AnalyzerReleases.ps1 -Release <version>`, so a change to a shipped rule's category or severity is tracked against the release that makes it. The gate fails on a rule a release tag shipped that `AnalyzerReleases.Unshipped.md` still lists, or one listed under a release whose tag didn't ship it. ([#111](https://github.com/NCodeGroup/Registration/issues/111), [ADR-1030](docs/decisions/1030-each-analyzer-rule-is-listed-under-the-release-that-shipped-it-and-the-gate-checks-it-against-the-tag.md))
+
+## [1.4.0] - 2026-12-15
+
+### Added
+
+- `NCode.Registration.Analyzers` reports three more registration smells as warnings, each with a help link to its section of the site's [Analyzers](https://registration.ncode.io/reference/analyzers/) page: NCR0003, `TryAddEnumerable` of a descriptor that `ServiceDescriptor.Singleton`, `Scoped`, `Transient` or a keyed form makes from two type arguments, where `TryAddEnumerableSingleton<TService, TImplementation>()` or the call of its lifetime and key does the same; NCR0004, `TryAddEnumerable` of a descriptor that `ServiceDescriptor.Singleton<TService>` makes from an instance, which drops another instance of the same type, where `TryAddEnumerableInstance<TService>(instance)` keeps each; and NCR0005, a `TryAddEnumerable…<TService, TImplementation>` call whose two type arguments are one type, which throws `ArgumentException`. A project that treats warnings as errors fails on each until it writes what the rule suggests or lowers the rule in `.editorconfig`. ([#95](https://github.com/NCodeGroup/Registration/issues/95), [ADR-1026](docs/decisions/1026-ncode-registration-analyzers-reports-the-registration-smells-a-compiler-can-see-and-ships-with-each-release.md), [ADR-1009](docs/decisions/1009-one-more-implementation-of-a-service-is-registered-in-one-call-for-each-lifetime-and-key.md))
+
+## [1.3.0] - 2026-12-15
+
+### Added
+
+- `NCode.Registration.Analyzers` reports two more smells as warnings, in a C# project that references `NCode.Registration`: NCR0002, a call to `OptionsBuilder<TOptions>.Configure` with a delegate that calls `BindStrictly`, whose help link advises `AddStrictOptions<TOptions>(section)`, which also calls `ValidateOnStart()`; and NCR0010, an `UnconditionalSuppressMessage` for `IL2026` or `IL3050` on a member that calls `BindStrictly` or `AddStrictOptions`, whose help link advises keeping the warning. A project that treats warnings as errors fails its build on either until it fixes the code or lowers the rule in `.editorconfig`. ([#94](https://github.com/NCodeGroup/Registration/issues/94), [ADR-1026](docs/decisions/1026-ncode-registration-analyzers-reports-the-registration-smells-a-compiler-can-see-and-ships-with-each-release.md), [ADR-1010](docs/decisions/1010-the-package-references-microsoft-extensions-options-and-holds-the-options-registration-helpers.md), [ADR-1014](docs/decisions/1014-the-package-is-aot-compatible-and-only-its-strict-binding-members-require-unreferenced-and-dynamic-code.md))
+
+### Changed
+
+- Package validation compares each package with the published 1.2.0 package.
+- `AGENTS.md`'s convention for an analyzer rule says how a rule's test proves that it reports nothing in generated code, and that a new test project gets its first C# file in the change that creates it. ([#114](https://github.com/NCodeGroup/Registration/issues/114))
+- The workflow commands, skills, scripts and the template's decision records come from project-template v0.211.0, and `CONTRIBUTING.md` names the README layout check that `./build/dod.ps1` runs. ([#100](https://github.com/NCodeGroup/Registration/issues/100))
+
 ## [1.2.0] - 2026-12-15
 
 ### Added
@@ -67,7 +96,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - No exception that `BindStrictly` or `ThrowOnUnknownChildren` throws holds a configuration value, in its message or in an inner exception, so each is safe to log whole, `ToString()` included, as a host's log of a failed start and the Error log of a reload that doesn't bind write it; an exception that the caller's own code throws, such as a setter or a constructor, propagates as the binder raises it. ([#56](https://github.com/NCodeGroup/Registration/issues/56), [ADR-1017](docs/decisions/1017-no-exception-that-strict-binding-throws-holds-a-configuration-value-so-each-is-safe-to-log-whole.md))
 
-[unreleased]: https://github.com/NCodeGroup/Registration/compare/v1.2.0...HEAD
+[unreleased]: https://github.com/NCodeGroup/Registration/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/NCodeGroup/Registration/compare/v1.4.0...v1.5.0
+[1.4.0]: https://github.com/NCodeGroup/Registration/compare/v1.3.0...v1.4.0
+[1.3.0]: https://github.com/NCodeGroup/Registration/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/NCodeGroup/Registration/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/NCodeGroup/Registration/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/NCodeGroup/Registration/releases/tag/v1.0.0
