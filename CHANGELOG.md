@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-18
+
+### Changed
+
+- Package validation compares each package with the published 1.5.0 package.
+- Package validation compares `NCode.Registration.Analyzers` with its own last published package, as it does `NCode.Registration` and `NCode.Registration.Testing`. ([#112](https://github.com/NCodeGroup/Registration/issues/112))
+- The offline tests of the gate's checks keep their fixture git repositories away from the repository that runs the gate, whatever `GIT_DIR` a git hook sets and wherever the temp folder lies, through one shared module, `build/GitIsolation.psm1`, which an offline test checks with `GIT_DIR` pointed at another repository and the temp folder inside it. `AGENTS.md` says how an offline test isolates its fixtures, that it never expects the wording of a tool's message, and that the checklist's rule against nested calls covers each line a change adds or edits in a `.cs` file, and no script. ([#126](https://github.com/NCodeGroup/Registration/issues/126), [#127](https://github.com/NCodeGroup/Registration/issues/127), [#128](https://github.com/NCodeGroup/Registration/issues/128))
+- `AGENTS.md` says what an analyzer rule's tests cover, that `OperationAnalysisContext.ContainingSymbol` is the member that holds a call in a lambda or a local function, which C# features the analyzers' netstandard2.0 target can't compile, how a call into a C# 14 extension block names its containing type, that a site page may include another page's sample by its key, and that a script or an agent never defines a function named like a built-in PowerShell alias and starts each command in the folder it works in. `docs/api-compatibility.md` points to `AnalyzerReleases.Shipped.md` for the release that shipped each analyzer rule instead of copying the list, and says when package validation skips a repeat pack and how to force it. ([#134](https://github.com/NCodeGroup/Registration/issues/134))
+- The workflow commands, skills, scripts and the template's decision records come from project-template v0.212.0, and `AGENTS.md` names the exception for a pull request whose plan fixes the failed runs.
+- The workflow commands, skills, scripts and the template's decision records come from project-template v0.213.1, CI checks a library's README layout through the gate alone, and each package's release notes link the `changelog.d` entries that no release section holds yet.
+
 ## [1.5.0] - 2026-12-15
 
 ### Added
@@ -96,7 +107,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - No exception that `BindStrictly` or `ThrowOnUnknownChildren` throws holds a configuration value, in its message or in an inner exception, so each is safe to log whole, `ToString()` included, as a host's log of a failed start and the Error log of a reload that doesn't bind write it; an exception that the caller's own code throws, such as a setter or a constructor, propagates as the binder raises it. ([#56](https://github.com/NCodeGroup/Registration/issues/56), [ADR-1017](docs/decisions/1017-no-exception-that-strict-binding-throws-holds-a-configuration-value-so-each-is-safe-to-log-whole.md))
 
-[unreleased]: https://github.com/NCodeGroup/Registration/compare/v1.5.0...HEAD
+[unreleased]: https://github.com/NCodeGroup/Registration/compare/v1.5.1...HEAD
+[1.5.1]: https://github.com/NCodeGroup/Registration/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/NCodeGroup/Registration/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/NCodeGroup/Registration/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/NCodeGroup/Registration/compare/v1.2.0...v1.3.0
