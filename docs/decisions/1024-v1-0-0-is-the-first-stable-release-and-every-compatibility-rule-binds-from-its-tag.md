@@ -96,7 +96,7 @@ binds.**
 
 ## Consequences
 
-- From the merge of v1.0.0, `.template/Get-PlanState.ps1` prints `pre-release: no`, each plan's entry file records
+- From the merge of v1.0.0, `.template/Get-PlanState.ps1` prints `in-pre-release: no`, each plan's entry file records
   its changes under Keep a Changelog's groups, and a plan that would break the API asks which version takes it.
 - A removal waits for 2.0.0, after a 1.x release that marks it `[Obsolete]`.
 - Once v1.0.0 is merged, `.template/Test-Readme.ps1` expects the `## Project` block of `README.md` to describe
