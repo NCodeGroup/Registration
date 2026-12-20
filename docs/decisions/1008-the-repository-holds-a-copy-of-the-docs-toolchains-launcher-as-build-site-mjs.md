@@ -42,6 +42,6 @@ through Git. It imports only Node.js's built-in modules and runs `node`, never a
 
 ## References
 
-- [ADR-1003](1003-the-documentation-site-is-narrative-guides-built-by-ncodegroup-docs-and-served-at-registration-ncode-io.md).
+- [ADR-1003](1003-the-documentation-site-is-narrative-guides-built-by-ncodegroup-docs-and-served-at-registration-ncode-io.md): The documentation site is narrative guides built by NCodeGroup/docs and served at registration.ncode.io.
 - [NCodeGroup/docs README](https://github.com/NCodeGroup/docs/blob/v0.23.0/README.md#local-preview), v0.23.0.
 - [#19](https://github.com/NCodeGroup/Registration/issues/19).

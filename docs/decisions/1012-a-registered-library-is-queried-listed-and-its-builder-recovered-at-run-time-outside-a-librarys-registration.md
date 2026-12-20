@@ -38,8 +38,8 @@ hosts and diagnostics; a library's registration still takes its prerequisite's b
    registration for each marker.
 5. ADR-1004 holds: a library's `Add…()` takes its prerequisite's builder, and never calls `GetBuilder` or
    `IsRegistered` for it.
-6. [ADR-1006](1006-the-package-holds-only-the-builder-and-strict-binding-and-each-librarys-marker-stays-in-that-librarys-package.md)
-   decision 1 holds with seven types: `ServiceProviderExtensions` joins its six.
+6. [ADR-1006](1006-the-package-holds-only-the-builder-and-strict-binding-and-each-librarys-marker-stays-in-that-librarys-package.md) decision 1 holds with seven types:
+   `ServiceProviderExtensions` joins its six.
 
 ## Options considered
 

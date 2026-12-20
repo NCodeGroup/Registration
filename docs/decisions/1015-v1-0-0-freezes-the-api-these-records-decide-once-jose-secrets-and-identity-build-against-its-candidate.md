@@ -74,7 +74,7 @@ against its release candidate.**
 ## References
 
 - `src/NCode.Registration/PublicAPI.Shipped.txt`, `version.json`, `AGENTS.md`.
-- [ADR-1000](1000-the-packages-versions-start-at-0-1-0-and-stay-below-1-0-0-until-a-stable-release.md).
+- [ADR-1000](1000-the-packages-versions-start-at-0-1-0-and-stay-below-1-0-0-until-a-stable-release.md): The package's versions start at 0.1.0 and stay below 1.0.0 until a stable release.
 - [Project-template ADR-0015](project-template/0015-a-pre-release-project-describes-the-product-as-it-is.md),
   [project-template ADR-0075](project-template/0075-a-releases-version-carries-no-prerelease-label.md),
   [project-template ADR-0131](project-template/0131-public-api-is-tracked-and-evolves-compatibly.md),

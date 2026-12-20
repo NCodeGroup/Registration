@@ -63,6 +63,6 @@ keyed form, and a bulk form of `TryAddEnumerableInstance`, so one more implement
 ## References
 
 - `src/NCode.Registration/ServiceCollectionExtensions.cs`.
-- [ADR-1006](1006-the-package-holds-only-the-builder-and-strict-binding-and-each-librarys-marker-stays-in-that-librarys-package.md).
+- [ADR-1006](1006-the-package-holds-only-the-builder-and-strict-binding-and-each-librarys-marker-stays-in-that-librarys-package.md): The package holds only the builder and strict binding, and each library's marker stays in that library's package.
 - [#36](https://github.com/NCodeGroup/Registration/issues/36),
   [#38](https://github.com/NCodeGroup/Registration/issues/38).
