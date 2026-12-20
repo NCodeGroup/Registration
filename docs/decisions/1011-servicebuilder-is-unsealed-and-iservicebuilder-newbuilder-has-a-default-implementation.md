@@ -50,6 +50,6 @@ them.**
 ## References
 
 - `src/NCode.Registration/ServiceBuilder.cs`, `src/NCode.Registration/IServiceBuilder.cs`.
-- [ADR-1004](1004-every-library-registration-returns-a-marker-builder-so-a-missing-prerequisite-fails-to-compile.md).
+- [ADR-1004](1004-every-library-registration-returns-a-marker-builder-so-a-missing-prerequisite-fails-to-compile.md): Every library registration returns a marker builder, so a missing prerequisite fails to compile.
 - [#36](https://github.com/NCodeGroup/Registration/issues/36),
   [#41](https://github.com/NCodeGroup/Registration/issues/41).
