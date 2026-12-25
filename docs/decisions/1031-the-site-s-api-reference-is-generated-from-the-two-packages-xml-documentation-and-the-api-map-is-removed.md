@@ -11,9 +11,9 @@
 [ADR-1003](1003-the-documentation-site-is-narrative-guides-built-by-ncodegroup-docs-and-served-at-registration-ncode-io.md)
 chose a hand-written API map at `/reference/api-map/`, held to the `PublicAPI` files by `build/Assert-ApiMap.ps1`
 ([ADR-1007](1007-every-csharp-sample-in-the-readmes-and-on-the-site-is-a-compiled-test.md),
-[ADR-1029](1029-the-api-map-lists-every-public-api-line-of-ncode-registration-and-ncode-registration-testing.md)),
-because the toolchain had no generated reference. NCodeGroup/docs now generates an API reference from the projects
-`apiReference` names and their XML documentation, and its ADR-1044 removes the hand-written map.
+[ADR-1029](1029-the-api-map-lists-every-public-api-line-of-ncode-registration-and-ncode-registration-testing.md)).
+NCodeGroup/docs generates an API reference from the projects `apiReference` names and their XML documentation, and its
+ADR-1044 removes the hand-written map, which the generated reference duplicates.
 
 ## Decision
 

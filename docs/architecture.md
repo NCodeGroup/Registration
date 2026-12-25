@@ -74,8 +74,8 @@ API reference is generated from the XML documentation of `NCode.Registration` an
 ## Build and Release
 
 CI runs the project's commands on every pull request (`.github/workflows/ci.yml`). Its gate, `build/gate.ps1`, checks
-the samples' keys, that the READMEs' samples match their tests, that each
-analyzer rule a release tag shipped is listed under that release
+the samples' keys, that the READMEs' samples match their tests, that each analyzer rule a release tag shipped is
+listed under that release
 ([ADR-1030](decisions/1030-each-analyzer-rule-is-listed-under-the-release-that-shipped-it-and-the-gate-checks-it-against-the-tag.md)),
 publishes `tests/NCode.Registration.TrimmedApp` trimmed and runs it, then runs the Definition of Done,
 `build/dod.ps1`, and last checks that each package lists exactly the dependencies `build/PackageDependencies.json`

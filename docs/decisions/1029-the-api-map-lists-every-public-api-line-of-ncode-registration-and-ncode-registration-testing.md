@@ -32,8 +32,7 @@ of the API map or in more than one.**
    `NCode.Registration.Testing`, so no line of one package stands for a line of the other.
 3. Each package's `PublicAPI.Unshipped.txt` exists and its `PublicAPI.Shipped.txt` holds a line, so a misread file
    fails the check, as it does for `NCode.Registration`'s.
-4. `build/Test-AssertApiMap.ps1` tests every rule offline, with fixture folders
-   that hold both packages' files, and `build/gate.ps1` runs it before the check, in `-Fast` too. A package added to
+4. `build/Test-AssertApiMap.ps1` tests every rule offline, with fixture folders that hold both packages' files, and `build/gate.ps1` runs it before the check, in `-Fast` too. A package added to
    the repository whose public API the map lists is added to the script's list and to the fixtures in the same
    change.
 5. Every other part of ADR-1007 holds, decision 5's other checks included.
@@ -61,7 +60,5 @@ of the API map or in more than one.**
   the API map.
 - [ADR-1027](1027-ncode-registration-testing-holds-a-validated-provider-a-startup-check-and-a-reader-of-rejected-keys-for-any-test-framework.md):
   the testing package.
-- `build/Assert-ApiMap.ps1`,
-  `build/Test-AssertApiMap.ps1`,
-  `docs/site/_components/data/api-map.json`.
+- `build/Assert-ApiMap.ps1`, `build/Test-AssertApiMap.ps1`, `docs/site/_components/data/api-map.json`.
 - [#89](https://github.com/NCodeGroup/Registration/issues/89): the issue that builds the testing package.
