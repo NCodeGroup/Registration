@@ -9,6 +9,7 @@ namespace NCode.Registration;
 /// <summary>
 /// Provides various extension methods for <see cref="IServiceProvider"/>.
 /// </summary>
+/// <seealso href="/guides/require-another-library/"/>
 [PublicAPI]
 public static class ServiceProviderExtensions
 {
