@@ -68,13 +68,13 @@ The site at <https://registration.ncode.io/> is built from `docs/site/` by NCode
 [ADR-1008](decisions/1008-the-repository-holds-a-copy-of-the-docs-toolchains-launcher-as-build-site-mjs.md)). Every C#
 sample in the READMEs and on the site is a compiled, passing test
 ([ADR-1007](decisions/1007-every-csharp-sample-in-the-readmes-and-on-the-site-is-a-compiled-test.md)), and the site's
-API map lists every line of the `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt` of `NCode.Registration` and
-of `NCode.Registration.Testing` in one entry.
+API reference is generated from the XML documentation of `NCode.Registration` and `NCode.Registration.Testing`
+([ADR-1031](decisions/1031-the-site-s-api-reference-is-generated-from-the-two-packages-xml-documentation-and-the-api-map-is-removed.md)).
 
 ## Build and Release
 
 CI runs the project's commands on every pull request (`.github/workflows/ci.yml`). Its gate, `build/gate.ps1`, checks
-the samples' keys, that the READMEs' samples match their tests, that the API map covers the public API and that each
+the samples' keys, that the READMEs' samples match their tests, that each
 analyzer rule a release tag shipped is listed under that release
 ([ADR-1030](decisions/1030-each-analyzer-rule-is-listed-under-the-release-that-shipped-it-and-the-gate-checks-it-against-the-tag.md)),
 publishes `tests/NCode.Registration.TrimmedApp` trimmed and runs it, then runs the Definition of Done,

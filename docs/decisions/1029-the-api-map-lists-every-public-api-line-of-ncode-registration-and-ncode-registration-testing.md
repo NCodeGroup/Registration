@@ -1,6 +1,6 @@
 # 1029. The API map lists every public API line of NCode.Registration and NCode.Registration.Testing
 
-- **Status:** Accepted
+- **Status:** Superseded by 1031
 - **Date:** 2026-12-14
 - **Deciders:** NCode Group
 - **Amends:** 1007
