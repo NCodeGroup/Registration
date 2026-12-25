@@ -14,6 +14,7 @@ namespace NCode.Registration;
 /// ignored. A misspelled or misplaced key otherwise looks exactly like an absent one: the host starts on its defaults
 /// and the operator has no signal that their setting never took effect.
 /// </summary>
+/// <seealso href="/guides/bind-configuration-strictly/"/>
 // See ADR-1005, ADR-1013, ADR-1016, ADR-1017, ADR-1018, ADR-1020, ADR-1021, ADR-1022 and ADR-1023.
 [PublicAPI]
 public static class StrictConfigurationBindingExtensions

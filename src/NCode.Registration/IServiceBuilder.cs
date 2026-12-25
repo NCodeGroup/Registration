@@ -9,6 +9,7 @@ namespace NCode.Registration;
 /// <summary>
 /// Provides the ability to configure services using the builder pattern.
 /// </summary>
+/// <seealso href="/guides/write-a-library-registration/"/>
 [PublicAPI]
 public interface IServiceBuilder
 {
@@ -42,6 +43,7 @@ public interface IServiceBuilder
 /// Provides the ability to configure services using the builder pattern with a type discriminator.
 /// </summary>
 /// <typeparam name="TMarker">The type that discriminates the service builder.</typeparam>
+/// <seealso href="/guides/require-another-library/"/>
 [PublicAPI]
 public interface IServiceBuilder<TMarker> : IServiceBuilder
     where TMarker : IRegistrationMarker<TMarker>, new()

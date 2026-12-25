@@ -1,6 +1,6 @@
 # 1003. The documentation site is narrative guides built by NCodeGroup/docs and served at registration.ncode.io
 
-- **Status:** Accepted (amended by 1008)
+- **Status:** Accepted (amended by 1008 and 1031)
 - **Date:** 2026-12-05
 - **Deciders:** NCode Group
 

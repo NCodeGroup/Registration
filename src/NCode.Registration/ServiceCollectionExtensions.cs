@@ -17,6 +17,7 @@ namespace NCode.Registration;
 /// <summary>
 /// Provides various extension methods for <see cref="IServiceCollection"/>.
 /// </summary>
+/// <seealso href="/guides/write-a-library-registration/"/>
 [PublicAPI]
 public static class ServiceCollectionExtensions
 {

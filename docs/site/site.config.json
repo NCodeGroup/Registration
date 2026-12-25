@@ -12,6 +12,12 @@
   "site": {
     "url": "https://registration.ncode.io"
   },
+  "apiReference": {
+    "projects": [
+      "src/NCode.Registration/NCode.Registration.csproj",
+      "src/NCode.Registration.Testing/NCode.Registration.Testing.csproj"
+    ]
+  },
   "sidebar": [
     {
       "label": "Start",
@@ -27,7 +33,7 @@
         { "slug": "guides/test-a-library-registration", "label": "Test a registration" }
       ]
     },
-    { "label": "Reference", "items": ["reference/api-map", "reference/analyzers"] }
+    { "label": "Reference", "items": ["reference/analyzers"] }
   ],
   "social": [
     { "label": "GitHub", "href": "https://github.com/NCodeGroup/Registration" },
