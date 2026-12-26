@@ -10,6 +10,7 @@ namespace NCode.Registration;
 /// <see cref="IServiceBuilder{TMarker}"/> uses to identify a registered library at compile time.
 /// </summary>
 /// <typeparam name="TMarker">The self-referencing marker type.</typeparam>
+/// <seealso href="/guides/write-a-library-registration/"/>
 [PublicAPI]
 public interface IRegistrationMarker<TMarker>
     where TMarker : IRegistrationMarker<TMarker>, new()

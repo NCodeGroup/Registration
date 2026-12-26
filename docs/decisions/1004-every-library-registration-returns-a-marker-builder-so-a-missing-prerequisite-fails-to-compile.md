@@ -51,5 +51,5 @@ fails to compile.**
 - [NCodeGroup/identity ADR-1069](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1069-di-registration-proves-every-prerequisite-at-compile-time-through-marker-builders.md).
 - [`src/NCode.Identity.Registration`](https://github.com/NCodeGroup/identity/tree/v0.7.4/src/NCode.Identity.Registration)
   (`IRegistrationMarker.cs`, `ServiceBuilder.cs`, `ServiceCollectionExtensions.cs`).
-- [ADR-1006](1006-the-package-holds-only-the-builder-and-strict-binding-and-each-librarys-marker-stays-in-that-librarys-package.md).
+- [ADR-1006](1006-the-package-holds-only-the-builder-and-strict-binding-and-each-librarys-marker-stays-in-that-librarys-package.md): The package holds only the builder and strict binding, and each library's marker stays in that library's package.
 - [#4](https://github.com/NCodeGroup/Registration/issues/4).

@@ -12,6 +12,7 @@ namespace NCode.Registration.Testing;
 /// every registration as it builds, a check of the options as a host starts, and a reader of the configuration keys
 /// that strict binding rejects.
 /// </summary>
+/// <seealso href="/guides/test-a-library-registration/"/>
 // One class holds every receiver, as ADR-1027 names it. CA1708 reports the extension blocks of one class, at the
 // class's name, as names that differ only by case, though no caller names a block.
 #pragma warning disable CA1708

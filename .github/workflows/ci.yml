@@ -53,7 +53,7 @@ jobs:
         run: ./build/Test-DotnetSupport.ps1
       - name: Check the decision index
         run: ./.template/Test-AdrIndex.ps1
-      # The project's gate checks the sample keys, the READMEs' samples, the API map and that each analyzer rule is
+      # The project's gate checks the sample keys, the READMEs' samples and that each analyzer rule is
       # listed under the release that shipped it, publishes the trimmed app and runs it, then runs the Definition of
       # Done, which builds, tests, checks a library's README layout (ADR-0055, ADR-0061) and, for a library, packs,
       # then checks each package's dependencies against build/PackageDependencies.json, as build/gate.ps1 and

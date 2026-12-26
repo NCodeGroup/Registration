@@ -11,4 +11,5 @@ namespace NCode.Registration.Testing;
 /// Why the key was rejected, or <see langword="null"/> when its line gives no reason, as a line of
 /// <c>ThrowOnUnknownChildren</c> does.
 /// </param>
+/// <seealso href="/guides/test-a-library-registration/"/>
 public sealed record RejectedKey(string Path, string? Reason);

@@ -6,8 +6,7 @@
 .SYNOPSIS
     The project's gate: the sample key check (build/Assert-SampleKeys.ps1, tested offline by
     build/Test-AssertSampleKeys.ps1), the README samples check (build/Assert-Markdown.ps1, tested offline by
-    build/Test-AssertMarkdown.ps1), the API map check (build/Assert-ApiMap.ps1, tested offline by
-    build/Test-AssertApiMap.ps1), the analyzer release check (build/Update-AnalyzerReleases.ps1 -Check, tested
+    build/Test-AssertMarkdown.ps1), the analyzer release check (build/Update-AnalyzerReleases.ps1 -Check, tested
     offline by build/Test-UpdateAnalyzerReleases.ps1) and the trimming proof (build/Invoke-TrimmingProof.ps1, tested
     offline by build/Test-InvokeTrimmingProof.ps1; the proof itself runs only without -Fast), then the Definition of
     Done, build/dod.ps1, whose Format stage runs the CSharpier check, then the package dependency check
@@ -39,14 +38,6 @@ try {
     ./build/Test-AssertMarkdown.ps1
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
     ./build/Assert-Markdown.ps1
-    if ($LASTEXITCODE) { exit $LASTEXITCODE }
-    # The API map check's rules are tested offline first, so a rule broken in build/Assert-ApiMap.ps1 fails here
-    # instead of passing every map.
-    ./build/Test-AssertApiMap.ps1
-    if ($LASTEXITCODE) { exit $LASTEXITCODE }
-    # The API map on /reference/api-map/ lists every line of the PublicAPI.Shipped.txt and PublicAPI.Unshipped.txt of
-    # src/NCode.Registration and src/NCode.Registration.Testing once.
-    ./build/Assert-ApiMap.ps1
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
     # The trimming proof's exits are tested offline first, with a fake publish and app, in the -Fast gate too, so an
     # exit broken in build/Invoke-TrimmingProof.ps1 fails here instead of passing every app.

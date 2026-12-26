@@ -102,7 +102,7 @@ function Invoke-Case {
             }
         }
 
-        # A child pwsh, as build/Test-AssertApiMap.ps1 runs its check: the check's exit, a throw and its preferences
+        # A child pwsh, as build/Test-AssertMarkdown.ps1 runs its check: the check's exit, a throw and its preferences
         # stay out of this session, and its exit code is the process's.
         $printed = @(pwsh -NoProfile -NonInteractive -File $script -Root $root 2>&1 | ForEach-Object { "$_" })
 

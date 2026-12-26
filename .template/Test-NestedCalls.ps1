@@ -11,9 +11,12 @@
     new expression and base or this constructor call, it names each call and each new expression an argument holds,
     also inside an operand, an interpolation hole, a collection or an assertion's argument, and looks no further into
     what it named: a call nested there is named under the call that holds it. A lambda or anonymous method passed as
-    an argument is left alone, and so is nameof(...), which the compiler evaluates.
-    Each site prints as "<path>:<line>:<column>: <the nested expression> in an argument of <the outer call>", the path
-    relative to -Root.
+    an argument is left alone, with every call nested in its body, and so is nameof(...), which the compiler
+    evaluates. Array creation, such as new byte[length] or new[] { 1, 2 }, isn't a call either, but a call in its
+    length or its elements is named.
+    Each site prints on one line, as "<path>:<line>:<column>: <the nested expression> in an argument of <the outer
+    call>", the path relative to -Root, each run of white space in either expression, such as the line breaks of a
+    receiver chain, written as one space.
     Without -Base it reads each *.cs file under each -Path entry, a file or a folder, outside bin and obj folders.
     With -Base it reads only the *.cs files that differ from that commit, as git diff <Base> shows them, uncommitted
     changes and untracked files included, and names only the sites on lines that differ, so a review of a change sees
@@ -23,7 +26,9 @@
     was given, such as a -Path or -Root that doesn't exist, a git command that fails or no C# parser in PowerShell.
 
 .PARAMETER Path
-    The files and folders to read. Defaults to -Root. Not used with -Base.
+    The files and folders to read. Defaults to -Root. Not used with -Base. Give several as a list, such as -Path
+    src,tests, also through pwsh -File, which passes that list as the one string 'src,tests': an entry that holds a
+    comma and names no file or folder as given is read as a list of paths separated by commas.
 
 .PARAMETER Base
     The commit to compare with, such as origin/main or a merge base: only the changed lines' sites are named.
@@ -36,6 +41,9 @@
 
 .EXAMPLE
     ./.template/Test-NestedCalls.ps1 -Base origin/main
+
+.EXAMPLE
+    pwsh -NoProfile -File ./.template/Test-NestedCalls.ps1 -Path src,tests
 #>
 [CmdletBinding()]
 param(
@@ -55,6 +63,8 @@ $invocationType = "$syntax.InvocationExpressionSyntax" -as [type]
 $creationType = "$syntax.BaseObjectCreationExpressionSyntax" -as [type]
 $functionType = "$syntax.AnonymousFunctionExpressionSyntax" -as [type]
 $argumentListType = "$syntax.ArgumentListSyntax" -as [type]
+$parenthesesType = "$syntax.ParenthesizedExpressionSyntax" -as [type]
+$castType = "$syntax.CastExpressionSyntax" -as [type]
 
 # Whether a node is nameof(...), which the parser reads as a call.
 function Test-NameOf($Node) {
@@ -66,6 +76,18 @@ function Find-NestedCall($Node) {
     if ($Node -is $functionType -or (Test-NameOf $Node)) { return }
     if ($Node -is $invocationType -or $Node -is $creationType) { $Node; return }
     foreach ($child in $Node.ChildNodes()) { Find-NestedCall $child }
+}
+
+# Whether a node sits in a lambda or anonymous method that is itself an argument of a call, also in parentheses or a
+# cast.
+function Test-InArgumentFunction($Node) {
+    for ($at = $Node.Parent; $null -ne $at; $at = $at.Parent) {
+        if ($at -isnot $functionType) { continue }
+        $holder = $at.Parent
+        while ($holder -is $parenthesesType -or $holder -is $castType) { $holder = $holder.Parent }
+        if ($null -ne $holder -and $holder.Parent -is $argumentListType) { return $true }
+    }
+    $false
 }
 
 # The name a site gives the call whose argument list holds it.
@@ -100,6 +122,8 @@ if ($Base) {
     if ($LASTEXITCODE) { "git ls-files failed with exit code $LASTEXITCODE."; exit 2 }
     foreach ($file in $untracked) { $files[$file] = $null }
 } else {
+    # pwsh -File passes -Path src,tests as the one string 'src,tests': an entry that names nothing as given is a list.
+    $Path = @(foreach ($entry in $Path) { if ($entry.Contains(',') -and -not (Test-Path -LiteralPath $entry)) { $entry -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ } } else { $entry } })
     if (-not $Path) { $Path = @($Root) }
     foreach ($entry in $Path) {
         if (-not (Test-Path -LiteralPath $entry)) { "No such file or folder: $entry"; exit 2 }
@@ -119,7 +143,7 @@ foreach ($file in @($files.Keys)) {
     $changed = $files[$file]
     $tree = [Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText($text, $options, $file)
     foreach ($list in @($tree.GetRoot().DescendantNodes() | Where-Object { $_ -is $argumentListType })) {
-        if (Test-NameOf $list.Parent) { continue }
+        if ((Test-NameOf $list.Parent) -or (Test-InArgumentFunction $list)) { continue }
         foreach ($argument in $list.Arguments) {
             foreach ($nested in @(Find-NestedCall $argument.Expression)) {
                 $span = $nested.GetLocation().GetLineSpan()
@@ -129,7 +153,8 @@ foreach ($file in @($files.Keys)) {
                 $shown = $nested.ToString() -replace '\s+', ' '
                 if ($shown.Length -gt 80) { $shown = $shown.Substring(0, 77) + '...' }
                 $column = $span.StartLinePosition.Character + 1
-                $sites.Add("${file}:${first}:${column}: $shown in an argument of $(Get-CallName $list.Parent)")
+                $outer = (Get-CallName $list.Parent) -replace '\s+', ' '
+                $sites.Add("${file}:${first}:${column}: $shown in an argument of $outer")
             }
         }
     }

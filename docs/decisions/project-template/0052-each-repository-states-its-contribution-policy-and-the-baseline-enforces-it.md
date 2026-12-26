@@ -1,6 +1,6 @@
 # 0052. Each repository states its contribution policy, and the baseline enforces it
 
-- **Status:** Accepted (amended by 0058 and 0059)
+- **Status:** Accepted (amended by 0058, 0059, 0929, 0930 and 0931)
 - **Date:** 2026-11-28
 - **Amends:** 0039
 
@@ -140,8 +140,8 @@ Constraints found:
 
 ## References
 
-- [ADR-0036](0036-a-required-approval-is-met-by-ncode-reviews-approver-app.md)
-- [ADR-0039](0039-fork-pull-request-workflows-run-for-established-contributors.md)
+- [ADR-0036](0036-a-required-approval-is-met-by-ncode-reviews-approver-app.md): A required approval is met by NCode Review's approver app
+- [ADR-0039](0039-fork-pull-request-workflows-run-for-established-contributors.md): Fork pull request workflows run for established contributors
 - [NCodeGroup/project-template#562](https://github.com/NCodeGroup/project-template/issues/562),
   [#563](https://github.com/NCodeGroup/project-template/issues/563),
   [#564](https://github.com/NCodeGroup/project-template/issues/564),

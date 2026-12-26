@@ -16,6 +16,7 @@ namespace NCode.Registration;
 /// marker, and inherits <see cref="ServiceCollection"/> and <see cref="NewBuilder{TNewMarker}"/>, which aren't
 /// virtual, so it never registers the marker or implements either member itself.
 /// </remarks>
+/// <seealso href="/guides/require-another-library/"/>
 [PublicAPI]
 public class ServiceBuilder<TMarker> : IServiceBuilder<TMarker>
     where TMarker : IRegistrationMarker<TMarker>, new()
